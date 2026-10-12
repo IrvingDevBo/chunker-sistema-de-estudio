@@ -769,3 +769,37 @@ Se detectó porque la verificación no fue "recargar y mirar", sino comprobar el
 2. `tsc --noEmit` pasó sin quejarse mientras `vite build` fallaba. No son el mismo chequeo, y pasar el primero no garantiza que haya artefacto nuevo.
 
 *(Añadido: durante la misma verificación el navegador servía un `index.html` cacheado que apuntaba al hash del bundle viejo — el archivo nuevo estaba en `wwwroot` con otro nombre. Al verificar un despliegue conviene mirar QUÉ hash pide la página, no solo qué archivos hay en disco.)*
+
+---
+
+## Novedades — Tests de caracterización (lógica pura)
+
+*(change OpenSpec `tests-caracterizacion-logica-pura`, 2026-10-12)*
+
+### Primera red de tests del repo: xUnit + caracterización, no especificación
+- **Dónde:** `backend/Chunker.Tests/` (11 clases, 135 tests), agregado a `Chunker.slnx`.
+- **Qué es:** un test de CARACTERIZACIÓN documenta lo que el código produce HOY, no lo que "debería" producir. Se usó para blindar las funciones puras de `Chunker.Application/Services` (`Sm2Scheduler`, `MarkdownParser`, `NoteMarkdownExporter`, `IlusionDetector`, `CalculadoraDescanso`, `VelocidadRepasoService`, `DominioDetector`, `RondaMarkdownExporter`, `PromptEvaluacionRonda`, `BitacoraMarkdownExporter`, y el método estático puro de `EvidenciaService`) antes de que una refactorización futura (p. ej. la migración a FSRS prevista en el PRD) las toque sin que nada avise.
+- **Por qué xUnit + Assert nativo:** es el default de facto en .NET moderno — cero librerías de aserción nuevas que aprender ni licenciar.
+- **Por qué un archivo de test por función (no uno solo grande):** cada tarea del change tocaba un único archivo, revisable y aprobable por separado sin que el progreso de una función se mezclara con el de otra.
+
+### Funciones dependientes de zona horaria: se caracteriza por invariantes, no por literales
+- **Dónde:** `BitacoraMarkdownExporterTests.cs`, `EvidenciaServiceRangoTests.cs`.
+- **Qué es:** `BitacoraMarkdownExporter` (usa `Fecha.ToLocalTime()`) y `EvidenciaService.RangoUtcDelDiaLocal` (usa `DateTimeKind.Local` + `ToUniversalTime()`) dependen del offset de la máquina que ejecuta el test. Un assert contra un string de fecha absoluto pasaría en Bolivia y podría fallar en una máquina con otra zona horaria.
+- **El principio, no solo la receta:** en vez de un literal, el valor esperado se RECALCULA dentro del propio test aplicando la misma conversión que hace el código sobre la misma fecha de entrada. Ambos lados sufren entonces el mismo offset, y el test queda en verde sin importar la TZ.
+
+### Siete hallazgos de caracterización (índice — el detalle vive en el comentario `// caracteriza:` de cada test)
+Ningún hallazgo se "corrigió" en producción: documentarlos era el objetivo de esta fase, no arreglarlos sin discutirlo antes.
+
+| # | Hallazgo | Dónde se documenta |
+|---|---|---|
+| 1 | `Sm2Scheduler.Parsear` es sensible a mayúsculas/minúsculas (`"OTRAVEZ"` no matchea `"otraVez"`) | `Sm2SchedulerTests.cs` |
+| 2 | `Sm2Scheduler.Aplicar` con calificación "Bien" NO modifica `EaseFactor` (solo Dificil/Facil/OtraVez lo tocan) | `Sm2SchedulerTests.cs` |
+| 3 | `MarkdownParser`: un `id` corrupto en el frontmatter se ignora en silencio (sin excepción, sin log) | `MarkdownParserTests.cs` |
+| 4 | Asimetría exportar/importar: `NoteMarkdownExporter` NO normaliza tags a minúscula al exportar, pero `MarkdownParser` sí al reimportar | `NoteMarkdownExporterTests.cs` |
+| 5 | `DominioDetector.EsTemaDominado`: la rama `total == 0` es código inalcanzable (la rama anterior, `< RepasosMinimos`, siempre la intercepta primero) | `DominioDetectorTests.cs` |
+| 6 | `BitacoraMarkdownExporter.Sanear` conserva tildes/ñ (usa `char.IsLetterOrDigit`, Unicode-aware) — no sanea a ASCII puro | `BitacoraMarkdownExporterTests.cs` |
+| 7 | `EvidenciaService.RangoUtcDelDiaLocal` cubre el día hasta `23:59:59.999`, no la medianoche exacta del día siguiente — 1 ms menos que 24 h | `EvidenciaServiceRangoTests.cs` |
+
+### Hueco de cobertura anotado (no cerrado): redondeo `.5` en la mediana de `VelocidadRepaso`
+- **Dónde:** `VelocidadRepasoTests.cs`.
+- Los casos de mediana par/impar se construyeron con datos que dan un resultado entero exacto, evitando a propósito el caso donde la mediana cae en `.5`. Ahí `Math.Round` usa redondeo bancario (`MidpointRounding.ToEven`), y el resultado dependería de si el entero vecino es par o impar. A diferencia de los 7 hallazgos de arriba, este punto NO quedó caracterizado con ningún valor concreto: es un hueco legítimo de cobertura, pendiente de cerrar si alguna vez importa el comportamiento exacto en ese borde.

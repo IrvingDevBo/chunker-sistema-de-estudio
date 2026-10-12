@@ -4,5 +4,6 @@
     <Project Path="backend/Chunker.Application/Chunker.Application.csproj" />
     <Project Path="backend/Chunker.Domain/Chunker.Domain.csproj" />
     <Project Path="backend/Chunker.Infrastructure/Chunker.Infrastructure.csproj" />
+    <Project Path="backend/Chunker.Tests/Chunker.Tests.csproj" />
   </Folder>
 </Solution>

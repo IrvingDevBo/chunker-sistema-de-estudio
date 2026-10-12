@@ -24,8 +24,11 @@ Emails *@test.local, materias/notas con prefijo [TEST]. Limpiar al cerrar.
 Nunca tocar test@test.com ni la materia real.
 
 ## Commits
-Al cerrar una fase, sugerime el cuerpo del commit (una linea de resumen +
-que cambio y por que). NO ejecutes el commit: lo reviso y lo hago yo.
+Sugerime el cuerpo del commit (una linea de resumen + que cambio y por que).
+NO ejecutes el commit: lo reviso y lo hago yo.
+POR DEFECTO: un commit por TAREA (cada 2.1, 2.2... su propio commit), al
+terminarla y aprobarla. Pero si en una fase te pido explicitamente "agrupa
+las tareas X a Y en un commit", lo haces asi para esa fase.
 
 ## Archivos especiales
 CONTRATO-PUENTE.md es un contrato COMPARTIDO con el proyecto planificador.
