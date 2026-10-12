@@ -1,0 +1,40 @@
+# ---- .NET (backend) ----
+bin/
+obj/
+*.user
+.vs/
+
+# ---- Base de datos: SON TUS DATOS. Nunca al repo ----
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# ---- Frontend (React + Vite): se regeneran solos ----
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ---- Build del front que sirve el backend (artefacto) ----
+backend/Chunker.Api/wwwroot/
+
+# ---- Secretos: fuera del repo ----
+appsettings.Production.json
+appsettings.*.local.json
+google-estado.dat
+keys/
+
+# ---- Claude Code: compartís agentes, NO tu config local de permisos ----
+.claude/settings.local.json
+
+# ---- Tests y publicación ----
+[Tt]est[Rr]esults/
+*.trx
+coverage/
+publish/
+
+# ---- Sistema / editores ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

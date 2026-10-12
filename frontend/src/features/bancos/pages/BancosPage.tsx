@@ -1,0 +1,279 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { PorQue } from '../../../shared/components/PorQue'
+import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
+import { subjectsService } from '../../subjects/services/subjectsService'
+import type { Subject } from '../../subjects/types'
+import { topicsService } from '../../topics/services/topicsService'
+import type { Topic } from '../../topics/types'
+import { studyService } from '../../study/services/studyService'
+import type { TarjetaReportada } from '../../study/types'
+import { bancosService, parseBanco, PROMPT_BANCO } from '../services/bancosService'
+import type { CardLoteItem, SenalesDominio } from '../types'
+
+/**
+ * Bancos de preguntas (PRD Fase 6.1 + 6.4). Pega la salida de Claude, la
+ * previsualiza y la convierte en tarjetas de un tema (que heredan SM-2, práctica
+ * deliberada, interleaving y round-trip). Abajo, la señal de rotación: qué temas
+ * ya dominas (pide un set más difícil) y qué tarjetas se atascaron (reescríbelas).
+ */
+export function BancosPage() {
+  const [subjects, setSubjects] = useState<Subject[]>([])
+  const [temas, setTemas] = useState<Topic[]>([])
+  const [subjectId, setSubjectId] = useState('')
+  const [topicId, setTopicId] = useState('')
+
+  const [tituloNota, setTituloNota] = useState('')
+  const [texto, setTexto] = useState('')
+  const [preview, setPreview] = useState<{ tarjetas: CardLoteItem[]; errores: string[] } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [ok, setOk] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [promptCopiado, setPromptCopiado] = useState(false)
+
+  const [senales, setSenales] = useState<SenalesDominio | null>(null)
+  // Fase 11.3: lo que marqué como malo durante una ronda y aún no he arreglado.
+  const [reportadas, setReportadas] = useState<TarjetaReportada[]>([])
+
+  useEffect(() => {
+    subjectsService.getAll().then(setSubjects).catch((e) => setError(getApiErrorMessage(e)))
+    bancosService.getDominio().then(setSenales).catch(() => setSenales(null))
+    studyService.getTarjetasReportadas().then(setReportadas).catch(() => setReportadas([]))
+  }, [])
+
+  async function elegirMateria(id: string) {
+    setSubjectId(id)
+    setTopicId('')
+    setTemas([])
+    if (!id) return
+    try {
+      setTemas(await topicsService.getBySubject(id))
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    }
+  }
+
+  function previsualizar() {
+    setError(null)
+    setOk(null)
+    setPreview(parseBanco(texto))
+  }
+
+  async function crear() {
+    const parsed = preview ?? parseBanco(texto)
+    if (!topicId) {
+      setError('Elige la materia y el tema donde entrará el banco.')
+      return
+    }
+    if (parsed.tarjetas.length === 0) {
+      setError('No se detectó ninguna tarjeta válida. Revisa el formato.')
+      return
+    }
+    setError(null)
+    setGuardando(true)
+    try {
+      const res = await bancosService.crearLote(topicId, {
+        tituloNota: tituloNota.trim() || null,
+        tarjetas: parsed.tarjetas,
+      })
+      setOk(`✅ Se crearon ${res.creadas} tarjetas en la nota "${res.notaTitulo}". Ya entran a tu repaso y a /rondas.`)
+      setTexto('')
+      setTituloNota('')
+      setPreview(null)
+      // Refrescar señales por si el nuevo banco cambia algo (normalmente aún no).
+      bancosService.getDominio().then(setSenales).catch(() => {})
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function copiarPrompt() {
+    const okCopia = await copiarAlPortapapeles(PROMPT_BANCO)
+    setPromptCopiado(okCopia)
+    if (okCopia) setTimeout(() => setPromptCopiado(false), 2500)
+  }
+
+  return (
+    <div className="page">
+      <header className="topbar">
+        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
+        <span className="muted">🏦 Bancos de preguntas</span>
+      </header>
+
+      <main className="content estrecho">
+        <section className="card">
+          <h2>🏦 Pegar un banco de preguntas</h2>
+          <p className="microtexto-pedagogico">
+            Convierte la salida de Claude en tarjetas de golpe.{' '}
+            <PorQue>
+              Cada pregunta se vuelve una <strong>tarjeta</strong> normal: hereda el repaso
+              espaciado, la práctica deliberada y el interleaving. No es un tipo nuevo de dato:
+              es el mismo chunking de siempre, cargado en masa.
+            </PorQue>
+          </p>
+
+          <div className="banco-destino">
+            <select value={subjectId} onChange={(e) => elegirMateria(e.target.value)}>
+              <option value="">— materia —</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>{s.nombre}</option>
+              ))}
+            </select>
+            <select value={topicId} onChange={(e) => setTopicId(e.target.value)} disabled={!subjectId}>
+              <option value="">— tema —</option>
+              {temas.map((t) => (
+                <option key={t.id} value={t.id}>{t.nombre}</option>
+              ))}
+            </select>
+          </div>
+
+          <input
+            value={tituloNota}
+            onChange={(e) => setTituloNota(e.target.value)}
+            placeholder="Título de la nota contenedora (opcional)"
+            maxLength={200}
+          />
+
+          <p className="muted formato-ayuda">
+            Formato: <code>pregunta</code> · <code>---</code> · <code>respuesta</code> ·
+            <code>---</code> · <code>💡 metáfora (opcional)</code> · <code>===</code> · siguiente…
+            <button type="button" className="ghost pequeno" onClick={copiarPrompt}>
+              {promptCopiado ? '✅ Copiado' : '📋 Copiar prompt para Claude'}
+            </button>
+          </p>
+
+          <textarea
+            className="banco-textarea"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={'¿Qué es un hook en React?\n---\nUna función que…\n---\nEs como un enchufe: no importa la marca…\n===\n¿Props vs state?\n---\nProps son inmutables…'}
+            rows={10}
+          />
+
+          {preview && (
+            <div className="banco-preview">
+              <p className="ok">🔎 {preview.tarjetas.length} tarjetas detectadas.</p>
+              {preview.errores.length > 0 && (
+                <ul className="banco-errores">
+                  {preview.errores.map((err, i) => (
+                    <li key={i} className="error">{err}</li>
+                  ))}
+                </ul>
+              )}
+              <ol className="banco-lista-preview">
+                {preview.tarjetas.map((t, i) => (
+                  <li key={i}>
+                    <strong>{t.pregunta}</strong>
+                    {/* Fase 7.5: marca las que traen metáfora. */}
+                    {t.metafora && <span title={t.metafora}> 💡</span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {error && <p className="error">{error}</p>}
+          {ok && <p className="ok">{ok}</p>}
+
+          <div className="acciones-nota">
+            <button type="button" className="ghost" onClick={previsualizar} disabled={!texto.trim()}>
+              🔎 Previsualizar
+            </button>
+            <button type="button" onClick={crear} disabled={guardando || !texto.trim()}>
+              {guardando ? 'Creando…' : 'Crear tarjetas'}
+            </button>
+          </div>
+        </section>
+
+        {/* Fase 11.3: lo que marqué durante una ronda y sigue sin arreglar.
+            Sin este panel, las marcas de 11.2 morirían dentro de rondas
+            cerradas: un campo que algo escribe y nada lee (el bug #11). */}
+        {reportadas.length > 0 && (
+          <section className="card reportadas-card">
+            <h2>⚠️ Tarjetas reportadas <span className="chip">{reportadas.length}</span></h2>
+            <p className="microtexto-pedagogico">
+              Las marcaste durante una ronda. Ábrelas, arréglalas y desaparecen de aquí solas.{' '}
+              <PorQue titulo="¿por qué no hay botón de 'resuelto'?">
+                Porque editar la tarjeta <strong>es</strong> resolverlo. Un botón aparte permite
+                marcar como hecho lo que no se hizo, y crea un estado más que mantener
+                sincronizado. El sistema compara la fecha de la marca con la de tu última
+                edición: si editaste después, el reporte se cierra solo.
+              </PorQue>
+            </p>
+            <ul className="senal-lista">
+              {reportadas.map((t) => (
+                <li key={t.cardId}>
+                  {/* Enlace PROFUNDO hasta la tarjeta: un banco cargado por lote
+                      es UNA nota con decenas de tarjetas, así que llegar solo al
+                      tema cambiaría un problema de búsqueda por otro. */}
+                  <Link to={`/biblioteca?subject=${t.subjectId}&topic=${t.temaId}&note=${t.noteId}&card=${t.cardId}`}>
+                    <strong>{t.pregunta.length > 90 ? `${t.pregunta.slice(0, 90)}…` : t.pregunta}</strong>
+                  </Link>
+                  <span className="muted"> · {t.materiaNombre} / {t.temaNombre}</span>
+                  <div>
+                    {t.problemaPregunta && <span className="chip">✏️ pregunta</span>}{' '}
+                    {t.problemaMetafora && <span className="chip">🎭 metáfora</span>}
+                  </div>
+                  {t.observaciones.map((o, i) => (
+                    <p key={i} className="muted">📌 {o}</p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Señal de rotación de bancos (6.4). */}
+        <section className="card">
+          <h2>📈 ¿Qué banco ya te queda chico?</h2>
+          <p className="microtexto-pedagogico">
+            El sistema solo sugiere; no borra ni rota nada.{' '}
+            <PorQue>
+              Repasar un banco que ya dominas es practicar solo lo fácil (ilusión de competencia):
+              toca pedir un set más difícil. Una tarjeta que se atasca no mejora repitiéndola igual:
+              reescríbela más clara (Feynman).
+            </PorQue>
+          </p>
+
+          {!senales && <p className="muted">Cargando señales…</p>}
+          {senales && senales.dominados.length === 0 && senales.atascadas.length === 0 && (
+            <p className="muted">
+              Aún no hay señales: necesitan varias semanas de repasos sobre tus bancos. Es esperado.
+            </p>
+          )}
+
+          {senales && senales.dominados.length > 0 && (
+            <>
+              <h3>🏆 Dominados — pídele a Claude un set más difícil</h3>
+              <ul className="senal-lista">
+                {senales.dominados.map((d) => (
+                  <li key={d.topicId}>
+                    <strong>{d.topicNombre}</strong> <span className="muted">· {d.subjectNombre}</span>
+                    {' '}<span className="chip">{Math.round(d.tasaAciertos * 100)}% aciertos · {d.tarjetas} tarjetas</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {senales && senales.atascadas.length > 0 && (
+            <>
+              <h3>🔁 Atascadas — reescríbelas (Feynman)</h3>
+              <ul className="senal-lista">
+                {senales.atascadas.map((a) => (
+                  <li key={a.cardId}>
+                    <strong>{a.pregunta}</strong>
+                    <span className="muted"> · {a.subjectNombre} / {a.topicNombre}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}

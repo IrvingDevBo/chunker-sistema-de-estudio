@@ -1,0 +1,400 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { PorQue } from '../../../shared/components/PorQue'
+import { studyService } from '../../study/services/studyService'
+import type { ModoSesion } from '../types'
+import type { HardStartTopic } from '../../study/types'
+import { subjectsService } from '../../subjects/services/subjectsService'
+import type { Subject } from '../../subjects/types'
+import { pendientesService } from '../../pendientes/services/pendientesService'
+import type { Pendiente } from '../../pendientes/types'
+import { topicsService } from '../../topics/services/topicsService'
+import type { Topic } from '../../topics/types'
+import { vocabulario } from '../../subjects/types'
+
+interface Props {
+  onEmpezar: (datos: {
+    subjectId: string
+    subjectNombre: string
+    topicId: string
+    topicNombre: string
+    focoMin: number
+    notasMin: number
+    sinPantallaMin: number
+    sonido: boolean
+    modo: ModoSesion
+    // Fase 8.2: apertura del bloque (solo se llenan si la materia es Trabajo).
+    esTrabajo: boolean
+    objetivo?: string
+    estimadoMin?: number
+  }) => Promise<void>
+}
+
+/** Preferencia de modo: se recuerda el último usado (Fase 7.1). */
+const MODO_KEY = 'chunker_modo_sesion'
+
+/**
+ * Paso 1 del flujo (PRD §6): elegir Materia + Tema y arrancar.
+ * La UI está pensada desde "proceso, no producto" (técnica 8): el objetivo
+ * del formulario es que EMPEZAR cueste lo mínimo — un select, un tema y un
+ * botón. Los temas se pueden crear aquí mismo para no salir del flujo.
+ */
+export function SetupForm({ onEmpezar }: Props) {
+  const [subjects, setSubjects] = useState<Subject[]>([])
+  const [topics, setTopics] = useState<Topic[]>([])
+  const [subjectId, setSubjectId] = useState('')
+  const [topicId, setTopicId] = useState('')
+  const [nuevoTema, setNuevoTema] = useState('')
+  const [focoMin, setFocoMin] = useState(25)
+  const [notasMin, setNotasMin] = useState(5)
+  const [sinPantallaMin, setSinPantallaMin] = useState(3)
+  const [sonido, setSonido] = useState(true)
+  // Fase 7.1: modo de cronometraje, con el último usado preseleccionado.
+  const [modo, setModo] = useState<ModoSesion>(
+    () => (localStorage.getItem(MODO_KEY) as ModoSesion) ?? 'Temporizador',
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [cargando, setCargando] = useState(false)
+  // Hard-start (5.4b): temas más difíciles para "empezar por lo difícil".
+  const [hardStart, setHardStart] = useState<HardStartTopic[]>([])
+  const [temaPendiente, setTemaPendiente] = useState<string | null>(null)
+  // Fase 8.2: apertura del bloque de trabajo.
+  const [objetivo, setObjetivo] = useState('')
+  const [estimadoMin, setEstimadoMin] = useState(50)
+  const [pendientes, setPendientes] = useState<Pendiente[]>([])
+
+  // La materia elegida decide el vocabulario y el flujo (Fase 8.1).
+  const materia = subjects.find((s) => s.id === subjectId) ?? null
+  const esTrabajo = materia?.tipo === 'Trabajo'
+  const voc = vocabulario(materia?.tipo ?? 'Estudio')
+
+  // Los pendientes ABIERTOS de la tarea son la semilla del objetivo: se cargan
+  // al elegir tema y solo importan en modo trabajo.
+  useEffect(() => {
+    setPendientes([])
+    if (!topicId || !esTrabajo) return
+    pendientesService
+      .getByTopic(topicId, true)
+      .then(setPendientes)
+      .catch(() => setPendientes([]))
+  }, [topicId, esTrabajo])
+
+  useEffect(() => {
+    subjectsService
+      .getAll()
+      .then(setSubjects)
+      .catch((err) => setError(getApiErrorMessage(err)))
+    // Solo temas CON dificultad marcada tienen sentido para hard-start.
+    studyService
+      .getHardStart()
+      .then((t) => setHardStart(t.filter((x) => x.dificultad != null).slice(0, 3)))
+      .catch(() => setHardStart([]))
+  }, [])
+
+  // Al cambiar de materia se recargan SUS temas (efecto dependiente SOLO de
+  // subjectId: si incluyera temaPendiente, resetear ese pendiente re-dispararía
+  // el efecto y limpiaría el topicId recién fijado — bug real de esta fase).
+  useEffect(() => {
+    setTopics([])
+    setTopicId('')
+    if (!subjectId) return
+    topicsService
+      .getBySubject(subjectId)
+      .then(setTopics)
+      .catch((err) => setError(getApiErrorMessage(err)))
+  }, [subjectId])
+
+  // Aplica el tema pendiente (clic en hard-start) UNA vez que sus temas
+  // cargaron. Efecto separado: se dispara al cambiar `topics`, no al recargar
+  // la lista de temas.
+  useEffect(() => {
+    if (temaPendiente && topics.some((t) => t.id === temaPendiente)) {
+      setTopicId(temaPendiente)
+      setTemaPendiente(null)
+    }
+  }, [topics, temaPendiente])
+
+  /** Clic en un tema difícil: preselecciona materia + tema en el formulario. */
+  function elegirHardStart(t: HardStartTopic) {
+    setTemaPendiente(t.topicId)
+    setSubjectId(t.subjectId)
+  }
+
+  async function crearTema() {
+    if (!subjectId || !nuevoTema.trim()) return
+    setError(null)
+    try {
+      const topic = await topicsService.create(subjectId, { nombre: nuevoTema.trim() })
+      setTopics((prev) => [...prev, topic].sort((a, b) => a.nombre.localeCompare(b.nombre)))
+      setTopicId(topic.id) // el tema recién creado queda seleccionado
+      setNuevoTema('')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!subjectId || !topicId) {
+      setError(`Elige ${voc.materia.toLowerCase()} y ${voc.tema.toLowerCase()} para empezar.`)
+      return
+    }
+    // Fase 8.2: en trabajo, sin objetivo declarado no se arranca (el backend
+    // también lo exige: la regla no vive solo en la UI).
+    if (esTrabajo && !objetivo.trim()) {
+      setError('Declara qué vas a terminar en este bloque.')
+      return
+    }
+    setError(null)
+    setCargando(true)
+    localStorage.setItem(MODO_KEY, modo) // recordar la preferencia
+    try {
+      await onEmpezar({
+        subjectId,
+        subjectNombre: subjects.find((s) => s.id === subjectId)?.nombre ?? '',
+        topicId,
+        topicNombre: topics.find((t) => t.id === topicId)?.nombre ?? '',
+        focoMin,
+        notasMin,
+        sinPantallaMin,
+        sonido,
+        modo,
+        esTrabajo,
+        objetivo: esTrabajo ? objetivo.trim() : undefined,
+        estimadoMin: esTrabajo ? estimadoMin : undefined,
+      })
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+      setCargando(false)
+    }
+  }
+
+  return (
+    <form className="card setup-card" onSubmit={handleSubmit}>
+      <h2>{esTrabajo ? '💼 Nuevo bloque de trabajo' : '🍅 Nueva sesión de estudio'}</h2>
+      <p className="muted">
+        {esTrabajo
+          ? 'Un bloque = un objetivo concreto. Declararlo antes es lo que evita la deriva.'
+          : 'Regla de los 2 minutos: no pienses en la meta, solo pon el timer y empieza.'}
+      </p>
+
+      {/* MODO DE CRONOMETRAJE (Fase 7.1). Los dos conviven a propósito: el
+          temporizador es la herramienta anti-procrastinación (los 25 min son
+          para ARRANCAR); el cronómetro es para cuando ya hay tracción. */}
+      <div className="modo-sesion">
+        <button
+          type="button"
+          className={`modo-opcion ${modo === 'Temporizador' ? 'activo' : ''}`}
+          aria-pressed={modo === 'Temporizador'}
+          onClick={() => setModo('Temporizador')}
+        >
+          ⏲️ Temporizador
+          <span className="muted">Ciclo fijo {focoMin}/{notasMin}/{sinPantallaMin}</span>
+        </button>
+        <button
+          type="button"
+          className={`modo-opcion ${modo === 'Cronometro' ? 'activo' : ''}`}
+          aria-pressed={modo === 'Cronometro'}
+          onClick={() => setModo('Cronometro')}
+        >
+          ⏱️ Cronómetro
+          <span className="muted">Foco libre (Flowtime)</span>
+        </button>
+      </div>
+      <p className="microtexto-pedagogico">
+        {modo === 'Temporizador'
+          ? 'El foco termina solo a los ' + focoMin + ' min.'
+          : 'Tú decides cuándo cortar el foco; el descanso se calcula según lo trabajado.'}{' '}
+        <PorQue>
+          Los 25 minutos existen para <strong>arrancar</strong>: vencen la procrastinación cuando
+          cuesta empezar. Pero si ya entraste en <strong>flow</strong>, cortar en seco es
+          contraproducente — ahí sirve el cronómetro, que acumula menos fatiga en tareas largas
+          y te da un descanso proporcional a lo que trabajaste.
+        </PorQue>
+      </p>
+
+      {/* Hard-start (5.4b): empezar por lo difícil deja que el modo difuso
+          trabaje lo duro en segundo plano. Solo aparece si hay temas con
+          dificultad marcada. */}
+      {hardStart.length > 0 && (
+        <div className="hard-start">
+          <p className="muted etiqueta-seccion">⛰️ Empezar por lo difícil:</p>
+          <div className="hard-start-botones">
+            {hardStart.map((t) => (
+              <button
+                key={t.topicId}
+                type="button"
+                className="ghost"
+                onClick={() => elegirHardStart(t)}
+                title={`${t.subjectNombre} · dificultad ${t.dificultad}`}
+              >
+                {t.topicNombre} {'★'.repeat(t.dificultad ?? 0)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <label>
+        {voc.materia}
+        <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} required>
+          <option value="">— elige una materia o proyecto —</option>
+          {subjects.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.tipo === 'Trabajo' ? '💼 ' : '📚 '}{s.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      {subjects.length === 0 && (
+        <p className="muted">No tienes materias aún: créalas en el tablero.</p>
+      )}
+
+      <label>
+        {voc.tema}
+        <select
+          value={topicId}
+          onChange={(e) => setTopicId(e.target.value)}
+          disabled={!subjectId}
+          required
+        >
+          <option value="">— elige {esTrabajo ? 'una tarea' : 'un tema'} —</option>
+          {topics.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="inline-create">
+        <input
+          value={nuevoTema}
+          onChange={(e) => setNuevoTema(e.target.value)}
+          placeholder={`…o crea ${esTrabajo ? 'una tarea nueva' : 'un tema nuevo'} aquí`}
+          disabled={!subjectId}
+          maxLength={100}
+        />
+        <button type="button" className="ghost" onClick={crearTema} disabled={!subjectId || !nuevoTema.trim()}>
+          Crear {voc.tema.toLowerCase()}
+        </button>
+      </div>
+
+      {/* APERTURA del bloque de trabajo (Fase 8.2). Declarar el objetivo antes
+          de empezar es una "intención de implementación": convierte "voy a
+          avanzar en el proyecto" (deriva garantizada) en algo con final
+          reconocible. La estimación no es una promesa: es la hipótesis que
+          luego se contrasta con el tiempo real en /metricas. */}
+      {esTrabajo && (
+        <div className="apertura-trabajo">
+          {pendientes.length > 0 && (
+            <>
+              <p className="muted etiqueta-seccion">
+                📌 Quedó abierto de la última vez:
+              </p>
+              <ul className="lista-pendientes">
+                {pendientes.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      className="link-como-boton"
+                      title="Usar como objetivo de este bloque"
+                      onClick={() => setObjetivo(p.texto)}
+                    >
+                      {p.texto}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <label>
+            🎯 ¿Qué vas a terminar en este bloque? *
+            <input
+              value={objetivo}
+              onChange={(e) => setObjetivo(e.target.value)}
+              placeholder="Ej. dejar el endpoint de pagos devolviendo 200 con datos reales"
+              maxLength={300}
+            />
+          </label>
+          <p className="microtexto-pedagogico">
+            Un objetivo con final reconocible, no "avanzar".{' '}
+            {/* Fase 8.5: el "por qué" corto vive aquí y remite a la página de
+                metodología, donde está el razonamiento completo del modo trabajo. */}
+            <PorQue titulo="¿por qué objetivo y estimación?">
+              Declarar de antemano <strong>qué</strong> vas a terminar convierte una intención
+              vaga en un compromiso verificable: al cerrar podrás responder sí o no. Sin ese
+              corte, el bloque se difumina y "estuve ocupado" pasa por "avancé". La estimación
+              no es una promesa: es la hipótesis que luego contrastas con el tiempo real, y
+              ese contraste es lo que va corrigiendo tu criterio.{' '}
+              <Link to="/metodologia#trabajo">Leer más sobre el modo trabajo →</Link>
+            </PorQue>
+          </p>
+
+          <label>
+            ⏳ ¿Cuántos minutos crees que tomará?
+            <input
+              type="number"
+              min={1}
+              max={480}
+              value={estimadoMin}
+              onChange={(e) => setEstimadoMin(Number(e.target.value))}
+            />
+          </label>
+        </div>
+      )}
+
+      <fieldset className="duraciones">
+        <legend className="muted">
+          {modo === 'Temporizador'
+            ? 'Duración de las fases (minutos)'
+            : 'En cronómetro el foco y las notas no tienen duración fija'}
+        </legend>
+        {/* En CRONÓMETRO el foco y las notas se miden, no se planean; y el
+            descanso lo calcula la tabla Flowtime. Solo queda como respaldo el
+            "sin pantalla" por si no se pudiera calcular. */}
+        {modo === 'Temporizador' && (
+          <>
+            <label>
+              🎯 Foco
+              <input type="number" min={1} max={120} value={focoMin}
+                onChange={(e) => setFocoMin(Number(e.target.value))} />
+            </label>
+            <label>
+              ✍️ Notas
+              <input type="number" min={1} max={120} value={notasMin}
+                onChange={(e) => setNotasMin(Number(e.target.value))} />
+            </label>
+          </>
+        )}
+        <label>
+          🌙 Sin pantalla
+          <input type="number" min={1} max={120} value={sinPantallaMin}
+            onChange={(e) => setSinPantallaMin(Number(e.target.value))} />
+        </label>
+      </fieldset>
+
+      <label className="check">
+        <input type="checkbox" checked={sonido} onChange={(e) => setSonido(e.target.checked)} />
+        Sonido al cambiar de fase
+      </label>
+
+      {error && <p className="error">{error}</p>}
+
+      <button
+        type="submit"
+        disabled={cargando || !subjectId || !topicId || (esTrabajo && !objetivo.trim())}
+      >
+        {cargando
+          ? 'Empezando…'
+          : esTrabajo
+            ? `💼 Empezar bloque${modo === 'Temporizador' ? ` de ${focoMin} min` : ' (cronómetro)'}`
+            : modo === 'Temporizador'
+              ? `Empezar foco de ${focoMin} min`
+              : '⏱️ Empezar cronómetro'}
+      </button>
+    </form>
+  )
+}

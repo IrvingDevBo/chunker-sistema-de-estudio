@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/Chunker.Api/Chunker.Api.csproj" />
+    <Project Path="backend/Chunker.Application/Chunker.Application.csproj" />
+    <Project Path="backend/Chunker.Domain/Chunker.Domain.csproj" />
+    <Project Path="backend/Chunker.Infrastructure/Chunker.Infrastructure.csproj" />
+  </Folder>
+</Solution>

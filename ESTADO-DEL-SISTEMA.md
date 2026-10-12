@@ -1,0 +1,356 @@
+# 📋 Estado del sistema — Chunker (para generar PRDs)
+
+> **Propósito de este documento:** dar contexto completo del sistema tal como está construido hoy, para poder escribir PRDs de nuevas funcionalidades que encajen con lo existente. Pégalo o adjúntalo al inicio de un chat nuevo antes de pedir features.
+>
+> **Fecha de corte:** 2026-09-03 · **Versión:** v0.12 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12)
+>
+> ⚠️ **Mantener al día:** este documento es un SNAPSHOT (no es aditivo como README/CONCEPTOS). Al cerrar cada fase, actualízalo — si envejece, los PRDs nuevos propondrán reconstruir lo ya hecho.
+
+---
+
+## 1. Qué es el producto
+
+**Chunker** es una aplicación web personal para estudiar cualquier materia aplicando la metodología del curso *Learning How to Learn* (Barbara Oakley / Terrence Sejnowski). No es "otra app de notas": fuerza las condiciones neurológicas del aprendizaje —alternancia foco/difuso, recuerdo activo, espaciado, chunking— y deja como subproducto un *second brain* reutilizable en Obsidian.
+
+- **Uso:** personal y local (un solo usuario con login JWT; no colaborativo, no multi-tenant).
+- ⚠️ **Los datos NO están scoped por usuario**: el login es una puerta, pero todas las cuentas ven las mismas materias/notas/recordatorios. Relevante al probar.
+- **Local-first:** corre sin nube, base de datos en un archivo SQLite.
+- **Idioma:** UI en español; dictado configurado a `es-*`.
+
+---
+
+## 2. Estado por fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Fundaciones + Auth JWT + CRUD materias | ✅ |
+| 1 | Ciclo Pomodoro (25/5/3) + notas por voz | ✅ |
+| 2 | Chunking (temas, notas, enlaces, tags) + exportación Obsidian | ✅ |
+| 3 | Repaso espaciado con tarjetas (SM-2) | ✅ |
+| 4 | Round-trip Obsidian + videos + rachas/estadísticas | ✅ |
+| 5.1 | Refuerzo pedagógico visible (`<PorQue>`, microtextos, prompt Feynman) | ✅ |
+| 5.2 | Señales de hábito y recordatorios | ✅ |
+| 5.3 | Planner nocturno | ✅ |
+| 5.4 | Práctica inteligente (deliberada, hard-start, interleaving, anti-ilusión) | ✅ |
+| 5.6 | Modo "siempre encendido" (Servicio de Windows) | ✅ |
+| **5.5** | **FSRS + vista de grafo** | 🔒 **BLOQUEADA**: requiere autorización de librerías (D-29 FSRS, D-30 grafo) y semanas de `ReviewLog` real |
+| 6 | Bancos de preguntas de entrevista + rondas de práctica (carga masiva, rondas con mi respuesta, exportación para evaluación externa, señal de dominio, Turbo) | ✅ |
+| 7 | Modo cronómetro (Flowtime), transición manual foco→notas, tiempos reales, descanso calculado, metáfora en tarjetas, render de código | ✅ |
+| 8 | **Modo Trabajo**: tipo de materia (Estudio/Proyecto), apertura con objetivo+estimación, cierre con bitácora, pendientes persistentes, métricas estimado-vs-real, página /metodologia (8.5) | ✅ |
+| 9 | **Puente a Google Calendar** (una vía): OAuth, calendario dedicado "Chunker", envío idempotente de los repasos de 14 días, envío nocturno opcional | ✅ código; ⏳ falta que Irving cree las credenciales y conecte su cuenta (INSTALACION.md Parte 6) |
+| 10 | **API de puente al planificador** (solo lectura): `GET /api/puente` con evidencia del día y sugerencias del siguiente, con su `motivo` ya redactado; página `/puente` de vista previa | ✅ |
+| 12 | **Bitácora de Estudio + exportación por materia**: una sesión de Estudio puede cerrarse guardando lo que hiciste (sin crear nota, con el tiempo contado); panel y exportación de bitácora por materia; exportar todas las notas de una materia | ✅ |
+| 11 | **Cerrar la fuga entre estudiar y repasar**: señal de notas sin tarjeta, marcar problemas dentro de la ronda, panel de tarjetas reportadas, prompt de evaluación copiable, ritual documentado en `/metodologia#flujos` | ✅ |
+
+**Todo el MVP, la personalización, los bancos/rondas, los dos modos de cronometraje, el modo trabajo, los dos puentes (Google Calendar y planificador), el cierre de ciclo de la Fase 11 y la bitácora de Estudio de la Fase 12 están hechos.** Lo único pendiente del PRD de Fase 5 es la 5.5.
+
+---
+
+## 3. Stack técnico
+
+**Backend** — .NET 10 (el PRD pedía 8; se autorizó 10):
+- Clean Architecture en 4 capas: `Domain` → `Application` → `Infrastructure` → `API`.
+- EF Core 10 + **SQLite** (Code First, migraciones que se aplican solas al arrancar).
+- **JWT** (hash PBKDF2), **FluentValidation**, middleware global de excepciones, **Swagger** con Authorize.
+- **BackgroundService** (`RecordatorioBackgroundService`) + **health checks** + `UseWindowsService()`.
+- Patrones: Repository (genérico + específicos), Unit of Work, DTOs con mapeo manual, Options.
+
+**Frontend** — React 19 + Vite + TypeScript:
+- **Feature folders** (`src/features/<feature>/`) + `src/shared/`.
+- **axios** central con interceptores; **`baseURL: '/api'` (ruta RELATIVA)**.
+- Estado de sesión con **Context API**; rutas protegidas; timer del Pomodoro por timestamps.
+- APIs nativas del navegador (sin librerías): Web Speech (dictado), Web Audio (beep), Notifications (recordatorios), Clipboard.
+
+---
+
+## 4. Arquitectura y regla de oro
+
+Dependencias **siempre hacia adentro**: `API → Infrastructure → Application → Domain`. `Domain` sin dependencias externas. Toda lógica de selección/ponderación/agenda vive en **Application** (servicios de dominio, varios como funciones puras: `Sm2Scheduler`, `NoteMarkdownExporter`, `MarkdownParser`, `IlusionDetector`). `Program.cs` es el único composition root.
+
+---
+
+## 5. Modelo de datos (entidades actuales)
+
+```
+User            (Id, Email, PasswordHash, Nombre, CreatedAt)
+Subject         (Id, Nombre, Descripcion?, Color?, CreatedAt, Tipo)              — Materia. Fase 8: Tipo ∈ {Estudio, Trabajo}
+                                                                                  (Trabajo ⇒ la UI dice Proyecto/Tarea y cambia el ciclo)
+Topic           (Id, SubjectId, Nombre, Dificultad?, CreatedAt,                 — Tema/Tarea. Dificultad alimenta hard-start;
+                 TiempoEstimadoMin?)                                              TiempoEstimadoMin (Fase 8.4) alimenta /metricas
+Note            (Id, TopicId, Titulo, Cuerpo, Metafora?, Dificultad?,            — Nota/chunk
+                 CreatedAt, UpdatedAt?, ContentHash)
+Tag             (Id, Nombre)                          — N:N con Note (tabla NoteTags, skip navigation)
+NoteLink        (Id, FromNoteId, ToNoteId)            — enlace dirigido nota→nota (self-ref)
+PomodoroSession (Id, SubjectId, TopicId, FaseFocoMin, FaseNotasMin,           — CompletedAt null = abandonada
+                 FaseSinPantallaMin, StartedAt, CompletedAt?,                    Fase 7: Modo ∈ {Temporizador, Cronometro};
+                 Modo, FocoRealSeg?, NotasRealSeg?,                               Fase*Min = lo PLANEADO (0 en cronómetro),
+                 Objetivo?, EstimadoMin?, Logrado?, Bitacora?)                     *RealSeg = lo que realmente duró.
+                                                                                  Fase 8: Objetivo/EstimadoMin/Logrado solo en Trabajo.
+                                                                                  Fase 12: Bitacora la escriben AMBOS modos (≤8000):
+                                                                                  bitácora NO implica Trabajo (enmienda a D-56)
+Distraction     (Id, PomodoroSessionId, Texto, CreatedAt)
+Card            (Id, NoteId, Pregunta, Respuesta, Metafora?,                     — Marker = 8 hex del Id (calculado)
+                 CreatedAt, UpdatedAt?)                                            Metafora (Fase 7.5) NO se exporta al .md
+ReviewSchedule  (Id, CardId, Intervalo, EaseFactor, Repeticiones,                — agenda SM-2 (1:1 con Card)
+                 ProximoRepaso, UltimoResultado?)
+ReviewLog       (Id, CardId, Fecha, Calificacion)                                — historial; INSUMO de la Fase 5.4
+VideoReference  (Id, Url, Titulo, Plataforma?, Transcripcion?, CreatedAt)        — N:N con Note
+ImportLog       (Id, ArchivoNombre, Fecha, NotasActualizadas, …)                 — bitácora de reimportaciones
+Recordatorio    (Id, Tipo, Hora, Activo, CreatedAt)          — Fase 5.2. Tipo ∈ {RepasoNocturno, SesionDiaria}, único por tipo
+PlanDiario      (Id, Fecha, CreatedAt)                       — Fase 5.3. Único por fecha
+PlanItem        (Id, PlanDiarioId, Texto, SubjectId?, TopicId?)  — 1–3 por plan; anclas con SetNull
+RondaPractica   (Id, Fecha, Modo, CreatedAt, CerradaAt?)         — Fase 6. Modo ∈ {PorTema, Intercalada, Turbo}; CerradaAt null = abierta/retomable
+RondaTema       (Id, RondaPracticaId, TopicId?)                  — Fase 6. Ancla de alcance (1..3); SetNull al borrar el tema
+RespuestaRonda  (Id, RondaPracticaId, CardId?, Orden,            — Fase 6. Fila pendiente (MiRespuesta null) hasta responder;
+                 MiRespuesta?, Resultado?, CreatedAt,               Resultado ∈ {Saque, Falle} opcional; CardId con SetNull.
+                 PreguntaConProblema, MetaforaConProblema,          Fase 11: marcas de que la TARJETA está mal + Observacion
+                 Observacion?, MarcadaEn?)                          (≤500) + CUÁNDO se marcó (CreatedAt es cuándo se ARMÓ
+                                                                    la ronda, que puede ser días antes — ver D-93)
+EventoCalendario(Id, CardId, GoogleEventId, FechaObjetivo,       — Fase 9. Mapea 1:1 una Card que vence ↔ su evento en Google.
+                 ActualizadoAt)                                    Índice ÚNICO en CardId (imposible duplicar); CASCADA con Card.
+                                                                   Es la MEMORIA que hace idempotente la sincronización
+Pendiente       (Id, TopicId, Texto, CreadoEnSesionId?,          — Fase 8.3. Cabo suelto de un tema/tarea. CASCADA con el
+                 CreatedAt, ResueltoAt?)                           tema (le pertenece); SetNull con la sesión (solo traza).
+                                                                   ResueltoAt null = abierto. Disponible en AMBOS tipos
+```
+
+**21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RondaTema` y `RespuestaRonda`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
+
+**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Respuesta` subió a 8000 pero SQLite no reescribe la tabla.)
+
+---
+
+## 6. Superficie de API
+
+Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y health. Errores uniformes `{ mensaje, errores? }` (400/401/404/409).
+
+**Auth** · `POST /auth/register` · `POST /auth/login`
+
+**Materias / Temas / Notas**
+- `GET/POST /subjects` · `GET/PUT/DELETE /subjects/{id}`
+- `GET/POST /subjects/{subjectId}/topics` · `PUT/DELETE /topics/{id}` *(el PUT fija `Dificultad`)*
+- `GET /topics/{topicId}/notes` · `GET /notes/{id}` · `POST /notes` · `PUT/DELETE /notes/{id}`
+- `PUT /notes/{id}/tags` · `POST/DELETE /notes/{id}/links[/{toNoteId}]`
+
+**Pomodoro** · `POST /pomodoros` (acepta `modo`) · `POST /pomodoros/{id}/complete` (acepta `{focoRealSeg?, notasRealSeg?}`; cuerpo opcional) · `GET /pomodoros/descanso?trabajadoSeg=` (tabla Flowtime, Fase 7.4) · `POST/GET /pomodoros/{id}/distractions`
+
+**Tarjetas / Repaso**
+- `GET/POST /notes/{noteId}/cards` · `PUT/DELETE /cards/{id}`
+- `GET /reviews/due` · `GET /reviews/due-count` · `POST /cards/{id}/review` (`otraVez|dificil|bien|facil`)
+
+**Práctica inteligente (5.4)**
+- `GET /reviews/deliberate` — cola due ordenada por tasa de fallo
+- `GET /study/hard-start` — temas por `Dificultad` desc
+- `GET /study/interleaved?temas=id1,id2,id3` — 2–3 temas alternados (auto-sugiere si se omite)
+- *(la señal `ilusionCompetencia` viaja como flag calculado en `DueCardDto`)*
+
+**Exportación / Round-trip** · `GET /notes/{id}/markdown` · `GET /topics/{topicId}/markdown` · **`GET /subjects/{subjectId}/notes/markdown`** (Fase 12.2: todas las notas de la materia, un .md por nota) · `POST /import/markdown`
+
+**Videos** · `GET/POST /videos` · `PUT/DELETE /videos/{id}` · `POST/DELETE /notes/{noteId}/videos/{videoId}`
+
+**Recordatorios (5.2)** · `GET/POST /reminders` · `PUT/DELETE /reminders/{id}`
+
+**Planner (5.3)** · `GET /plans/today` · `GET /plans?fecha=YYYY-MM-DD` · `POST/PUT/DELETE /plans[/{id}]`
+
+**Google Calendar (Fase 9)** — todo bajo JWT salvo el callback
+- `GET /google/estado` → `{ configurado, conectado, email?, envioNocturno }`
+- `GET /google/conectar` → `{ url }` de la pantalla de consentimiento (con `state` de un solo uso)
+- `GET /google/callback` (**anónimo**, lo abre Google) → canjea el código y redirige a `/ajustes?google=…`
+- `POST /google/desconectar` · `POST /google/sincronizar` → `{ creados, actualizados, borrados }` · `POST /google/envio-nocturno`
+
+**Modo trabajo (Fase 8)**
+- `POST /pomodoros` acepta `objetivo` y `estimadoMin` (OBLIGATORIOS si la materia es de tipo Trabajo → 409 si faltan; ignorados en Estudio)
+- `POST /pomodoros/{id}/complete` acepta además `logrado` y `bitacora`
+- `POST/PUT /subjects` aceptan `tipo`; `PUT` SIN tipo conserva el actual
+- `POST/PUT /topics` aceptan `tiempoEstimadoMin` (1–6000)
+- `GET/POST /topics/{topicId}/pendientes` (`?abiertos=true`) · `POST /pendientes/{id}/resolver` · `DELETE /pendientes/{id}`
+- `GET /metricas/{subjectId}` — por tema: estimado, real derivado, bloques y logros + totales
+
+**Bancos y rondas (Fase 6)**
+- `POST /topics/{topicId}/cards/lote` — carga masiva: crea la nota contenedora + sus tarjetas
+- `GET /study/dominio` — señal de rotación: temas dominados + tarjetas atascadas
+
+**Cierre de ciclo (Fase 11)** — ambos derivados, sin estado propio
+- `GET /study/notas-sin-tarjetas` → `{ total, notas[] }`. Notas con CERO tarjetas, de días anteriores a hoy, dentro de 14 días y **solo de materias de tipo Estudio**
+- `GET /study/tarjetas-reportadas` → tarjetas marcadas en alguna ronda y **aún no editadas**. Una tarjeta marcada en varias rondas sale UNA vez (booleanos con OR, observaciones apiladas). El reporte se cierra solo cuando `Card.UpdatedAt > RespuestaRonda.MarcadaEn`
+- `POST /rondas` (crea con alcance+turbo+tamaño) · `GET /rondas` · `GET /rondas/{id}` · `GET /rondas/abierta` (204 si no hay)
+- `POST /rondas/{id}/respuestas` (guarda mi respuesta + auto-marcado; **Fase 11**: acepta `preguntaConProblema`, `metaforaConProblema`, `observacion` ≤500) · `POST /rondas/{id}/cerrar`
+- `GET /rondas/{id}/markdown[?conPrompt=true]` — **Fase 11**: cada pregunta lleva su `^marker`, las marcas salen como `⚠️`/`📌`, y con `conPrompt` el texto viene precedido por el prompt de evaluación (que vive SOLO en el backend)
+
+**Puente al planificador (Fase 10)** — SOLO LECTURA, no escribe nada
+- `GET /puente?evidenciaDe=YYYY-MM-DD&sugerenciasPara=YYYY-MM-DD&incluirEvidencia=&incluirSugerencias=`
+- Sin parámetros: evidencia de **hoy** + sugerencias para **mañana**, en fecha **local**
+- 400 si se piden las dos mitades en `false`, si la evidencia es de un día futuro, o si las sugerencias son de un día pasado
+- Respuesta: `{ generadoEn, version, evidencia?, sugerencias? }`. Cada sugerencia trae `tipo` (`repaso|temaDificil|pendiente|estimadoSinConsumir`), `urgencia` (`vencido|aTiempo|opcional`), `minutosEstimados`, `descartable`, `tecnica` y **`motivo` ya redactado en español** — el planificador lo muestra tal cual, NO lo interpreta
+- `sugerencias.velocidadRepaso` declara de dónde salen los minutos: `origen: "derivado"` (mediana de tu `ReviewLog`) o `"respaldo"` (30 s genéricos)
+- El contrato completo vive en `CONTRATO-PUENTE.md` (raíz del repo), compartido con el otro proyecto
+
+**Bitácora por materia (Fase 12.3)** — sirve a Estudio y a Trabajo con la misma implementación
+- `GET /subjects/{subjectId}/bitacora` → entradas con fecha, tema, minutos de foco y contenido, más recientes primero. `objetivo`/`logrado` solo vienen con valor en Trabajo
+- `GET /subjects/{subjectId}/bitacora/markdown` → UN documento (no una lista: la bitácora se lee como un diario)
+- El filtro por `SubjectId` es lo que impide **por construcción** que la bitácora de Estudio y la de Trabajo se mezclen
+- `POST /pomodoros/{id}/complete` acepta `bitacora` en **cualquier** tipo de materia, y ahora la valida (≤8000 — antes no había validación real)
+
+**Seguimiento / Sistema** · `GET /stats` · `GET /health` (anónimo) · `POST /admin/shutdown` (autenticado)
+
+---
+
+## 7. Rutas del frontend
+
+- `/login`, `/register` — públicas
+- `/` — tablero (materias + stats + plan de hoy + accesos)
+- `/estudiar` — ciclo de estudio (+ panel ⛰️ hard-start). **Fase 7:** al iniciar se elige **⏲️ Temporizador** o **⏱️ Cronómetro (Flowtime)**; la máquina de estados es `foco → esperandoNota → notas → sinPantalla → terminado` (el reloj de notas NO corre hasta pulsar "📝 Crear nota"; las notas cuentan hacia arriba; en cronómetro el descanso lo calcula la tabla Flowtime)
+- `/biblioteca` — Materia→Tema→Notas; tags, enlaces, tarjetas, videos, copiar markdown, **dificultad del tema**. Acepta `?subject=&topic=`
+- `/repaso` — repaso espaciado (+ toggle 🎯 práctica deliberada, 💡 señal anti-ilusión)
+- `/intercalar` — sesión intercalada de 2–3 temas
+- `/planificar` — planner nocturno (1–3 temas para mañana)
+- `/rondas` — rondas de práctica de entrevista (Fase 6): configurar/retomar, practicar (mi respuesta → revelar → auto-marcado), cerrar, exportar, historial
+- `/bancos` — carga masiva de tarjetas (pegar banco + previsualizar) + panel de señales de dominio (Fase 6)
+- `/metricas` — estimado vs. real por materia/proyecto (Fase 8.4), con vistas "Progreso" y "Comparar". Acepta `?subject=`
+- `/metodologia` — el porqué de cada mecánica de ambos modos (Fase 8.5): 14 mecánicas con enlace a su pantalla + referencias con atribución. Texto 100% paráfrasis propia. Soporta anclas (`#estudio`, `#trabajo`, `#referencias`); la apertura de trabajo enlaza a `#trabajo`
+- `/estudiar`: al terminar el foco hay **DOS salidas** (Fase 12.1) — "📝 Crear nota" (*aprendí algo, lo recuerdo de memoria*) y "📋 Guardar en bitácora" (*no fue estudio, registro lo que hice*). La segunda abre un área de texto, no crea ninguna `Note` y el tiempo **se cuenta igual**. El texto se captura ahí y viaja en el `complete` del final del ciclo
+- `/biblioteca` incluye "📦 Exportar todas las notas" de la materia (12.2) y el panel **📋 Bitácora** con su exportación (12.3)
+- `/biblioteca` acepta además **`?note=&card=`** (Fase 11.3): despliega esa nota, hace scroll hasta la tarjeta, la abre **en edición** y la resalta ~2 s. Tolerante: si los ids no existen, carga hasta donde pueda sin error
+- `/bancos` incluye el panel **⚠️ Tarjetas reportadas** (Fase 11.3), junto al de señales de dominio
+- `/` incluye el panel **📝 Notas sin tarjeta** (Fase 11.1, solo si hay) y el enlace discreto "¿Cómo se usa esto?" → `/metodologia#flujos`
+- `/metodologia#flujos` — **Cómo se usa esto** (Fase 11.5): los 9 flujos operativos con su paso de cierre destacado + tabla de las 6 señales del sistema
+- `/puente` — vista previa del puente (Fase 10): las sugerencias de mañana con su motivo completo y la evidencia de hoy, más "📋 Copiar JSON". **Solo lectura a propósito**: aquí no se acepta ni se descarta nada — quien decide es el planificador
+- `/ajustes` — recordatorios + apagar servidor
+- `/videos`, `/importar`
+
+Componentes transversales montados en `ProtectedRoute`: `<RecordatoriosWatcher>` (banner) y `<ServerStatusIndicator>`.
+
+---
+
+## 8. Cómo se levanta (DOS modos)
+
+**Desarrollo** (dos procesos):
+```powershell
+dotnet run --project backend\Chunker.Api --launch-profile http   # :5225
+cd frontend; npm run dev                                          # :5173 (proxy /api,/health,/admin → :5225)
+```
+
+**Producción local — "siempre encendido"** (un proceso, Servicio de Windows):
+```powershell
+.\scripts\build-web.ps1                                    # web → backend/Chunker.Api/wwwroot
+dotnet publish backend\Chunker.Api -c Release -o C:\chunker\publish
+sc.exe create ChunkerApi binPath= "C:\chunker\publish\Chunker.Api.exe" start= auto
+sc.exe start ChunkerApi                                    # :5225 sirve API + web
+.\scripts\deploy.ps1                                       # (admin) actualizar: build+publish+reinicio
+```
+- BD del servicio: **ruta absoluta** `C:\chunker\chunker.db` vía `appsettings.Production.json`.
+- `scripts/`: `build-web.ps1`, `deploy.ps1`, `iniciar-chunker.bat`, `detener-chunker.bat`.
+- Trampas resueltas (ver COMANDOS #8/#9): ruta absoluta del SQLite, `"Urls"` en appsettings (launchSettings no se publica), `ContentRootPath = AppContext.BaseDirectory`, y `sc` es alias de `Set-Content` en PowerShell (usar `sc.exe`).
+
+---
+
+## 9. Formato de exportación a Obsidian (contrato del round-trip)
+
+```markdown
+---
+id: <GUID>                    ← ancla de la nota al reimportar
+titulo: "..."
+materia: ... / tema: ... / tags: [a, b] / fecha: YYYY-MM-DD / tecnica: recuerdo-activo
+---
+# Título
+Cuerpo...
+**Metáfora:** ...
+## Conecta con           ← wikilinks (NO se reimportan)
+- [[Otra nota]]
+## Referencia de video   ← solo enlace; la transcripción vive en el sistema
+---
+#flashcards              ← compatible con el plugin Spaced Repetition
+Pregunta :: Respuesta ^<marker>   ← ^marker (8 hex del GUID) conserva el repaso al reimportar
+```
+
+Al reimportar: nota por `id`, tarjeta por `^marker` (actualiza Q/A **sin resetear SM-2**), tarjeta sin marker → nueva. Si difiere, **gana el `.md`** (con confirmación).
+
+---
+
+## 10. Decisiones de alcance ya tomadas (no re-litigar)
+
+El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más condicionan PRDs nuevos:
+
+- **.NET 10**; nombre **Chunker**; un `.md` **por nota**; **mapeo manual** (sin AutoMapper); **Context API** (sin Redux/Zustand).
+- **SM-2** vigente; **FSRS es 5.5 y está bloqueada** (D-29).
+- **Copiar/pegar** para Obsidian; sync automática del vault = futuro.
+- Prompt **Feynman sin persistir** (D-27); toast de Windows por **WinRT/PowerShell sin librería** (D-28).
+- **D-31**: producción local unifica backend+frontend en un proceso/puerto; desarrollo sigue separado con proxy.
+- Recordatorios: **uno por tipo**; disparo cliente (app abierta) + server-side (servicio).
+- Planner: **1–3 ítems** (memoria de trabajo), planifica **mañana**, "hoy" en fecha local.
+- 5.4 **sin migración**: todo es política sobre `ReviewLog` y `Dificultad` existentes.
+- **Fase 9 (D-66…D-74):** puente **de una sola vía** a Google Calendar (Chunker escribe en SU calendario, NUNCA lee el tuyo); ventana de **14 días**; eventos de **día completo y tentativos** (Chunker sugiere el día, el usuario decide la hora); idempotencia garantizada por `EventoCalendario` + índice único; el refresh token vive **cifrado en un archivo, fuera de la BD**; cifrado con **ASP.NET Data Protection** (NO DPAPI directo: ese tipo exige un paquete NuGet en net10) y llavero a nivel de máquina; scopes `calendar.app.created` + `openid email`; OAuth publicado "en producción/no verificado" para que el token no caduque a los 7 días.
+- **Fase 12 (D-94…D-98):** una sesión de **Estudio** puede cerrarse como **bitácora** en vez de como nota — *enmienda explícita a D-56*, que asumía "bitácora ⟹ Trabajo". Motivo: en un curso mixto no sabes si un video es conceptual o procedimental hasta terminar el foco, y las dos salidas que había (inventar una nota falsa o abandonar y perder el tiempo) eran malas. **Sin entidad ni campo nuevo**: se reutiliza `PomodoroSession.Bitacora`, subida a 8000 (metadato + validación; **cero migraciones** — verificado con `has-pending-model-changes`). La exportación de bitácora es **por materia**, y eso es lo que impide por construcción que Estudio y Trabajo se mezclen; de paso cumple el candidato anotado en la Fase 8. **No se añade "tipo de tiempo"**: el desglose estudio-vs-procedimiento se deriva de `Subject.Tipo` + presencia de `Bitacora`. El botón se llama "📋 Guardar en bitácora" con subtítulo aclaratorio, emparejado con "📝 Crear nota".
+- ⏳ **Pendiente futuro (Fase 12, no hecho):** **renombrar "bitácora"** por una palabra más cotidiana. Es transversal (UI, campo `Bitacora`, fase `cierre`, rutas `/subjects/{id}/bitacora`, docs) y no se hace suelto: candidato a una fase de pulido.
+- **Fase 11 (D-83…D-93):** la conversión nota → tarjeta sigue siendo **manual y deliberada** (el sistema AVISA, nunca genera: decidir qué merece recuperarse es parte del estudio); la señal de notas sin tarjeta tiene ventana de **14 días** y **excluye las materias de Trabajo** (ahí la nota es bitácora, no material de repaso); las marcas de problema aparecen **solo después de revelar** la respuesta; el reporte se cierra **por derivación** (`Card.UpdatedAt` posterior a la marca), sin botón de resolver; las marcas manuales `[?]`/`[META]`/`[SUG]` quedan **derogadas** (las genera el exportador); un reportado se corrige **navegando a /biblioteca con enlace profundo** (`?note=&card=`), no con un editor propio en /bancos; la exportación lleva el **`^marker`** de cada tarjeta; el prompt de evaluación vive **una sola vez en el backend** y **no es editable**; los flujos se documentan dentro de `/metodologia#flujos`, sin ruta nueva. **D-93:** hizo falta una columna `MarcadaEn` que el PRD no previó — `RespuestaRonda.CreatedAt` es cuándo se ARMÓ la ronda, no cuándo se marcó, y usarla habría cerrado reportes que nunca llegaron a verse.
+- **Fase 10 (D-75…D-82):** el puente es **de una sola vía y SOLO LECTURA** (el planificador jamás escribe en Chunker); **sin migración** — todo se deriva de datos que ya existían; el `motivo` viaja **ya redactado en español** y el planificador lo muestra **tal cual, sin interpretarlo** (así el algoritmo puede cambiar por dentro —p. ej. FSRS en la 5.5— sin romper al otro lado); los minutos de repaso se derivan de la **mediana** de los huecos entre filas de `ReviewLog` (200 muestras, huecos de 2 s a 5 min, mínimo 20 muestras) con **respaldo de 30 s** declarado en `velocidadRepaso.origen`; la urgencia `vencido` es **proporcional**, no un umbral fijo de días: `atraso > max(1 día, 30 % del intervalo SM-2)` — un 2 días y un 60 días no se tratan igual; los timestamps de la BD **están en UTC** y el servicio traduce los bordes del **día local** a UTC antes de consultar (sin eso, todo lo estudiado después de las 20:00 contaría como del día siguiente); los valores de `tipo` y `urgencia` van en **camelCase** según `CONTRATO-PUENTE.md`, traducidos en un único sitio (`NombresContrato`) para que renombrar un enum de C# no rompa al otro proyecto en silencio.
+- **Fase 8 (D-56…D-65):** el **TIPO de la materia decide el flujo** (Estudio/Trabajo) — sin ruta `/trabajar` ni entidades paralelas; el caso mixto se resuelve con DOS materias; `cierre` es la fase nueva (gemela de `esperandoNota`), la `apertura` es solo el formulario; objetivo/estimación obligatorios en Trabajo y validados en el SERVICIO (dependen del tipo); el **tiempo real se DERIVA** del foco (nunca se captura) y la estimación del proyecto tampoco se almacena; los pendientes CASCADEAN con su tema y están en AMBOS tipos; gráficos con divs y CSS, sin librería.
+- **Fase 7 (D-49…D-55):** los DOS modos de cronometraje conviven (el temporizador NO se reemplaza); paso intermedio `esperandoNota` (el reloj de notas no corre sin ti); notas ascendentes en ambos modos y se persisten `FocoRealSeg`/`NotasRealSeg` (los `Fase*Min` siguen siendo lo PLANEADO); la **tabla Flowtime existe una sola vez** en `CalculadoraDescanso` y el front la consulta por API; el tercer segmento del lote usa **`---`, no `::`**; `Card.Metafora` **no** se exporta a Obsidian (⏳ pendiente decidir cómo); render de código **sin librería** y sin `dangerouslySetInnerHTML`.
+- **Fase 6 (D-43…D-48):** los bancos de entrevista reutilizan `Card`+jerarquía (sin entidad nueva de pregunta); alcance de ronda como tabla `RondaTema` (SetNull); umbrales de dominio ≥3 repasos/≥90%; carga masiva en `/bancos`; `Card.Respuesta` a 8000; las rondas persisten su set como filas `RespuestaRonda` pendientes y **NUNCA califican SM-2**.
+
+---
+
+## 11. Forma de trabajo del proyecto (importante para los PRDs)
+
+1. **Código como material de estudio:** comentarios que explican QUÉ concepto (técnico y/o de LHTL) y POR QUÉ.
+2. **Pedir autorización antes de:** librerías externas, cambios de alcance, features extra, cambios en la máquina del usuario.
+3. ⭐ **CADENCIA (corregida 2026-07-14):** si un PRD tiene varias sub-fases, se implementan **AGRUPADAS** — todo el código de corrido y **UNA SOLA pasada de verificación + documentación al final**, con **un** checkpoint. NO verificar/parar sub-fase por sub-fase (así se hizo la Fase 5 y el ritmo fue demasiado lento). Solo se para para pedir autorización o si algo se rompe. **Sigue siendo obligatorio verificar EJECUTANDO** (API + navegador escritorio y móvil), solo que agrupado al final. Detalle en `METODOLOGIA-PROYECTOS.md`.
+4. **Documentación aditiva** en los 4 documentos ("Novedades vX.Y"); **este ESTADO es la excepción: se actualiza**.
+5. **Datos de prueba:** emails `*@test.local`, notas/materias con prefijo `[TEST]`; limpiar al cerrar. **Nunca tocar `test@test.com`** ni la materia real "Aprender a aprender".
+6. ⚠️ Si el servicio de Windows corre en `:5225`, verificar en **puerto alterno** (`--urls http://localhost:5226`) con BD temporal, sin tocar el servicio ni la base real.
+
+---
+
+## 12. Documentos de referencia en el repo
+
+- `README.md` — levantar/probar + "Novedades" por fase.
+- `INSTALACION.md` — instalar en otra PC (desarrollo y Servicio de Windows), traslado de datos, errores reales y soluciones.
+- `CONCEPTOS.md` — patrones, conceptos y librerías + apéndice de 42 decisiones + **11 bugs instructivos**.
+- `ARQUITECTURA.md` — diagramas Mermaid (capas, ER, flujos, despliegue).
+- `COMANDOS.md` — comandos en orden, incluidos los fallidos y su corrección.
+- `EVALUACION-PRINCIPIOS-LHTL.md` — contraste del sistema contra las 20 herramientas del curso (con su estado tras la Fase 5).
+- `CONTRATO-PUENTE.md` — **frontera entre Chunker y el planificador** (Fase 10): quién es dueño de qué, qué viaja en `GET /api/puente`, las reglas que el planificador debe respetar y la transición de Google Calendar. Documento COMPARTIDO con el otro proyecto: si cambia, cambia en los dos.
+- `PRD-FASE-5.md` / `INSTRUCCIONES-CLAUDE-CODE.md` — encargo de la Fase 5 (histórico).
+
+---
+
+## 13. Ideas candidatas para próximos PRDs
+
+**Pendiente del PRD actual:** Fase **5.5** — FSRS (entrenado con `ReviewLog`) y **vista de grafo** de `NoteLink`. Requiere D-29/D-30 y semanas de uso.
+
+**Del PRD original, aún fuera:** búsqueda en transcripciones (SQLite FTS5), heatmap de actividad, "materias que evito", sincronización automática del vault (plugin Local REST API), palacio de memoria.
+
+**Ya cubierto por la Fase 12 (no volver a proponer):** cerrar una sesión de Estudio como bitácora sin crear nota, exportar la bitácora de una materia/proyecto a markdown, panel de bitácora, exportar todas las notas de una materia.
+
+⚠️ **Y lo que la Fase 12 dejó FUERA a propósito:** generar notas o tarjetas desde la bitácora; re-importar bitácora desde markdown; la vista "diario del día" cruzando las bitácoras de TODAS las materias (se descartó a propósito para no mezclar Estudio y Trabajo — sigue siendo candidato); y un "tipo de tiempo" almacenado.
+
+**Ya cubierto por la Fase 11 (no volver a proponer):** aviso de notas sin tarjetas, marcar pregunta/metáfora como problemática durante la ronda, panel de tarjetas reportadas, cierre automático del reporte al editar, enlace profundo hasta una tarjeta concreta, edición de tarjetas en la Biblioteca, `^marker` en la exportación de rondas, prompt de evaluación copiable desde la app, documentación de los flujos y las señales.
+
+⚠️ **Y lo que la Fase 11 dejó FUERA a propósito:** generar tarjetas automáticamente desde una nota (ni con IA ni con heurística); re-importar la evaluación externa de una ronda; y el **puente ronda → repaso** (llevar a `/repaso` precargadas las tarjetas falladas en la ronda) — se discutió y se pospuso a propósito: primero conviene ver si el panel de reportadas ya genera suficiente tracción. **Sigue pendiente y es el candidato natural de la próxima fase.**
+
+**Ya cubierto por la Fase 10 (no volver a proponer):** endpoint de puente con la evidencia del día y las sugerencias del siguiente, motivos redactados, velocidad de repaso derivada del historial, minutos totales del día sugerido, página `/puente` de vista previa con copiar JSON.
+
+⚠️ **Y lo que la Fase 10 dejó FUERA a propósito:** que el planificador ESCRIBA en Chunker (aceptar/descartar sugerencias, resolver pendientes, calificar tarjetas); persistir las sugerencias generadas; agendar horas concretas; y cualquier estado de "sugerencia aceptada". Una sugerencia ignorada **no genera deuda**: si sigue haciendo falta, mañana reaparece con más urgencia. Si algo de esto hiciera falta, se rediscute la frontera de `CONTRATO-PUENTE.md`; no se improvisa un endpoint.
+
+**Ya cubierto por la Fase 9 (no volver a proponer):** enviar repasos a Google Calendar, OAuth con Google, calendario dedicado, envío manual y nocturno, mapeo idempotente de eventos.
+
+⚠️ **Y lo que la Fase 9 dejó FUERA a propósito** (no proponerlo como si faltara por descuido): nada bidireccional (no leer el calendario), no agendar horas del día, no empujar pendientes de trabajo ni follow-ups, no registrar sesiones pasadas como eventos, no Google Tasks / Microsoft / CalDAV.
+
+**Ya cubierto por la Fase 8 (no volver a proponer):** modo trabajo/proyectos, objetivo y estimación por bloque, bitácora, pendientes persistentes por tarea, métricas estimado-vs-real con sus dos vistas, % de bloques logrados, página de metodología con el porqué de ambos modos.
+
+**⏳ Decisión pendiente registrada (Fase 7):** cómo **exportar `Card.Metafora` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition. Hoy la metáfora vive solo en la app (y la reimportación la conserva). Candidata a decidir si el uso real lo pide.
+
+**Ya cubierto por la Fase 7 (no volver a proponer):** modo cronómetro/Flowtime, botón manual para iniciar las notas, registro de tiempos reales, descanso proporcional a lo trabajado, metáfora en tarjetas (con su carga por lote y su desplegable en repaso), render de bloques de código.
+
+**Ya cubierto por la Fase 6 (no volver a proponer):** bancos de preguntas de entrevista, carga masiva de tarjetas, rondas de práctica con mi respuesta, exportación de la ronda para evaluación externa, modo Turbo (cram pre-evento), señal de "banco dominado / tarjeta atascada".
+
+**Huecos conocidos (candidatos baratos):**
+- No hay UI para **borrar/renombrar temas** (solo crear y fijar dificultad).
+- **Hueco cerrado en la Fase 11:** `PUT /cards/{id}` existía desde la Fase 3 pero **ninguna pantalla lo usaba** — no se podía editar una tarjeta, solo crearla o borrarla. La 11.3 lo necesitaba y añadió la edición en línea en la Biblioteca. *Otra variante del bug #11: un endpoint que nada llamaba.*
+- **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) quedó fuera de la Fase 6 a propósito — candidato futuro.
+- **Candidatos anotados al cerrar la Fase 9:** empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las sesiones YA hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre sincronizaciones (el evento lleva el `cardId` en sus propiedades extendidas justo para eso).
+- **Candidatos anotados al cerrar la Fase 8:** ~~exportar la bitácora de un proyecto a markdown~~ **(hecho en la Fase 12.3)**; vista "diario del día" cruzando bitácoras de todos los proyectos; recordatorio del techo diario (~4 h de foco sumando estudio + trabajo); extender la apertura con objetivo también al modo Estudio.
+- `Note.Dificultad` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Dificultad`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
+- `ImportLog.Conflictos` siempre 0 (detección de conflictos bilaterales = futuro).
+- Los datos no están scoped por usuario (si alguna vez fuera multi-usuario, es un cambio de modelo). *Confirmado al verificar la Fase 10: ninguna entidad tiene `UserId`, así que cualquier cuenta autenticada ve los mismos datos. Es coherente con "local-first, un solo usuario", pero conviene tenerlo presente antes de exponer el puerto fuera de la máquina.*
+- **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `FocoRealSeg`/`NotasRealSeg` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).

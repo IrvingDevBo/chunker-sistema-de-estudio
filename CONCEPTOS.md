@@ -1,0 +1,771 @@
+# 📚 CONCEPTOS.md — Chunker (Fase 0)
+
+Catálogo de todos los conceptos, patrones y tecnologías aplicados, con referencia al archivo donde verlos funcionando. El código está comentado como material de estudio: este documento es el índice.
+
+---
+
+## 1. Arquitectura
+
+### Clean Architecture (backend)
+- **Qué es:** organizar el sistema en capas concéntricas donde las dependencias apuntan siempre hacia adentro. El dominio no sabe nada de la base de datos ni de HTTP.
+- **Dónde:** los 4 proyectos de `backend\`. `Chunker.Domain` no referencia a nadie; `Chunker.Application` solo a Domain; `Chunker.Infrastructure` implementa las interfaces de Application; `Chunker.Api` ensambla todo.
+- **Por qué:** cambiar SQLite por PostgreSQL o REST por otro protocolo toca solo la capa externa. La lógica de estudio (SM-2, chunking) vivirá en Domain/Application y será testeable sin base de datos.
+- **Prueba de la regla:** no hay ningún `using Microsoft.EntityFrameworkCore` en Domain ni en Application.
+
+### Composition Root
+- **Qué es:** el único lugar donde todas las capas se conocen y se conectan.
+- **Dónde:** `backend\Chunker.Api\Program.cs`.
+- **Por qué:** si el conocimiento "quién implementa qué" está en un solo archivo, el resto del sistema queda desacoplado.
+
+### Arquitectura por features (frontend)
+- **Qué es:** agrupar por funcionalidad (auth, subjects) en vez de por tipo técnico (components/, services/ globales). Cada feature contiene sus páginas, hooks, servicios y tipos.
+- **Dónde:** `frontend\src\features\auth\`, `frontend\src\features\subjects\`.
+- **Por qué:** al crecer el proyecto (pomodoro, notas, repaso...), cada feature nueva es una carpeta nueva, no diez archivos repartidos.
+
+### Tipo de arquitectura, honestamente
+Esto es un **monolito modular** (un solo proceso backend con capas bien separadas), no microservicios. Correcto para una app personal local-first: microservicios agregarían red, despliegue y complejidad sin ningún beneficio aquí. La estructura interna en capas es la misma que usaría un microservicio bien hecho, así que la migración sería posible si algún día hiciera falta.
+
+---
+
+## 2. Principios SOLID (dónde ver cada uno)
+
+| Principio | Dónde se ve | Cómo |
+|---|---|---|
+| **S**ingle Responsibility | `AuthService` vs `JwtTokenGenerator` vs `PasswordHasher` | registrar usuarios, firmar tokens y hashear claves son 3 clases distintas |
+| **O**pen/Closed | `Application\DependencyInjection.cs` | agregar un validador nuevo no modifica ninguna clase existente (escaneo de assembly) |
+| **L**iskov | `UserRepository : Repository<User>` | el repo específico puede usarse donde se espera el genérico sin romper nada |
+| **I**nterface Segregation | `IPasswordHasher`, `IJwtTokenGenerator`, `IUnitOfWork` | interfaces mínimas y enfocadas, no una "IUtilidades" gigante |
+| **D**ependency Inversion | `Application\Interfaces\*` + `Infrastructure\DependencyInjection.cs` | Application define los contratos; Infrastructure los implementa; nadie depende de lo concreto |
+
+---
+
+## 3. Patrones de diseño
+
+### Repository (+ genérico con Generics)
+- **Dónde:** contrato en `Application\Interfaces\IRepository.cs`; implementación en `Infrastructure\Persistence\Repositories\Repository.cs`.
+- **Por qué:** los casos de uso no saben que existe EF Core. `IRepository<T> where T : Entity` usa **generics** para que un solo contrato/implementación sirva a todas las entidades (DRY). El registro en DI usa el **tipo genérico abierto**: `AddScoped(typeof(IRepository<>), typeof(Repository<>))`.
+- **Repositorio específico:** `IUserRepository`/`UserRepository` extienden el genérico con consultas propias (`GetByEmailAsync`) — herencia + interfaz.
+
+### Unit of Work
+- **Dónde:** `Application\Interfaces\IUnitOfWork.cs`; lo implementa `ChunkerDbContext` directamente.
+- **Por qué:** confirmar varios cambios como una transacción atómica. Se registró como *alias* del DbContext scoped (`AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ChunkerDbContext>())`) para que repositorios y unit of work compartan el mismo change tracker. **Decisión:** no se creó una clase wrapper porque el DbContext *ya es* un Unit of Work; envolverlo solo agregaría indirección.
+
+### DTOs con mapeo manual
+- **Dónde:** `Application\DTOs\**`; mapeo en `Application\Mappings\SubjectMappings.cs` (métodos de extensión).
+- **Por qué DTOs:** el contrato HTTP no expone entidades (User.PasswordHash jamás viaja). DTOs distintos para crear/editar/leer evitan *mass assignment*.
+- **Por qué mapeo manual y no AutoMapper:** explícito y depurable (valor educativo), pocas propiedades, y evita una librería externa no contemplada. Se reevaluará si el modelo crece (decisión registrada, §7).
+
+### Patrón Options
+- **Dónde:** `Infrastructure\Security\JwtSettings.cs` + `services.Configure<JwtSettings>(...)`.
+- **Por qué:** configuración tipada desde `appsettings.json` en vez de leer strings sueltos.
+
+### Middleware (pipeline HTTP)
+- **Dónde:** `Api\Middleware\ExceptionHandlingMiddleware.cs`, registrado primero en `Program.cs`.
+- **Por qué:** un solo try/catch global traduce excepciones semánticas → códigos HTTP (`ValidationException`→400, `NotFoundException`→404, `ConflictException`→409, `UnauthorizedException`→401, resto→500 sin filtrar detalles). Los controllers quedan sin manejo de errores repetido.
+
+### Excepciones semánticas
+- **Dónde:** `Application\Common\Exceptions\*.cs`.
+- **Por qué:** los servicios hablan en términos de negocio ("ya existe", "no encontrado"), no en HTTP. La traducción a códigos es responsabilidad de la capa API.
+
+---
+
+## 4. Conceptos de C#/.NET
+
+| Concepto | Dónde | Nota |
+|---|---|---|
+| Inyección de dependencias nativa | `Program.cs`, `*/DependencyInjection.cs`, constructores de servicios/controllers | ciclos de vida: Scoped (por request: DbContext, servicios), Singleton (sin estado: hasher, JWT) |
+| Generics con restricciones | `IRepository<T> where T : Entity` | un contrato para todas las entidades |
+| async/await | todos los servicios y controllers | I/O sin bloquear hilos; `CancellationToken` propagado de punta a punta |
+| Records | todos los DTOs | inmutables, igualdad por valor, sintaxis posicional |
+| Métodos de extensión | `SubjectMappings.cs`, `DependencyInjection.cs` | `subject.ToDto()`, `services.AddApplication()` |
+| Nullable reference types | todo el backend (`<Nullable>enable</Nullable>`) | el compilador obliga a decidir qué puede ser null (`Topic?`, `string?`) |
+| Fluent API de EF Core | `ChunkerDbContext.OnModelCreating` | esquema configurado sin ensuciar el Domain con atributos |
+| Herencia + clase abstracta | `Domain\Common\Entity.cs` | Id Guid común (estable para el round-trip Obsidian del PRD) |
+
+---
+
+## 5. Seguridad
+
+### JWT (JSON Web Token)
+- **Dónde:** emisión en `Infrastructure\Security\JwtTokenGenerator.cs`; validación en `Program.cs` (`AddJwtBearer`); protección con `[Authorize]` en `SubjectsController`.
+- **Qué es:** un "carnet" firmado (header.payload.firma). El servidor no guarda sesiones: valida la firma HMAC-SHA256 de cada request (stateless).
+- **Claims usados:** `sub` (id de usuario), `email`, `nombre`, `jti` (id del token). El payload va codificado, **no cifrado**: nunca poner secretos ahí.
+- **Nota local:** la clave de firma está en `appsettings.json` porque es una app personal local. En producción iría en variables de entorno/secret manager.
+
+### Hash de contraseñas con PBKDF2
+- **Dónde:** `Infrastructure\Security\PasswordHasher.cs`.
+- **Qué es:** derivación de clave con 100.000 iteraciones SHA-256 y salt aleatorio de 16 bytes por usuario. Formato `iteraciones.salt.hash` para poder subir el costo en el futuro sin romper hashes viejos.
+- **Por qué PBKDF2 y no bcrypt/argon2:** viene incluido en .NET (`Rfc2898DeriveBytes.Pbkdf2`) — cero dependencias externas, y es un estándar aceptado.
+- **Detalle fino:** la verificación usa `CryptographicOperations.FixedTimeEquals` (comparación en tiempo constante, inmune a timing attacks), y el login responde el mismo mensaje si falla el email o la contraseña (no permite enumerar usuarios).
+
+### Defensa en profundidad
+- Índice único de email en la BD (`ChunkerDbContext`) además de la validación en Application: si la validación fallara, la BD rechaza el duplicado igual.
+
+---
+
+## 6. Frontend
+
+### Context API para la sesión (elección de manejo de estado, justificada)
+- **Dónde:** `features\auth\context\AuthContext.tsx`.
+- **Elección:** Context API, **no** Zustand/Redux. Justificación: el único estado global real de la Fase 0 es la sesión, que cambia poco (login/logout). Regla de la plantilla: la herramienta más simple que cumpla. **Compromiso registrado:** cuando el timer Pomodoro (Fase 1) necesite estado global de alta frecuencia que sobreviva a la navegación, se reevaluará Zustand y quedará documentado aquí.
+
+### Interceptores de axios
+- **Dónde:** `shared\api\axiosClient.ts`.
+- **Request:** adjunta `Authorization: Bearer <token>` automáticamente — ninguna feature sabe que existe la auth.
+- **Response:** ante 401 (token vencido) limpia la sesión y redirige a /login, globalmente.
+
+### Rutas protegidas
+- **Dónde:** `features\auth\components\ProtectedRoute.tsx` + `App.tsx`.
+- **Cómo:** componente guardia con `<Navigate>`/`<Outlet>` de react-router. **Honestidad:** esto es UX; la seguridad real la impone el backend con 401.
+
+### Custom hooks
+- **Dónde:** `useAuth` (acceso seguro al contexto, falla claro fuera del provider) y `useSubjects` (toda la lógica de datos de materias: carga, error, alta, baja — la página queda como puro render).
+
+### Otros conceptos React aplicados
+`useState` con lazy initializer (leer localStorage una sola vez), `useEffect` con dependencias (carga inicial), `useCallback`/`useMemo` (identidad estable, menos re-renders), formularios controlados, `StrictMode`.
+
+---
+
+## 7. Tecnologías elegidas
+
+| Tecnología | Qué es | Por qué se eligió |
+|---|---|---|
+| .NET 10 / ASP.NET Core | framework backend | pedido por la plantilla (en versión 8; ver decisión abajo) |
+| EF Core 10 + SQLite | ORM + BD embebida | Code First con migraciones; local-first sin instalar servidor (PRD §10) |
+| FluentValidation 12 | validación de DTOs | pedida por la plantilla; reglas separadas del DTO, registro por assembly scan |
+| Swashbuckle 10 | Swagger UI | pedida por la plantilla; botón Authorize para probar JWT |
+| Microsoft.AspNetCore.Authentication.JwtBearer | validación JWT | estándar de ASP.NET para bearer tokens |
+| System.IdentityModel.Tokens.Jwt | emisión JWT | librería de Microsoft para firmar tokens |
+| React 19 + Vite 8 + TypeScript | frontend | pedidos por la plantilla; Vite = dev server instantáneo y build con typecheck |
+| axios | cliente HTTP | pedido por la plantilla; interceptores para el JWT |
+| react-router-dom 7 | enrutado SPA | estándar de facto; habilita rutas protegidas declarativas |
+
+## Novedades v0.2 — Conceptos de la Fase 1
+
+### Timer basado en timestamps (no en contadores)
+- **Dónde:** `frontend\src\features\pomodoro\hooks\usePomodoroTimer.ts`.
+- **Qué es:** el tiempo restante se CALCULA como `duración − (ahora − inicioDeFase)`; el `setInterval` solo repinta la pantalla. El enfoque ingenuo (restar 1 por segundo) se atrasa cuando el navegador duerme la pestaña; con timestamps el cálculo es exacto aunque se pierdan ticks (requisito del PRD §8/§10).
+- **Bonus:** como el estado (con su timestamp) se persiste en localStorage, un F5 en el minuto 20 no pierde el pomodoro. Verificado en ejecución.
+
+### Máquina de estados (fases del ciclo)
+- **Dónde:** mismo hook + `EstudiarPage.tsx` (orquestador).
+- **Qué es:** las fases `foco → notas → sinPantalla → terminado` y sus transiciones legales están codificadas: no puedes saltarte el descanso. Transiciones automáticas: foco→notas y sinPantalla→terminado (con beep); notas→descanso es MANUAL a propósito — el reloj avisa pero **nunca descarta una nota sin guardar** (el criterio pedagógico manda sobre el cronómetro; decisión registrada abajo).
+
+### Web Speech API (dictado voz→texto)
+- **Dónde:** `frontend\src\features\notes\hooks\useSpeechToText.ts` (hook `useSpeechToText`, como pedía el PRD §8).
+- **Qué es:** API del navegador (`SpeechRecognition`/`webkitSpeechRecognition`) que transcribe voz sin backend propio. `continuous` + `interimResults` muestran hipótesis grises antes del texto final; el texto final se AGREGA al cuerpo editable.
+- **Detalles educativos del hook:** detección de soporte (Firefox no la tiene → fallback a escritura, PRD §5.3), mapa de errores a mensajes útiles (`not-allowed`, `no-speech`…), callback en `useRef` para evitar *stale closures* en listeners de larga vida, y aviso de privacidad en la UI (Chrome procesa el audio en la nube, PRD §10).
+
+### Web Audio API (señales de transición)
+- **Dónde:** `frontend\src\features\pomodoro\utils\beep.ts`.
+- **Qué es:** en vez de un .mp3, se sintetiza un doble tono (oscilador 880 Hz + GainNode con caída exponencial). Cero assets. Los navegadores exigen un gesto del usuario antes de sonar: como el ciclo siempre empieza con click en "Empezar", ya está desbloqueado.
+
+### Árboles de expresión (Expression&lt;Func&lt;T,bool&gt;&gt;)
+- **Dónde:** `IRepository.ListAsync(...)` y su implementación en `Repository<T>`.
+- **Qué es:** la condición del filtro viaja como DATOS (árbol de expresión), no como función compilada; EF Core la lee y la traduce a `WHERE` de SQL — el filtro corre en SQLite, no en memoria. `Expression` es de la BCL: Application sigue sin depender de EF.
+
+### Hash de contenido (SHA-256)
+- **Dónde:** `NoteService.ComputeContentHash`.
+- **Qué es:** huella digital del contenido de la nota (título+cuerpo+metáfora), recalculada en cada guardado. En la Fase 4 permitirá detectar si un `.md` reimportado desde Obsidian cambió, sin comparar textos. Contraste didáctico: SHA-256 para DETECTAR CAMBIOS; PBKDF2 (lento a propósito) para contraseñas.
+
+### Rutas anidadas REST y acciones de negocio
+- **Dónde:** `TopicsController`, `NotesController`, `PomodorosController`.
+- **Qué es:** listar/crear temas cuelga de su materia (`api/subjects/{id}/topics`) — la URL expresa la jerarquía del chunking; editar/borrar usan ruta plana. Y "completar" un pomodoro es `POST /complete` (acción con reglas: no dos veces → 409), no un PUT de campos.
+
+## Novedades v0.3 — Conceptos de la Fase 2
+
+### Relación N:N con skip navigations (EF Core)
+- **Dónde:** `Note.Tags` ↔ `Tag.Notes`, configurada con `UsingEntity("NoteTags")` en `ChunkerDbContext`.
+- **Qué es:** EF crea y administra la tabla intermedia sin que exista una clase `NoteTag` en el dominio. Se usa cuando la relación no lleva datos propios; si algún día llevara (p. ej. "fecha de etiquetado"), se promovería a entidad explícita. Detalle de convención: EF nombró las columnas `NotesId`/`TagsId` según las navegaciones.
+
+### Relación self-referencing (dos FKs a la misma tabla)
+- **Dónde:** `NoteLink` (From/To → Notes) en `ChunkerDbContext`.
+- **Qué es:** una nota se relaciona con otras notas; cada FK declara su rol y su navegación (`LinksSalientes`/`LinksEntrantes`). Índice compuesto único (From, To) contra duplicados.
+
+### Eager loading: Include / ThenInclude
+- **Dónde:** `NoteRepository.GetWithDetailsAsync` / `ListByTopicWithDetailsAsync`.
+- **Qué es:** EF no carga relaciones por defecto; se piden explícitamente y se resuelven en una sola consulta con JOINs (evita el problema N+1). El repositorio ESPECÍFICO existe precisamente porque `Include` es un detalle de EF que no debe filtrarse a `IRepository<T>`.
+
+### Tracking vs AsNoTracking — el bug didáctico de la fase
+- **Dónde:** `IRepository.ListAsync(..., tracked)` y su uso en `NoteService.SetTagsAsync`.
+- **Qué pasó:** los tags existentes se leían con `AsNoTracking` y se agregaban a `note.Tags`; EF, al no rastrearlos, los dio por NUEVOS e intentó re-insertarlos → violación del índice único → 500. **Solo apareció ejecutando la UI** (la compilación era perfecta). Se corrigió con un parámetro `tracked: true` para lecturas cuyo resultado se va a asociar a otra entidad. Historia completa en COMANDOS.md.
+
+### Función pura como servicio (exportador markdown)
+- **Dónde:** `Application\Services\NoteMarkdownExporter.cs` (clase estática).
+- **Qué es:** `Generar(nota)` no toca BD ni tiene estado: misma entrada → misma salida. No se inyecta porque no hay dependencia que invertir; se testea pasando una Note en memoria. Genera el formato exacto del PRD §9 (frontmatter YAML con el GUID ancla, metáfora, wikilinks).
+
+### Clipboard API con fallback
+- **Dónde:** `frontend\src\shared\utils\clipboard.ts`.
+- **Qué es:** `navigator.clipboard.writeText` (moderna, requiere contexto seguro y gesto del usuario) con fallback a `execCommand('copy')`. Nota honesta: en el navegador embebido de verificación automática el permiso está bloqueado — el botón se confirma en navegador real.
+
+### RuleForEach (FluentValidation)
+- **Dónde:** `SetTagsValidator`.
+- **Qué es:** valida cada elemento de una colección (cada tag no vacío, ≤50 chars) además de reglas sobre la colección completa (≤20 tags).
+
+## Novedades v0.4 — Conceptos de las Fases 3 y 4
+
+### Algoritmo SM-2 (repaso espaciado)
+- **Dónde:** `Application\Services\Sm2Scheduler.cs` (función pura, enum `Calificacion`).
+- **Qué es:** el algoritmo de SuperMemo-2 (1987, base de Anki). Dos variables por tarjeta: **ease factor** (≥1.3, cuánto se estira el intervalo) e **intervalo** (días). Mapeo de botones: *otra vez* = repeticiones a 0 + vuelve hoy + ease −0.20; *difícil* = ×1.2 y ease −0.15; *bien* = 1 día → 6 días → ×ease; *fácil* = ×ease×1.3 y ease +0.15. Verificado en ejecución: 0→1d→6d→20d y el fallo lo regresó a hoy.
+- **Detalle de diseño:** recibe `ahora` como parámetro (nada de `DateTime.Now` oculto) → determinista y testeable. El historial completo se guarda en `ReviewLog` desde hoy porque **FSRS (v2) se entrena con él**.
+
+### Relación 1:1 en EF Core
+- **Dónde:** `Card` ↔ `ReviewSchedule` (`ChunkerDbContext`).
+- **Qué es:** `HasOne/WithOne` + **índice único sobre la FK** — así se garantiza a nivel de BD que cada tarjeta tenga una sola agenda. La agenda se ancla a la tarjeta (no a la nota) para sobrevivir a ediciones (decisión del PRD §7).
+
+### Propiedad calculada excluida del esquema
+- **Dónde:** `Card.Marker` (primeros 8 hex del GUID) + `card.Ignore(...)`.
+- **Por qué:** lo que se puede derivar no se almacena. El marker es el ancla `^xxxxxxxx` del round-trip.
+
+### Parser de markdown (operación inversa del exportador)
+- **Dónde:** `Application\Services\MarkdownParser.cs` (función pura + `GeneratedRegex`).
+- **Qué es:** convierte el `.md` de vuelta a estructura: frontmatter mínimo (id/titulo/tags — deliberadamente NO es un parser YAML general), cuerpo hasta la primera sección especial, `**Metáfora:**`, y flashcards `pregunta :: respuesta ^marker` con regex generada en compilación (source generator de .NET: sin costo de compilación en runtime).
+
+### Reconciliación del round-trip
+- **Dónde:** `Application\Services\ImportService.cs`.
+- **Qué es:** la política de merge del PRD §5.9 — nota por `id`, tarjeta por `^marker` (actualiza contenido **sin tocar la agenda**), tarjeta sin marker → nueva. Reutiliza `NoteService`/`CardService` en vez de duplicar lógica (el hash y las validaciones se aplican solos). Cada archivo deja su `ImportLog`.
+
+### Consultas de agregación (GROUP BY) y su límite
+- **Dónde:** `Infrastructure\...\StatsRepository.cs` + `IStatsRepository`.
+- **Qué es:** racha, conteos y agrupaciones directas a SQL (COUNT/GROUP BY, nunca traer filas para contar). **Bug didáctico #6:** EF Core no puede traducir el constructor posicional de un `record` dentro de la proyección de un GroupBy → error 500 en runtime. Corrección: proyectar a **tipo anónimo** (traducible) y mapear al DTO en memoria. Otro bug invisible al compilar que solo apareció ejecutando.
+
+### Cálculo de racha ("don't break the chain")
+- **Dónde:** `StatsRepository.GetStatsAsync`.
+- **Qué es:** días UTC distintos con al menos un pomodoro completado, contados hacia atrás desde hoy; si hoy aún no estudias, la racha de ayer sigue viva (no se rompe hasta que el día termina). Es la técnica 10 del curso hecha número.
+
+### File API del navegador
+- **Dónde:** `ImportarPage.tsx` (`File.text()`).
+- **Qué es:** los `.md` se leen LOCALMENTE en el navegador; al backend solo viaja el contenido como JSON — coherente con "sin acceso directo al vault" (PRD §5.9).
+
+## Apéndice — Decisiones de alcance registradas
+
+1. **.NET 10 en vez de .NET 8** *(autorizada por Irving, 2026-07-06)*: la máquina solo tiene SDK/runtime 10 (LTS). Todo lo demás del PRD se mantiene igual.
+2. **Nombre del producto: «Chunker»** *(decisión abierta §12.5 del PRD, resuelta)*.
+3. **Exportación: un `.md` por nota** *(§12.4, resuelta)*: alineado con Zettelkasten y el round-trip por GUID.
+4. **Mapeo manual en vez de AutoMapper**: educativo, explícito, sin dependencia extra. Reevaluar si el modelo crece.
+5. **Sin wrapper para Unit of Work**: el DbContext ya lo es; se expone vía interfaz.
+6. **PBKDF2 en vez de bcrypt/argon2**: incluido en .NET, evita librería externa no autorizada.
+7. **SQLitePCLRaw fijado a 3.0.3**: el bundle transitivo 2.1.11 tenía una vulnerabilidad conocida (GHSA-2m69-gcr7-jv3q); se agregó referencia directa a la versión parcheada y se verificó en ejecución.
+8. **CRUD de materias adelantado a Fase 0**: el roadmap lo ubicaba difuso entre fases; se incluyó como demostración vertical del stack completo (JWT → controller → servicio → repo → SQLite → React) para poder *verificar ejecutando*.
+9. **Checkpoints:** se pausa al final de cada fase para autorización antes de continuar.
+
+*Agregadas en la Fase 1 (2026-07-07):*
+
+10. **La fase de notas no avanza sola al agotarse el tiempo**: avisa ("tiempo cumplido") pero espera a que guardes. Razón: destruir una nota dictada de memoria por cumplir el reloj al segundo traicionaría el recuerdo activo, que es el objetivo de la fase.
+11. **Context API se mantiene (Zustand reevaluado y diferido otra vez)**: el estado del timer resultó no necesitar un store global — vive en localStorage con timestamps y solo lo consume la página `/estudiar`. Si en fases futuras hay que mostrar el timer en otras pantallas (p. ej. mini-timer en el tablero), ahí sí se introducirá Zustand.
+12. **Rangos de duración 1–120 min**: configurables (PRD §5.2) con mínimo 1 — también sirve para probar el ciclo completo rápido sin trucos.
+13. **Sesión abandonada = CompletedAt null**: cancelar no borra el registro; la distinción completada/abandonada alimentará las estadísticas de la Fase 4.
+
+*Agregadas en la Fase 2 (2026-07-07):*
+
+14. **Markdown generado en el backend** (PRD §8 lo permitía en cualquiera de los dos lados): una sola fuente de verdad del formato, reutilizable en la Fase 4 para "descargar .md" y para la reimportación. El frontend solo copia.
+15. **Bloque `#flashcards` diferido a la Fase 3**: el roadmap lo menciona en la Fase 2, pero las tarjetas (Card) no existen hasta la 3. El exportador está listo para añadirlo cuando haya tarjetas — evita inventar datos vacíos hoy.
+16. **"Copiar todas" concatena con separadores** `<!-- ==== archivo: x.md ==== -->`: el portapapeles solo lleva un contenido; el separador permite trocear en Obsidian manteniendo la decisión "un .md por nota".
+17. **Enlaces entre notas limitados en la UI a la misma materia** (tema → nota): mantiene el selector manejable. La API acepta cualquier nota destino; si hace falta enlazar entre materias, se ampliará el selector.
+18. **Limpieza de tags de prueba por huérfanos** (sin notas asociadas) y no por nombre: los tags son globales y borrar por nombre podría tocar datos reales.
+
+*Agregadas en las Fases 3–4 (2026-07-07):*
+
+19. **Migración única `Fases3y4RepasoYRoundTrip`**: al construirse ambas fases de corrido (autorizado por Irving), las tablas de las dos entraron en una sola migración con nombre honesto.
+20. **"Otra vez" re-encola en la misma sesión** (comportamiento tipo Anki): fallar una tarjeta la manda al final de la cola de hoy, no a mañana — no sales del repaso sin haberla recordado al menos una vez.
+21. **Conflictos bilaterales del import = v2**: detectar "cambió en la app Y en el .md" requiere timestamps de sincronización que el MVP no guarda. Política PRD: gana el .md con confirmación en la UI; `ImportLog.Conflictos` queda en 0 por ahora.
+22. **`.md` sin `id` o con `id` desconocido se reporta, no se crea**: crear la nota requeriría resolver materia/tema por nombre (ambiguo). El PRD ofrecía "crear o vincular" — se difiere a v2; el resumen del import lo indica claramente.
+23. **Los wikilinks de "Conecta con" no se reimportan**: los enlaces entre notas se administran en la app; parsear títulos de vuelta a ids sería frágil ante renombres.
+24. **La transcripción no viaja al `.md`**: vive en el sistema (el export solo enlaza el video), para mantener las notas atómicas.
+25. **Pregunta de tarjeta no puede contener `::`**: es el separador del formato de flashcards de Obsidian; validado en FluentValidation.
+26. **La cola de repaso se baraja entre materias** (semilla del interleaving §5.8); la sugerencia de "sesión intercalada" completa es v2.
+
+*Agregadas en la Fase 5.3 (2026-07-14):*
+
+29. **"Hoy" del planner en fecha LOCAL** (`DateTime.Now`), no UTC como los stats: el planner es un concepto humano en una app local. Diferencia menor documentada en vez de forzar consistencia global.
+30. **Anclas del plan con SetNull** (no Cascade): borrar la materia/tema conserva el ítem y solo anula el ancla — no se destruye planificación al reorganizar el conocimiento.
+31. **El planner planifica MAÑANA por defecto** (no hoy): es un ritual nocturno. El tablero muestra el plan de HOY (lo que planeaste anoche). Un plan por fecha (índice único; POST duplicado → 409, se edita con PUT).
+
+*Agregadas en la Fase 5.2 (2026-07-14):*
+
+32. **Recordatorios: uno por tipo** (RepasoNocturno, SesionDiaria), con índice único en `Tipo`. POST duplicado → 409; se editan con PUT. El estado vive en la BD (no en el cliente) para habilitar el disparo server-side de 5.6c.
+33. **Disparo cliente-side en 5.2, server-side en 5.6**: 5.2 usa la Notification API del navegador (depende de la pestaña abierta). El paso a `BackgroundService` sin navegador es 5.6c. Son las dos mitades del mismo objetivo (registrado en el instructivo de la fase).
+34. **Recompensa calculada desde `/stats`, sin backend nuevo** (5.2c): coherente con "proceso, no producto" — se evita añadir métricas de "producto".
+
+*Agregadas en la Fase 5.6 (2026-07-14):*
+
+35. **D-28 resuelto — toast por WinRT/PowerShell, sin librería** (elección del usuario): se evita `CommunityToolkit.WinUI.Notifications`. `Microsoft.Extensions.Hosting.WindowsServices` sí se agregó, pero es first-party y estaba pre-aprobado por el PRD §5.6b.
+36. **5.6 solo la parte de código** (elección del usuario): NO se registró el Servicio de Windows ni se movió la BD real. El registro (`sc create`) y la ruta absoluta del SQLite los hace el usuario con los scripts; el código los soporta y lo documenta.
+37. **Modo unificado vs. desarrollo** (D-31 completado): en producción local un proceso/puerto (`:5225` sirve API + web); en desarrollo siguen separados (Vite `:5173` con proxy de `/api`, `/health`, `/admin`).
+38. **Apagar sí, reencender no desde la web**: asimetría intencional; el navegador no puede levantar un proceso muerto. Se ofrece `iniciar-chunker.bat`.
+
+*Agregadas en la Fase 5.4 (2026-07-14):*
+
+39. **Práctica inteligente sin migración**: toda la Fase 5.4 (deliberada, hard-start, interleaving, anti-ilusión) es lógica de selección en Application sobre `ReviewLog` y `Dificultad` existentes. Verificado con `dotnet ef migrations has-pending-model-changes` → sin cambios.
+40. **Fallo = "otraVez" | "dificil"** para la tasa de fallo de la práctica deliberada; "bien"/"facil" no cuentan como fallo.
+41. **Umbral de ilusión = 3** calificaciones "facil" seguidas (constante `IlusionDetector.Umbral`). La señal aparece incluso en el repaso normal, no solo en el modo deliberado.
+42. **Ruta absoluta del SQLite + `Urls` en appsettings + ContentRoot** (bug del despliegue como servicio): tres arreglos necesarios para que el Servicio de Windows arranque y escuche en 5225 (ver COMANDOS nota #8). El `Urls` en appsettings hizo que el backend de *desarrollo* también fije 5225; para verificar 5.4 sin chocar con el servicio del usuario se usó un puerto alterno (`--urls`), no un cambio de config.
+
+*Agregadas en la Fase 6 (2026-07-17):*
+
+43. **Los bancos de entrevista NO son una entidad nueva**: una pregunta ES una `Card` y una categoría ES la jerarquía existente (Materia→Tema). Así los bancos heredan gratis SM-2, práctica deliberada, interleaving, anti-ilusión y round-trip. Lo nuevo es solo la carga en masa, la ronda y la exportación.
+44. **Alcance de la ronda como tabla `RondaTema` con SetNull** (vs. campo desnormalizado con ids): consistencia con las anclas de `PlanItem` (borrar un tema no destruye la ronda histórica) e integridad referencial real. Confirmado con el usuario.
+45. **Umbrales de la señal de dominio (6.4): ≥3 repasos por tarjeta y ≥90% de aciertos** para "tema dominado"; 3 fallos seguidos para "tarjeta atascada" (misma ventana 3 que `IlusionDetector`). Confirmado con el usuario.
+46. **La carga masiva vive en una página nueva `/bancos`** (no una sección de `/biblioteca`): agrupa en un lugar la carga + el panel de señales 6.4. Confirmado con el usuario.
+47. **`Card.Respuesta` subido de 2000 → 8000 caracteres**: las respuestas "oficiales" de entrevista traen bloques de código y son largas. SQLite no aplica el límite a nivel de columna, así que la migración `Fase6Rondas` NO reescribe la tabla `Cards` (solo cambia metadato/validación).
+48. **Las rondas persisten su set como filas `RespuestaRonda` pendientes (`MiRespuesta` null) + un campo `Orden`**: así una ronda a medias se RETOMA sin re-seleccionar, y la exportación itera filas. La ronda NUNCA califica SM-2 (es simulacro, no retención); el Turbo, además, ignora la agenda pero tampoco la modifica.
+
+*Agregadas en la Fase 12 (2026-09-03):*
+
+94. **Una sesión de Estudio puede cerrarse como BITÁCORA, no solo como nota.** *Enmienda explícita a D-56*, que daba por hecho que la bitácora era del modo Trabajo. En un curso mixto no sabes si un video es conceptual o procedimental hasta terminar de verlo, y hasta ahora las únicas salidas eran inventar una nota de estudio falsa (que además ensuciaba el panel de notas-sin-tarjeta de la 11.1) o abandonar la sesión perdiendo el tiempo dedicado. El botón "📋 Guardar en bitácora" completa la sesión —con su tiempo contado— **sin crear ninguna `Note`**.
+95. **Sin entidad ni campo nuevo:** se reutiliza el mismo `PomodoroSession.Bitacora`. Su tope sube a **8000** (el mismo que `Card.Respuesta` y `RespuestaRonda.MiRespuesta`, en vez de inventar otro número). En SQLite `TEXT` no tiene límite físico, así que el cambio resultó ser **cero migraciones** — ni siquiera una vacía: `has-pending-model-changes` no detecta diferencia alguna.
+96. **La exportación de bitácora es POR MATERIA.** El filtro por `SubjectId` es lo que impide **por construcción** que la bitácora de Estudio y la de Trabajo se mezclen: son materias distintas, no hace falta ninguna bandera. La misma implementación sirve a los dos modos y de paso cumple el candidato anotado al cerrar la Fase 8 ("exportar la bitácora de un proyecto"). En la misma fase se añadió la exportación de **todas las notas por materia**, que antes solo existía por tema y por nota.
+97. **No se añade "tipo de tiempo".** El desglose estudio-vs-procedimiento se **deriva** de `Subject.Tipo` + presencia de `Bitacora`; almacenarlo sería un tercer estado que mantener sincronizado con los otros dos.
+98. **La etiqueta es "📋 Guardar en bitácora", con subtítulo aclaratorio**, emparejada con "📝 Crear nota" (*"Aprendí algo, lo recuerdo de memoria"* frente a *"No fue estudio, registro lo que hice"*). Se conserva la palabra "bitácora" por coherencia con el vocabulario que ya existe (modo Trabajo, campo `Bitacora`, fase `cierre`). ⏳ **Renombrarla queda como pendiente futuro**: es un cambio transversal (UI, campo, fase, rutas, documentos) y no se hace suelto.
+
+*Agregadas en la Fase 11 (2026-08-02):*
+
+83. **La conversión nota → tarjeta se queda MANUAL y deliberada.** El sistema avisa de las notas huérfanas, pero no genera tarjetas — ni con IA ni con una heurística de "una tarjeta por párrafo". Decidir qué merece recuperarse es la mitad del estudio: si lo hace la máquina, te quedas con la parte fácil.
+84. **La señal de notas sin tarjeta tiene ventana de 14 días** (y arranca al día siguiente, no el mismo día). Un aviso que ya no puedes accionar se aprende a ignorar, y una lista que solo crece deja de leerse — con ella, las señales que sí importan.
+85. **Las marcas de problema aparecen SOLO después de revelar** la respuesta oficial. Antes de revelar no puedes juzgar la tarjeta, solo tu propia ignorancia; tener la casilla a mano invita a culpar a la pregunta para no admitir el fallo.
+86. **El reporte de una tarjeta se cierra por DERIVACIÓN**, comparando la fecha de la marca con la de la última edición de la tarjeta. Sin botón de "resolver" y sin columna de estado: arreglar la tarjeta *es* resolver el reporte, y un botón aparte permite marcar como hecho lo que no se hizo.
+87. **Las marcas manuales `[?]` / `[META]` / `[SUG]` quedan DEROGADAS**: ahora las genera el exportador de la ronda como `⚠️`/`📌`. Una convención que hay que recordar escribir a mano es una convención que se olvida a mitad de ronda.
+88. **Un reportado se corrige navegando a `/biblioteca` con enlace profundo** (`?note=&card=`), no con un editor dentro de `/bancos`. La edición de tarjetas vive en UN solo sitio; además el enlace queda disponible para reusarse desde `/repaso` o desde el historial de rondas sin escribir código nuevo.
+89. **El panel de notas sin tarjeta EXCLUYE las materias de tipo Trabajo.** Ahí la nota es bitácora de lo que hiciste, no material para repasar: pedir que la conviertas en flashcards sería justo lo contrario de su función.
+90. **La exportación de la ronda lleva el `^marker` de cada tarjeta.** Sin él, el evaluador externo solo puede referirse a una pregunta citándola — y con 30 preguntas parecidas del mismo banco, citar es ambiguo. No costó nada: el marker ya estaba calculado desde la Fase 3.
+91. **El prompt de evaluación vive UNA sola vez en el backend y NO es editable** desde la app (mismo criterio que la tabla Flowtime, D-51). Duplicarlo en el front lo desincroniza; dejarlo editable convierte "afinar el prompt" en una forma cómoda de no practicar.
+92. **Los flujos operativos se documentan dentro de `/metodologia#flujos`**, no en una ruta nueva. Un manual partido en dos garantiza que una de las mitades envejezca.
+93. **Hizo falta una columna `MarcadaEn` que el PRD no había previsto.** El PRD proponía derivar el cierre del reporte con `Card.UpdatedAt > RespuestaRonda.CreatedAt`, pero `CreatedAt` es cuándo se **armó la ronda** (las filas nacen pendientes, D-32), no cuándo se marcó: una ronda creada el lunes, una tarjeta editada el martes y marcada el miércoles habría dado un reporte "ya atendido" que **nunca se llega a ver**. Se añadió `MarcadaEn` (null = nunca marcada) a la misma migración.
+
+*Agregadas en la Fase 10 (2026-08-01):*
+
+75. **El puente es de una sola vía y de SOLO LECTURA.** El planificador nunca escribe en Chunker: ni marca sugerencias como aceptadas, ni resuelve pendientes, ni califica tarjetas. Una sugerencia ignorada **no genera deuda** — si sigue haciendo falta, mañana reaparece con más urgencia. Eso evita inventar un estado de "sugerencia aceptada" que habría que sincronizar entre dos bases de datos.
+76. **Cero migraciones.** La fase no añadió ni una columna: todo sale de agregaciones sobre `PomodoroSession`, `ReviewLog`, `Pendiente`, `RondaPractica` y `Topic.TiempoEstimadoMin`. Verificado con `dotnet ef migrations has-pending-model-changes`.
+77. **El `motivo` viaja YA REDACTADO y el planificador no lo interpreta.** Es lo que permite cambiar el algoritmo por dentro (el día que la 5.5 sustituya SM-2 por FSRS) sin romper al otro proyecto: cambia el texto, no el contrato.
+78. **Los minutos de un repaso se DERIVAN del historial, no se configuran.** Chunker nunca cronometró una tarjeta suelta, pero la diferencia entre dos filas consecutivas de `ReviewLog` *es* lo que costó esa tarjeta. Se toma la **mediana** de las últimas 200 (descartando huecos <2 s y >5 min, que son pausas, no tarjetas) y hace falta un mínimo de 20 muestras; si no, se usa un **respaldo de 30 s** que la respuesta declara en `velocidadRepaso.origen`. La mediana y no la media, precisamente porque los huecos raros son la norma en un historial real.
+79. **La urgencia es PROPORCIONAL al intervalo, no un umbral fijo de días:** `vencido` si el atraso supera `max(1 día, 30 % del intervalo SM-2)`. Un umbral fijo trata igual una tarjeta de 2 días y una de 60, cuando el propio intervalo de SM-2 ya es la predicción de cuánto aguanta esa tarjeta. El olvido es una cuesta, no un salto.
+80. **Los timestamps de la BD están en UTC, y el día del usuario es LOCAL.** El servicio traduce los bordes del día local a UTC **una sola vez y arriba** (`RangoUtcDelDiaLocal`), y los repositorios reciben el rango ya convertido. Sin eso, con el desfase real de la máquina (−4 h), todo lo estudiado después de las 20:00 se contaría como del día siguiente. **No se asumió: se verificó mirando datos reales** — una sesión con `StartedAt 2026-07-18 23:36` y `CompletedAt 2026-07-19 00:05` es la tarde-noche del 18 en local.
+81. **El vocabulario del contrato se traduce en UN solo sitio** (`NombresContrato`), no dejando que `nameof`/`ToString()` filtren el nombre del enum de C# al JSON. Así renombrar `TemaDificil` en el dominio no rompe al planificador en silencio.
+82. **La página `/puente` es de solo lectura a propósito.** Existe para verificar la fase y para dar salida usable *antes* de que el planificador exista, pero no ofrece aceptar ni descartar: si lo hiciera, sería el planificador — y entonces habría dos.
+
+*Agregadas en la Fase 9 (2026-07-31):*
+
+66. **`Google.Apis.Calendar.v3` 1.75.0.4206, con versión FIJADA** — única dependencia externa de la fase, autorizada explícitamente. Cliente oficial de Google.
+67. **El cifrado del token NO usa DPAPI directo sino ASP.NET Data Protection.** El PRD asumía que `System.Security.Cryptography.ProtectedData` "ya viene en .NET": **no es cierto en `net10.0`** (comprobado compilando: exige un paquete NuGet). Data Protection ya está en el framework, así que se resolvió con **cero paquetes** — y en Windows protege su propio llavero con DPAPI por debajo, con lo que el resultado es el que el PRD quería.
+68. **Llavero de cifrado a nivel de MÁQUINA en `C:\chunker\keys`** (`ProtectKeysWithDpapi(protectToLocalMachine: true)`), no por usuario ni en el perfil: si fuera por usuario, un token guardado desde el navegador con la cuenta de Irving no lo podría leer el Servicio de Windows, que corre como LocalSystem.
+69. **`FrameworkReference` a `Microsoft.AspNetCore.App` en Infrastructure** para usar Data Protection e `IHttpClientFactory` sin añadir paquetes. Es lo que hizo posible D-67.
+70. **Scopes: `calendar.app.created` + `openid email`.** El primero es el mínimo real (la app solo administra el calendario que ELLA crea; no ve los demás). Los otros dos, autorizados aparte, son necesarios porque el scope de calendario **no da acceso al email** y el criterio de aceptación pedía mostrar "Conectado como &lt;email&gt;". No amplían el acceso a Calendar.
+71. **OAuth publicado "En producción / no verificado"** (decisión de Irving): en modo *Testing* Google caduca el refresh token a los **7 días**, que es justo la fricción que la fase quería evitar. A cambio, aparece una pantalla de "app no verificada" que el propio dueño acepta.
+72. **El refresh token vive cifrado en un ARCHIVO, nunca en `chunker.db`** — así ninguna copia o traslado de la base arrastra una credencial de la cuenta de Google. Junto a él se guardan el `calendarId` (para no recrear el calendario) y la casilla del envío nocturno, que el servicio en segundo plano necesita leer sin tocar el esquema.
+73. **Ventana de 14 días** y **solo escritura**: SM-2 agenda a meses vista; llenar el calendario de eventos lejanos que además se van a mover sería ruido. Y Chunker **no lee** el calendario: no reacciona a lo que escribas ahí.
+74. **`EventoCalendario` con índice ÚNICO en `CardId`**: la idempotencia no se confía solo al código, la BD misma impide dos eventos para la misma tarjeta.
+
+*Agregadas en la Fase 8 (2026-07-27):*
+
+56. **El TIPO de la materia decide el flujo** (`Subject.Tipo` ∈ {Estudio, Trabajo}, enum como texto, default Estudio). No hay ruta `/trabajar` ni entidades paralelas: el mismo timer, las mismas sesiones, las mismas distracciones y las mismas estadísticas sirven a los dos modos. Solo cambian el vocabulario (Materia/Tema → Proyecto/Tarea) y el cierre del ciclo.
+57. **El caso mixto se resuelve con DOS materias**, no con un switch por sesión: "Curso de React" (Estudio) y "Proyecto React" (Trabajo) son cosas distintas y sus métricas no deben mezclarse.
+58. **`apertura` no es una fase del timer**, es el formulario de inicio enriquecido (el ciclo aún no existe en el backend). La fase nueva de verdad es **`cierre`**, gemela de `esperandoNota`: sin reloj, esperando al usuario. Máquina de estados en trabajo: `foco → cierre → sinPantalla → terminado`.
+59. **Objetivo y estimación son obligatorios en Trabajo, y la regla vive en el SERVICIO** (no en FluentValidation): depende del tipo de la materia, un dato que el validador del DTO no conoce. En Estudio se ignoran aunque el cliente los mande.
+60. **Los campos de trabajo son nullable en `PomodoroSession`** y las sesiones de estudio simplemente no los usan. Se evaluó una entidad `BloqueTrabajo` aparte: se descartó porque duplicaría distracciones, tiempos, racha y estadísticas para no ganar nada.
+61. **El tiempo real de las métricas se DERIVA, nunca se captura**: suma de `FocoRealSeg` de las sesiones completadas (con `FaseFocoMin` como aproximación para las anteriores a la Fase 7). El tiempo de notas/cierre NO cuenta — la métrica es foco. Al no ser un campo que el usuario escriba, no se puede maquillar.
+62. **La estimación del proyecto/curso completo no se almacena**: es la suma de las de sus temas (lo derivable no se guarda, mismo criterio que `Card.Marker`). El total estimado suma solo los temas *que tienen* estimación: contar los no estimados como cero haría creer que el proyecto va mejor de lo que va.
+63. **Los pendientes cascadean con su tema** (a diferencia de las anclas SetNull de `PlanItem`/`RondaTema`): un pendiente *pertenece* a la tarea, no la referencia. Su FK a la sesión sí es SetNull — es solo la traza de en qué bloque nació.
+64. **Los pendientes se habilitan en AMBOS tipos** (decisión del usuario): un cabo suelto de estudio ("revisar el capítulo 4") es tan real como uno de trabajo. Viven en la Biblioteca; el ciclo de estudio en `/estudiar` no cambia.
+65. **Gráficos con divs y CSS, sin librería**: las dos vistas (bullet de progreso y barras apareadas) son `width: %` sobre una pista. Misma regla que D-28 y que el render de código de la Fase 7.
+
+*Agregadas en la Fase 7 (2026-07-19):*
+
+49. **Los dos modos de cronometraje CONVIVEN** (`PomodoroSession.Modo` ∈ {Temporizador, Cronometro}, enum como texto). No se reemplaza el temporizador: los 25 min siguen siendo la mejor herramienta ANTI-PROCRASTINACIÓN (existen para *arrancar*); el cronómetro (Flowtime) es para cuando ya hay tracción, donde cortar el flow sería contraproducente.
+50. **Paso intermedio `esperandoNota` entre foco y notas**: al terminar el foco el reloj de notas NO corre hasta pulsar "📝 Crear nota". Antes, el tiempo de notas se consumía aunque no te hubieras enterado del beep. Extiende el principio ya vigente en notas→descanso: *el criterio pedagógico manda sobre el cronómetro*.
+51. **La fase de notas es cuenta ASCENDENTE en ambos modos** y nunca corta; en temporizador solo se muestra "sugerido: N min" como referencia. Se persisten `FocoRealSeg`/`NotasRealSeg` (duraciones reales); los `Fase*Min` existentes **no** cambian de significado (siguen siendo la configuración PLANEADA, y en cronómetro van a 0 para no mentir en el histórico).
+52. **La tabla Flowtime existe UNA sola vez**, en `CalculadoraDescanso` (Application, función pura). El frontend NO la duplica: la consulta por `GET /api/pomodoros/descanso?trabajadoSeg=`. Duplicarla sería garantizar que algún día las dos copias digan cosas distintas.
+53. **El tercer segmento de la carga masiva (metáfora) usa `---`, NO `::`** como sugería el PRD de la fase. Razón doble: `::` está prohibido en las preguntas (D-25) porque es el separador del formato Obsidian, y las respuestas técnicas SÍ lo contienen (`std::vector`, `Console::WriteLine`), así que partiría mal cualquier respuesta con código C++/C#. Dos segmentos siguen significando "sin metáfora" (retrocompatible).
+54. **`Card.Metafora` NO se exporta a Obsidian**: el contrato del plugin Spaced Repetition es `Pregunta :: Respuesta ^marker` y no se toca. La metáfora vive solo en la app. ⏳ **DECISIÓN PENDIENTE**: cómo exportarla algún día sin romper ese contrato (¿línea aparte bajo la tarjeta? ¿campo del frontmatter?). Se decidirá si el uso real lo pide.
+55. **Render de código sin librería** (`TextoConCodigo`): se parten los fences ``` y se muestran en `<pre>` monoespaciado con scroll horizontal, sin resaltado por lenguaje (nada de highlight.js/Prism) y **sin `dangerouslySetInnerHTML`** — el contenido lo escribe el usuario, interpretarlo como HTML sería una inyección esperando a pasar. Mismo criterio que D-28.
+
+*Agregadas en la Fase 5.1 (2026-07-13):*
+
+27. **Prompt Feynman en variante mínima (D-27)**: durante las notas por voz se muestra la consigna "explícalo como si enseñaras a alguien", pero NO se persiste como campo de `Note` ni se crea migración. Razón: "enseñar a otros" (ficha 17 de la evaluación) es un hábito de elaboración que se ejercita en el momento; persistirlo solo aporta si tras uso real se demuestra que se quiere releer/exportar. Se reevaluará entonces.
+28. **Ruta relativa `/api` + proxy de Vite (D-31, adelanto de 5.6)**: axios usa `baseURL: import.meta.env.VITE_API_URL ?? '/api'`. Contradice el supuesto de "puertos separados" del estado del sistema §3, por eso se registra: en desarrollo Vite proxya `/api`→`:5225`; en el modo "siempre encendido" (5.6) el backend servirá la web y `/api` será el mismo origen. El mismo código sirve para ambos modos y elimina el CORS en desarrollo.
+
+## Novedades v0.5.1 — Conceptos de la Fase 5.1
+
+### Componente pedagógico reutilizable `<PorQue>`
+- **Dónde:** `frontend/src/shared/components/PorQue.tsx`; usado en `NotesPhase` y `NoteDetail`.
+- **Qué es (técnico):** acordeón accesible con estado LOCAL (`useState`) — sin estado global ni librería (la herramienta más simple que cumple, misma regla que Context API sobre Redux). `useId` enlaza el botón con su panel vía `aria-controls`/`aria-expanded` para lectores de pantalla.
+- **Qué es (pedagógico):** materializa "proceso vs. producto" del curso (ficha 14): entender el *proceso* del aprendizaje es una meta en sí. Convierte cada mecánica muda en una micro-lección sobre el principio que la sostiene.
+
+### Microtextos: dónde y qué principio hacen visible
+- **Fase notas** (`NotesPhase`) → recuerdo activo (ficha 4): recuperar de memoria > releer (que da ilusión de competencia).
+- **Fase sin pantalla** (`BreakPhase`) → modo difuso (ficha 1). **Decisión de UX:** aquí el texto es estático, NO el acordeón `<PorQue>`, porque el objetivo de la pantalla oscura es apartar la vista; un "clic para saber más" contradiría el modo difuso.
+- **Campo metáfora** (`NoteDetail`) → analogía (ficha 10): engancha lo nuevo a estructuras neuronales existentes.
+
+### Prompt Feynman (elaboración / enseñar a otros)
+- **Dónde:** `NotesPhase`, como banda visual distinta.
+- **Qué es:** la ficha 17 del curso — "no has aprendido algo hasta que puedes enseñarlo". La fase de notas por voz es el lugar natural: el usuario ya está recuperando de memoria; el prompt lo empuja a *reformular libremente*, no solo responder Q/A. Sin backend (D-27).
+
+## Novedades v0.5.3 — Conceptos de la Fase 5.3 (planner nocturno)
+
+### DateOnly y "hoy" local vs. UTC
+- **Dónde:** `PlanDiario.Fecha` es `DateOnly` (día natural, sin hora ni zona); `PlanService.Hoy()` usa `DateTime.Now` (local).
+- **Por qué local y no UTC:** el planner es un concepto humano ("lo que estudio hoy") y esta es una app local que corre en la PC del usuario, así que la fecha local ES su fecha real. Los stats usan UTC (inconsistencia menor preexistente); se documenta como decisión de alcance en vez de "arreglarla" a ciegas. El frontend calcula "mañana" en local con un helper (`fechaLocal`) que evita el corrimiento de zona de `toISOString()`.
+
+### Relación con FK opcional + SetNull
+- **Dónde:** `PlanItem.SubjectId?`/`TopicId?` con `OnDelete(DeleteBehavior.SetNull)` en `ChunkerDbContext`.
+- **Qué es:** contraste con el resto del modelo, que usa Cascade. Un ítem del plan tiene texto propio; si borras la materia/tema que ancla, el ítem no debe desaparecer — solo pierde el ancla. SetNull expresa exactamente eso. Requiere columna FK nullable (lo es). Verificado en ejecución: tras borrar la materia, el plan sobrevive con el texto intacto y las anclas en null.
+
+### Preselección por query params en la Biblioteca
+- **Dónde:** `BibliotecaPage` con `useSearchParams` (`?subject=&topic=`).
+- **Qué es:** desacopla la navegación — cualquier origen (un ítem del plan, un futuro deep-link) puede aterrizar en un tema concreto. El `topic` se re-fija *después* de que cargan los temas de la materia (el efecto de `subjectId` limpia `topicId`), un detalle de orden de efectos de React.
+
+### Límite pedagógico aplicado en dos capas
+- **Dónde:** validador (`CreatePlanValidator`, 1–3 ítems) + UI (`PlanificarPage`, botón deshabilitado a los 3).
+- **Qué es:** el límite no es cosmético — la memoria de trabajo sostiene ~4 elementos (ficha 3). Validarlo en backend Y frontend es defensa en profundidad: la UI evita el error, el backend lo garantiza aunque alguien llame la API directo.
+
+## Novedades v0.5.2 — Conceptos de la Fase 5.2 (recordatorios)
+
+### Enum de dominio persistido como string
+- **Dónde:** `TipoRecordatorio` (enum en Domain) + `HasConversion<string>()` en `ChunkerDbContext`.
+- **Qué es:** el enum se guarda como texto ("RepasoNocturno") en vez de int — legible en la BD y robusto si se reordena el enum (misma idea que la calificación de repaso). En el contrato de la API también viaja como string, para que el frontend no dependa de la numeración.
+
+### Web Notifications API + banner de fallback
+- **Dónde:** `useRecordatoriosWatcher` (hook) + `RecordatoriosWatcher` (componente montado en `ProtectedRoute`).
+- **Qué es:** API nativa del navegador (sin librería, igual que Web Speech y Web Audio antes). El permiso se pide con gesto del usuario (botón en /ajustes). El hook compara cada ~20 s la hora local con las horas activas y dispara UNA vez por día (un ref recuerda lo disparado): notificación del sistema si hay permiso + **banner in-app siempre** (fallback visible aunque el permiso esté denegado).
+- **Dónde vive el estado:** en la BD (no en el cliente), precisamente para que en 5.6c un `BackgroundService` server-side pueda leer la MISMA tabla y disparar sin navegador.
+
+### Limitación honesta documentada
+- El disparo cliente-side solo funciona con la pestaña abierta. Se documenta en la propia UI (`/ajustes`) y en README — no se oculta. La solución server-side es 5.6 (no implementada).
+
+### La "señal" del hábito (ficha 13) y la recompensa ampliada (5.2c)
+- **Recordatorio = señal (cue):** convierte una hora en el disparador del hábito.
+- **Recompensa ampliada:** `mensajeLogro(racha, pomodorosHoy)` en `EstudiarPage`, función pura alimentada por `/stats` (sin backend nuevo) — reconoce constancia más allá del número de racha.
+
+## Novedades v0.5.6 — Conceptos de la Fase 5.6 (modo "siempre encendido")
+
+### Hosting unificado: un proceso sirve API + web
+- **Dónde:** `Program.cs` (`UseDefaultFiles`/`UseStaticFiles` + `MapFallbackToFile("index.html")`).
+- **Qué es:** el backend sirve el build de Vite desde `wwwroot`; el fallback devuelve `index.html` para cualquier ruta no-API/no-Swagger, cediéndole el control a react-router. Verificado: `/biblioteca` en `:5225` sirve la SPA, mientras `/api/...` y `/admin/...` siguen siendo endpoints (401 sin token). Es la contraparte servidor de la ruta relativa `/api` (D-31).
+
+### BackgroundService (IHostedService) + PeriodicTimer
+- **Dónde:** `RecordatorioBackgroundService`.
+- **Qué es:** tarea de larga vida gestionada por el host; con `PeriodicTimer` (espera async de 1 min) revisa la tabla `Recordatorios`. **SCOPE manual:** el servicio es singleton pero el `DbContext` es scoped, así que crea un scope por tick (`IServiceScopeFactory`) — patrón estándar para usar EF desde un singleton.
+
+### Toast de Windows sin librería (WinRT vía PowerShell — D-28)
+- **Dónde:** `WindowsToast.Mostrar`.
+- **Qué es:** un proceso sin ventana (el servicio) no puede usar UI, pero puede lanzar `powershell.exe` que carga tipos WinRT (`Windows.UI.Notifications`) y muestra un toast bajo el AppId de PowerShell. Cero dependencias nuevas (decisión D-28). Guardado por `OSPlatform.Windows`. Verificado: el toast aparece.
+
+### UseWindowsService y la ruta absoluta del SQLite
+- **Dónde:** `Program.cs` (`builder.Host.UseWindowsService()` + `AsegurarDirectorioSqlite`).
+- **Qué es:** integra con el SCM cuando corre como servicio (no-op en consola). ⚠️ Un servicio no hereda el directorio de trabajo de la terminal, así que la cadena de conexión relativa crearía una BD vacía; en ese modo se usa ruta ABSOLUTA. El código crea el directorio si falta (SQLite crea el archivo, no la carpeta).
+
+### Health check y apagado controlado
+- **Dónde:** `MapHealthChecks("/health").AllowAnonymous()` + `MapPost("/admin/shutdown").RequireAuthorization()`.
+- **Qué es:** `/health` (anónimo) alimenta el indicador verde/rojo del frontend; `/admin/shutdown` (autenticado) llama `IHostApplicationLifetime.StopApplication()`. **Asimetría deliberada:** apagar se puede desde la web, pero reencender NO (el navegador no puede levantar un proceso muerto) — se avisa en la UI y se ofrece `iniciar-chunker.bat`. Verificado: el apagado tumba el server y el indicador pasa a rojo.
+
+## Novedades v0.5.4 — Conceptos de la Fase 5.4 (práctica inteligente)
+
+### `ReviewLog`: de bitácora a INSUMO activo
+- **Dónde:** `StudyRepository` (GROUP BY sobre `ReviewLog`) + `StudyService`.
+- **Qué es:** hasta la Fase 3, `ReviewLog` solo guardaba el historial "por si acaso" (materia prima futura de FSRS). En 5.4 pasa a ALIMENTAR decisiones: la tasa de fallo por tarjeta (fallos = "otraVez"/"dificil" ÷ total) ordena la práctica deliberada, y las calificaciones recientes detectan la ilusión de competencia. Mismo dato, nuevo uso — sin tocar el esquema.
+
+### Función pura reutilizable (IlusionDetector)
+- **Dónde:** `Application/Services/IlusionDetector.cs`.
+- **Qué es:** regla pura (últimas 3 calificaciones todas "facil" → ilusión). Se usa desde `CardService.GetDueAsync` (repaso normal) y `StudyService.GetDeliberateAsync` (deliberado) sin duplicar lógica. La señal es CALCULADA, no persistida (no ensucia el modelo con un flag).
+
+### Interleaving = round-robin, no baraja
+- **Dónde:** `StudyService.GetInterleavedAsync`.
+- **Qué es:** se agrupan las tarjetas por tema y se ALTERNAN (t1[0], t2[0], t3[0], t1[1]…). Distinto de la cola de repaso (que solo baraja): aquí la mezcla es dirigida entre 2–3 temas, para forzar el cambio de estrategia (ficha 7). Si no se eligen temas, se sugieren los de más notas.
+
+### Agregación con proyección a tipo anónimo (recordatorio del bug #6)
+- **Dónde:** `StudyRepository.GetFailureStatsAsync` / `GetTopicsByDifficultyAsync`.
+- **Qué es:** los GROUP BY proyectan a tipo ANÓNIMO y mapean al record en memoria — EF no traduce el constructor de un record dentro de la proyección (el bug #6 de la Fase 4, aplicado por costumbre).
+
+### 🐞 Bug instructivo #11 — un campo que se LEE pero que nada ESCRIBE
+- **Dónde:** `Topic.Dificultad` (existía desde la Fase 1) → `/study/hard-start` (5.4b) → panel "⛰️ Empezar por lo difícil".
+- **Qué pasó:** la 5.4 leía `Topic.Dificultad` para el hard-start, y el PRD decía "usa el campo que YA existe". Cierto… pero **ninguna pantalla lo escribía**: los temas se creaban solo con nombre (`SetupForm`) y no había editor de temas. Resultado: el panel nunca podía aparecer, y la feature era invisible en la práctica aunque el código fuera correcto.
+- **Solución:** control de dificultad del tema en la Biblioteca (`topicsService.update` → `PUT /api/topics/{id}`).
+- **Lección (la más importante de esta fase):** "el campo ya existe" no significa "hay datos en él". Al reutilizar un campo preexistente hay que verificar **el ciclo completo**: quién lo escribe, no solo quién lo lee. El caso se detectó *usando la app*, no compilando ni probando la API — la prueba de API pasaba porque yo mismo creaba temas con dificultad por HTTP.
+
+### 🐞 Bug instructivo #10 (frontend) — efecto que se auto-invalida
+- **Dónde:** `SetupForm` (hard-start).
+- **Qué pasó:** el clic en hard-start ponía `temaPendiente` y, al aplicarlo, lo reseteaba a null; como `temaPendiente` estaba en las DEPS del efecto que carga temas, ese reset RE-disparaba el efecto, que limpiaba el `topicId` recién fijado. **Solución:** separar en dos efectos — uno carga temas (dep `[subjectId]`), otro aplica el tema pendiente (dep `[topics, temaPendiente]`). Lección: no metas en las deps de un efecto un estado que el propio efecto resetea.
+
+## Novedades v0.6 — Conceptos de la Fase 6 (bancos y rondas)
+
+### Reutilizar el chunking en vez de una entidad nueva (D-43)
+- Un banco de entrevista se modela con lo que ya existe: **pregunta = `Card`**, **categoría = Materia→Tema**. Cero entidades nuevas para las preguntas; heredan SM-2, práctica deliberada, interleaving, anti-ilusión y round-trip. La tentación de crear `PreguntaEntrevista` se rechazó: habría duplicado toda esa maquinaria.
+
+### Materializar el set de la ronda como filas pendientes (D-48)
+- Al crear una ronda se insertan las `RespuestaRonda` con `MiRespuesta` null (= pendiente) y un `Orden`. Así la ronda "recuerda" su conjunto ordenado y se **retoma** sin re-seleccionar (la cola SM-2 podría haber cambiado). Alternativa descartada: no persistir el set y recalcularlo al retomar (daría tarjetas distintas y conteos incoherentes).
+
+### Selección como política pura (hermana de StudyService)
+- `RondaService.Seleccionar` ordena por prioridad SM-2 (vencidas primero, luego próximo repaso más cercano) y aplica round-robin para intercaladas — la misma idea que `StudyService.GetInterleavedAsync`, no una baraja. El Turbo, en cambio, trae **todo** el alcance ignorando `ProximoRepaso`, y **nunca** escribe en `ReviewSchedule`/`ReviewLog`: un maratón de aciertos con todo fresco inflaría los intervalos (persistiría la ilusión de competencia).
+
+### Exportación en el backend, evaluación fuera del sistema
+- `RondaMarkdownExporter` (función pura, como `NoteMarkdownExporter`) genera el markdown con cada pregunta, la respuesta oficial, la mía, y un bloque de instrucción para el evaluador. El sistema NO juzga mis respuestas: el juicio lo da Claude fuera, con el feedback llegando cerca del intento de recuerdo (por eso al cerrar la UI empuja a copiar YA).
+
+### `Card.Respuesta` 2000 → 8000 sin reescribir la tabla (D-47)
+- SQLite no aplica `HasMaxLength` a nivel de columna (es metadato), así que subir el límite en la entidad + validadores generó una migración que **no** reescribe `Cards`. Se verificó leyendo el `Up()` de `Fase6Rondas`: solo crea las 3 tablas nuevas.
+
+## Novedades v0.7 — Conceptos de la Fase 7 (cronómetro, metáfora y código)
+
+### Flowtime: el descanso proporcional como función pura
+- **Dónde:** `Application/Services/CalculadoraDescanso.cs` + `GET /api/pomodoros/descanso`.
+- **Qué es:** tabla `<25→5 · 25–50→8 · 50–90→10 · 90+→15` (minutos). Pura, sin I/O, testeable sola — misma familia que `Sm2Scheduler`.
+- **Por qué así:** el PRD permitía duplicar la tabla en el frontend, pero exigía que existiera "una sola vez". Se resolvió con un endpoint de consulta: el frontend pregunta al terminar las notas. Dos copias de una regla de negocio siempre acaban divergiendo.
+- **Por qué el descanso SÍ es cuenta atrás** (a diferencia del foco): es la única fase donde el reloj debe mandar, porque el objetivo es *volver*.
+
+### Cuenta atrás vs. cuenta adelante en la misma máquina de estados
+- El hook expone `msRestantes` **y** `msTranscurridos`, y una función `esCuentaAtras(estado)` decide cuál manda por fase/modo. La fuente de verdad sigue siendo el **timestamp** de inicio de fase (no un contador), así que dormir la pestaña no descuadra ni la cuenta ascendente.
+- `faseTerminada` solo puede ser `true` en fases de cuenta atrás: el cronómetro, por definición, **nunca termina solo**.
+
+### Medir lo real sin reinterpretar lo planeado
+- `FaseFocoMin/FaseNotasMin/FaseSinPantallaMin` NO cambiaron de significado: siguen siendo la *configuración planeada*. Los tiempos reales viven en campos NUEVOS (`FocoRealSeg`, `NotasRealSeg`). Reutilizar los viejos con otro significado habría corrompido el histórico de las Fases 1–6.
+
+### Render de código sin librería y sin HTML del usuario
+- **Dónde:** `shared/components/TextoConCodigo.tsx`.
+- Parte el texto por fences ``` con una regex y renderiza **nodos de React** (`<pre><code>`), nunca `dangerouslySetInnerHTML`. El contenido lo escribe el usuario o lo pega desde Claude: interpretarlo como HTML sería una inyección esperando a pasar.
+- Sin resaltado por lenguaje (solo una etiqueta con el nombre): 30 kB de dependencia para colorear palabras no se justifican aquí.
+
+### La metáfora oculta: por qué el orden importa
+- `<Metafora>` solo se **monta** tras revelar la respuesta, y aun así arranca **colapsada**. Una analogía visible junto a la pregunta es una pista gratis que convierte el recuerdo activo en simple reconocimiento — justo lo que el sistema existe para evitar.
+
+### 🐞 Bug instructivo #12 — un campo nuevo que la reimportación habría BORRADO
+- **Dónde:** `ImportService.ReconciliarAsync` (round-trip con Obsidian).
+- **Qué pasaba:** al añadir `Card.Metafora`, el DTO `UpdateCardDto` ganó `Metafora = null` por defecto. La reimportación llamaba `new UpdateCardDto(pregunta, respuesta)` → el tercer parámetro caía en `null` → y como la metáfora **no viaja al `.md`** (por diseño), reimportar una nota **habría borrado todas sus metáforas** en silencio.
+- **Solución:** reenviar explícitamente el valor existente: `new UpdateCardDto(pc.Pregunta, pc.Respuesta, existente.Metafora)`.
+- **Lección (hermana del bug #11):** al añadir un campo, recorre el **ciclo completo** de quién lo escribe, no solo quién lo lee. Un parámetro opcional con default `null` es un borrado silencioso esperando a ocurrir. Detectado leyendo el código, y cubierto con una prueba de regresión explícita.
+
+## Novedades v0.8 — Conceptos de la Fase 8 (modo trabajo)
+
+### Un campo de tipo en vez de un subsistema paralelo
+- **Dónde:** `Subject.Tipo` + ramas condicionales en `SetupForm`, `usePomodoroTimer` y `EstudiarPage`.
+- La tentación era crear `Proyecto`/`Tarea`/`BloqueTrabajo` como entidades propias. Habría duplicado la bandeja de distracciones, los tiempos reales, la racha y las estadísticas — y habría partido en dos la pregunta "¿cuánto trabajé hoy?". Un enum y dos ramas de UI dan lo mismo con una fracción del código.
+
+### Reglas que dependen de otra entidad viven en el SERVICIO
+- FluentValidation valida un DTO *aislado*, así que no puede saber si la materia es de trabajo. La obligatoriedad de objetivo/estimación se comprueba en `PomodoroService.StartAsync`, que ya tiene el `Subject` cargado. Es la frontera de siempre: **formato → validador; coherencia entre entidades → servicio.**
+
+### Derivar en vez de almacenar (y por qué importa aquí)
+- El tiempo real nunca es un campo que el usuario escriba: se **suma** de las sesiones completadas. Además de evitar desincronización, tiene un efecto de diseño: no hay forma de "arreglar" el número, que es justo lo que hace fiable la calibración.
+- La estimación del proyecto entero tampoco se guarda: es la suma de sus temas. Si se almacenara, algún día diría algo distinto que sus partes.
+
+### Agregación con subconsultas correlacionadas
+- **Dónde:** `MetricasRepository.GetPorTemaAsync`.
+- Una sola consulta a `Topics` con tres subconsultas por fila (suma de foco, conteo de bloques, conteo de logros). SQLite las resuelve; a memoria llegan solo las filas ya agregadas. Dos detalles: proyección a tipo **anónimo** (el constructor de un record no se traduce — bug #6) y `Sum` casteado a `int?` porque en SQL la suma de un conjunto vacío es NULL, no 0.
+
+### La ilusión de ejecución (y por qué el cierre pregunta primero)
+- El repaso tiene su señal anti-ilusión (D-41); el trabajo tiene la suya: **haber estado ocupado no es haber avanzado**. Por eso el cierre exige responder "¿lo lograste?" antes de dejar continuar, y el porcentaje de logro aparece junto a las barras. Un "no" sin castigo es lo que convierte la métrica en información en vez de en teatro.
+
+### 🐞 Trampa evitada #13 — el parámetro opcional que borra datos (otra vez)
+- **Dónde:** `topicsService.update(id, nombre, dificultad, tiempoEstimadoMin = null)`.
+- Al añadir la estimación al PUT de temas, el handler que solo cambiaba la **dificultad** habría enviado `tiempoEstimadoMin: null` por omisión, **borrando la estimación en silencio**. Es exactamente el bug #12 (`Card.Metafora` en la reimportación) en otro archivo.
+- **Solución:** los dos handlers de la Biblioteca reenvían el valor que *no* están tocando.
+- **Lección repetida a propósito:** en un PUT de reemplazo total, *un parámetro opcional con default `null` es un borrado esperando a ocurrir*. Detectado al escribir la firma, antes de que llegara a runtime.
+
+### Página de metodología (`/metodologia`, sub-fase 8.5)
+- **Dónde:** `features/metodologia/pages/MetodologiaPage.tsx` — contenido estático en JSX, sin sistema de contenido nuevo. 14 mecánicas (8 de estudio, 6 de trabajo), cada una con su enlace a la pantalla donde ocurre; referencias al pie con la nota de no afiliación.
+- **Por qué existe:** el "refuerzo pedagógico visible" de la 5.1 vivía disperso en microtextos por pantalla; esta página lo reúne de corrido y le da un destino a los `<PorQue>` ("Leer más → `/metodologia#trabajo`").
+- **⚖️ Copyright:** todo el texto es **paráfrasis original**. Las ideas se explican con palabras propias; los autores se citan como referencia. Ninguna frase transcrita de ninguna fuente.
+
+### 🐞 Bug instructivo #14 — `requestAnimationFrame` no dispara en pestañas ocultas
+- **Dónde:** el scroll al ancla (`/metodologia#trabajo`) al llegar por navegación SPA.
+- **Qué pasó:** React Router no hace scroll al ancla por su cuenta, así que se hizo en un `useEffect`. El scroll directo no funcionaba (el navegador pisa la posición al montar la ruta), y el primer arreglo lo difirió con `requestAnimationFrame`… que **tampoco** funcionó: los callbacks de animación se PAUSAN cuando la pestaña está en segundo plano (`document.hidden`), y en ese estado el scroll no ocurría jamás.
+- **Cómo se encontró:** instrumentando `Element.prototype.scrollIntoView` (0 llamadas) y luego comprobando en la pestaña oculta que un rAF no disparaba mientras un `setTimeout` sí.
+- **Solución:** reintentos con `setTimeout` (dispara aunque la pestaña esté oculta) + leer el hash también de `window.location` como respaldo del hook.
+- **Lección:** `requestAnimationFrame` es para *animar lo visible*, no un "difiere esto un frame" universal: en pestañas ocultas simplemente no corre. Para diferir trabajo que debe ocurrir sí o sí, `setTimeout`. Otro bug que solo aparece **ejecutando** — el código con rAF compilaba y se leía correcto.
+
+---
+
+## Novedades v0.10 — Conceptos de la Fase 10 (puente al planificador)
+
+### Un contrato antes que un endpoint
+
+La Fase 10 no empezó por el código sino por `CONTRATO-PUENTE.md`: qué sistema es dueño de qué, y la regla que resuelve casi todas las dudas de frontera — *si el feature sigue teniendo sentido cuando dejas de estudiar por completo, no es de Chunker*. El endpoint es la consecuencia de esa frontera, no al revés. Cuando el documento fija los valores (`repaso`, `aTiempo`) y el código emitía otros (`Repaso`, `ATiempo`), **manda el documento**: es lo que dos proyectos distintos leen.
+
+### Derivar en vez de pedir: la velocidad de repaso
+
+El problema: el planificador necesita minutos para contrastar contra la capacidad del día, pero pedirle al usuario "¿cuánto tardas por tarjeta?" es pedir un dato que nadie sabe y que envejece.
+
+La solución no requirió medir nada nuevo. `ReviewLog` ya guarda una fila con su hora por cada calificación; **la diferencia entre dos consecutivas es lo que costó esa tarjeta**. El cálculo es una función pura sobre esa lista de fechas:
+
+- se descartan los huecos **> 5 min** (te levantaste) y **< 2 s** (doble clic),
+- se toma la **mediana**, no la media — un solo hueco de 4 minutos arrastraría la media entera,
+- por debajo de **20 muestras** el número no es fiable y se usa un respaldo de 30 s.
+
+Lo importante para la honestidad del dato: la respuesta **declara cuál de los dos casos ocurrió** (`origen: "derivado" | "respaldo"`). Un número sin procedencia invita a confiar en él más de lo que merece.
+
+### El día local contra la base en UTC
+
+Toda la app guarda `DateTime.UtcNow`. El puente, en cambio, responde preguntas en el idioma del usuario: "qué hice **hoy**". Esas dos cosas no coinciden.
+
+La traducción se hace **una vez y arriba** — el servicio convierte los bordes del día local a instantes UTC y los repositorios reciben el rango ya hecho:
+
+```csharp
+var inicioLocal = DateTime.SpecifyKind(fechaLocal.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local);
+var finLocal    = DateTime.SpecifyKind(fechaLocal.ToDateTime(new TimeOnly(23, 59, 59, 999)), DateTimeKind.Local);
+return (inicioLocal.ToUniversalTime(), finLocal.ToUniversalTime());
+```
+
+Si la conversión se repartiera por cada consulta, bastaría con que una se olvidara para que el registro del día saliera mal — y sería invisible salvo de noche. **Este riesgo no se dio por supuesto: se comprobó contra la base real**, donde una sesión con `StartedAt 23:36` y `CompletedAt 00:05` del día siguiente resultó ser, en local, la tarde del día anterior. Exactamente el caso que rompía.
+
+### 🐞 Bug instructivo #15 — `GroupBy` por objeto en una consulta sin seguimiento
+
+**Síntoma:** el puente devolvía **17 sugerencias de "1 tarjeta"** del mismo tema, en vez de una de "17 tarjetas". El total de minutos, en cambio, salía bien.
+
+**El código parecía correcto:**
+
+```csharp
+due.GroupBy(c => c.Note!.Topic!)   // agrupar por tema
+```
+
+**Qué pasaba:** la consulta trae las tarjetas con `AsNoTracking()`. Sin change tracker, EF Core **no hace resolución de identidad**: materializa una instancia *distinta* de `Topic` por cada tarjeta, aunque las 17 filas apunten al mismo tema en la base. `GroupBy` sobre una entidad compara por **referencia**, así que 17 objetos distintos = 17 grupos de uno.
+
+**Solución:** agrupar por el **valor** que identifica al tema, y sacar la entidad del propio grupo:
+
+```csharp
+due.GroupBy(c => c.Note!.Topic!.Id)
+   .Select(g => { var tema = g.First().Note!.Topic!; … })
+```
+
+**Lección:** en LINQ sobre entidades, agrupa por **clave de valor** (un `Id`, una tupla), nunca por la entidad. Y fíjate en el modo de seguimiento: `AsNoTracking` es la opción correcta para leer, pero cambia la identidad de los objetos bajo tus pies. El bug **compilaba, no lanzaba y los totales cuadraban** — solo se vio ejecutando y mirando la lista.
+
+### 🐞 Desajuste #16 — el contrato decía `repaso`, el código decía `Repaso`
+
+Emitir `nameof(TipoSugerencia.Repaso)` es cómodo y se lee bien, pero acopla el JSON público al **nombre del identificador de C#**: renombrar el enum cambia el contrato sin que nada avise. Se detectó al releer `CONTRATO-PUENTE.md` contra la salida real.
+
+Arreglado con una traducción explícita (`NombresContrato.Nombre()`) en un único punto, y el `switch` sin caso comodín silencioso: si mañana se añade un tipo de sugerencia y nadie le da su nombre de contrato, **falla al primer uso** en vez de mandar algo inventado.
+
+---
+
+## Novedades v0.11 — Conceptos de la Fase 11 (cerrar el ciclo)
+
+### Derivar un estado en vez de almacenarlo: el "reporte atendido"
+
+El panel de tarjetas reportadas necesita saber si una marca sigue abierta. La solución obvia sería una columna `Resuelto` y un botón. La que se implementó no guarda nada:
+
+```
+marca abierta  ⟺  Card.UpdatedAt es null  ó  Card.UpdatedAt ≤ RespuestaRonda.MarcadaEn
+```
+
+Es decir: **si editaste la tarjeta después de haberla marcado, el reporte se cerró solo**. Ventajas concretas: no hay un estado que pueda quedar desincronizado con la realidad, no se puede marcar como resuelto lo que no se arregló, y no hace falta UI para gestionarlo. Es el mismo criterio de `Card.Marker`: lo que se puede derivar no se almacena.
+
+El precio es que la derivación **depende de un dato que otro debe escribir**. Por eso lo primero fue comprobar que `PUT /cards/{id}` sella `UpdatedAt` — si no lo hiciera, el panel jamás se vaciaría y la funcionalidad quedaría rota en silencio. Sí lo hacía. Lo que **no** existía era una pantalla que llamara a ese endpoint (ver más abajo).
+
+### El timestamp correcto no siempre es el que parece
+
+El diseño inicial comparaba contra `RespuestaRonda.CreatedAt`. Suena razonable: "la fila de mi respuesta". Pero esas filas se crean **al armar la ronda**, todas de golpe y pendientes (D-32), para poder retomarla a medias. `CreatedAt` es la fecha de la *ronda*, no la de la *marca*.
+
+El caso que rompe: creas la ronda el lunes, editas una tarjeta el martes, la marcas como problemática el miércoles. `UpdatedAt` (martes) > `CreatedAt` (lunes) ⇒ el reporte nace "ya atendido" y no aparece nunca. Silencioso, y justo en la funcionalidad diseñada para que nada se pierda.
+
+La lección general: antes de comparar dos timestamps, pregúntate **qué evento sella cada uno**. Dos campos llamados "fecha" en la misma fila pueden referirse a momentos separados por días.
+
+### Un filtro que cambia el significado del aviso (`Subject.Tipo`)
+
+`GET /study/notas-sin-tarjetas` excluye las materias de tipo Trabajo. Es una línea de código y cambia por completo qué comunica el panel: en un proyecto la nota es **bitácora** (lo que hiciste, para retomar el hilo), no material que debas poder recuperar de memoria. Sin ese filtro, el sistema te estaría pidiendo convertir en flashcards el registro de tu jornada de ayer.
+
+Un aviso que pide algo absurdo enseña a ignorar el panel entero — incluidas las veces que acierta.
+
+### El texto compartido vive en el backend
+
+El prompt de evaluación (11.4) se compone en `PromptEvaluacionRonda` y viaja por API, igual que la tabla Flowtime de `CalculadoraDescanso` (D-51). Dos copias de un texto que debe coincidir se desincronizan a la primera corrección. Y la parte que el sistema **sí** conoce —la materia y los temas de esa ronda— se rellena sola; lo que no puede saber queda como marcador visible entre corchetes, en vez de inventárselo.
+
+### 🐞 Bug instructivo #17 — el endpoint que nadie llamaba
+
+`PUT /api/cards/{id}` existía **desde la Fase 3**, con su servicio, su validador y su sellado de `UpdatedAt`. Estaba probado y funcionaba. Pero al construir 11.3 apareció el problema: no había forma de editar una tarjeta desde la interfaz. `CardsEditor` solo sabía **crear** y **borrar**; ni siquiera había un `cardsService.update` en el frontend.
+
+Consecuencia práctica antes de esta fase: una pregunta mal formulada solo se podía "arreglar" borrándola y creándola de nuevo — **perdiendo su historial de repaso**, que es justo lo que la app existe para acumular.
+
+Es la tercera cara del bug #11. Las tres se parecen y las tres se detectan con la misma pregunta:
+
+| # | Síntoma |
+|---|---|
+| #11 | Un campo que **se lee** pero que nada escribe |
+| #12 / #13 | Un campo que **se escribe** pero que un parámetro por omisión borra |
+| **#17** | Un endpoint que **funciona** pero que ninguna pantalla llama |
+
+**Lección:** al dar por hecha una capacidad, recorre el ciclo COMPLETO — quién la escribe, quién la lee y **quién la invoca desde la interfaz**. Que exista en el backend y esté probada no significa que el usuario pueda llegar a ella.
+
+### La trampa #13, otra vez, y cómo se evitó por diseño
+
+`POST /rondas/{id}/respuestas` reemplaza la fila entera. Con los tres campos nuevos, el botón "👍 La saqué" habría enviado las marcas en su valor por defecto (`false`) y **habría borrado el reporte que acababas de poner**, sin avisar.
+
+En vez de recordar añadir los campos en cada llamada, el componente se reestructuró para que solo exista **un** punto de guardado, que siempre manda el estado completo; cada acción pasa un *patch* con lo único que cambia. Así el error deja de ser posible en lugar de depender de acordarse:
+
+```ts
+async function guardar(patch: { resultado?: …; preguntaConProblema?: boolean; … }) {
+  const marcaPregunta = patch.preguntaConProblema ?? malPregunta   // lo no tocado se reenvía
+  …
+}
+```
+
+Verificado explícitamente: se marca la pregunta, luego se pulsa "La fallé", y se relee la ronda del servidor para confirmar que la marca sigue ahí.
+
+---
+
+## Novedades v0.12 — Conceptos de la Fase 12 (bitácora de Estudio)
+
+### Enmendar una decisión, no rodearla
+
+D-56 fijó que **el tipo de la materia decide el flujo**, y de ahí se siguió sin decirlo que la bitácora era cosa del modo Trabajo. El uso real encontró el hueco: un curso con videos conceptuales y procedimentales entremezclados, donde no sabes cuál es cuál hasta terminar de verlo.
+
+Había dos formas de resolverlo. La cómoda: añadir un `TipoSesion` o una bandera "procedimental" y dejar D-56 intacta. La que se eligió: **admitir que el supuesto era demasiado estrecho y enmendarlo por escrito**, reutilizando el campo que ya existía.
+
+La diferencia importa. La primera opción deja el sistema con dos conceptos solapados y una decisión registrada que ya no describe el código —el peor estado posible para un documento que alimenta PRDs futuros—. La segunda deja una sola forma de cerrar un bloque, y el registro dice exactamente por qué cambió.
+
+D-56 sigue siendo cierta en lo esencial: el tipo decide el **flujo** (apertura con objetivo, fase `cierre`, métricas). Lo que cae es el corolario implícito *"bitácora ⟹ Trabajo"*.
+
+### Antes de escribir en un campo compartido, mira quién lo lee
+
+El PRD pedía verificar quién consume `PomodoroSession.Bitacora` antes de permitir que Estudio lo escribiera, por miedo a que alguna consulta asumiera *"tiene bitácora, luego es de Trabajo"*. Se auditó, y el resultado fue tranquilizador por una razón concreta: **nadie lo lee**. Solo aparecía en el DTO, el mapeo y la escritura.
+
+Y lo que sí distingue a los dos modos en las consultas resultó ser otro campo:
+
+| Consulta | Filtra por | ¿Afectada? |
+|---|---|---|
+| `/stats` | `CompletedAt != null` | No — y por eso el tiempo pasa a contar, que era el objetivo |
+| `/metricas` | `Logrado == true` | No — en Estudio `Logrado` queda null |
+| Evidencia del puente | `esTrabajo ? Logrado : null` | No — ya estaba condicionada al tipo |
+| Notas sin tarjeta (11.1) | notas sin `Card` | No — no se crea ninguna `Note` |
+
+Esa es la comprobación que convierte "creo que no rompe nada" en "sé que no rompe nada", y cuesta un `grep`.
+
+### El campo sin validación que parecía tenerla
+
+`Bitacora` tenía `HasMaxLength(2000)` desde la Fase 8. Parecía validado. No lo estaba: **SQLite no aplica límites de longitud en columnas `TEXT`**, y no existía ninguna regla de FluentValidation para `CompletePomodoroDto` — de hecho ese DTO no se validaba en absoluto.
+
+O sea: antes de esta fase ya se podía guardar una bitácora de un millón de caracteres sin que nada protestara. El límite era decorativo.
+
+Subirlo a 8000 fue, por tanto, dos cosas distintas: cambiar un metadato que no hace nada por sí solo, y **crear el primer límite real** que ese campo ha tenido. La lección general: `HasMaxLength` documenta la intención, no la impone — quien la impone es el validador, y en SQLite conviene no confundirlos.
+
+### El momento de cierre: por qué el texto no se manda al pulsar el botón
+
+El PRD proponía que "Guardar en bitácora" completara la sesión ahí mismo. Habría roto el ciclo: `POST /pomodoros/{id}/complete` se llama **una sola vez**, al salir de la fase `sinPantalla`, y completar dos veces devuelve `409` a propósito desde la Fase 1.
+
+La solución no fue añadir una excepción, sino **reusar el patrón que ya existía**: la fase `cierre` del modo Trabajo captura `logrado` y `bitacora` en el estado local (persistido en `localStorage`, así que un F5 no los pierde) y los manda al final, cuando el ciclo está completo de verdad. La bitácora de Estudio hace exactamente lo mismo.
+
+El resultado es que sigue habiendo **un único camino de cierre** en todo el sistema. La alternativa —completar al instante más una bandera "no completes otra vez"— habría creado una bifurcación que hay que recordar mantener; las Fases 11 y 12 juntas ya dieron cuatro ejemplos de qué pasa cuando un camino no se recorre entero.
+
+### Un documento, no una lista de archivos
+
+Las notas se exportan como **una lista** (`un .md por nota`) porque cada una va a ser un archivo en Obsidian; el separador `<!-- ==== archivo: … ==== -->` lo pone el cliente al copiarlas juntas (D-16).
+
+La bitácora se exporta como **un solo documento**, porque se lee como un diario en orden y no son fichas independientes. Que las dos exportaciones convivan sin parecerse es lo correcto: el formato lo dicta para qué sirve el resultado, no la simetría de la API.
+
+Un detalle que evitó duplicar formato: el endpoint de notas por materia devuelve la misma `List<MarkdownExportDto>` que el de tema, en vez de un texto ya concatenado. Si hubiera devuelto el texto unido, el separador viviría en dos sitios (backend y frontend) y se desincronizarían a la primera corrección.
+
+### 🐞 Bug instructivo #18 — el script de despliegue que dice OK cuando la compilación falló
+
+Durante la verificación, la página seguía mostrando la versión anterior. El bundle servido no contenía el código nuevo, aunque `build-web.ps1` había impreso:
+
+```
+OK: frontend compilado y copiado a wwwroot.
+```
+
+La causa real: `vite build` **fallaba** con `Unterminated string` (un script de edición había convertido `\n` en saltos de línea reales dentro de una cadena de TypeScript), pero el script de despliegue no comprobaba el código de salida: seguía adelante y copiaba el `dist/` **anterior**, que sí existía y era válido. El resultado es lo peor de los dos mundos: un despliegue que se anuncia correcto y sirve código viejo.
+
+Se detectó porque la verificación no fue "recargar y mirar", sino comprobar el contenido del bundle servido:
+
+```js
+(await (await fetch(scriptSrc)).text()).includes('bitacora-card')  // false
+```
+
+**Lecciones, dos:**
+1. Un script de despliegue debe **fallar ruidosamente**. Un `OK` que no verifica nada es peor que no imprimir nada, porque desvía la búsqueda del problema hacia el sitio equivocado (estuve mirando el estado de React y la caché del navegador antes de sospechar del build).
+2. `tsc --noEmit` pasó sin quejarse mientras `vite build` fallaba. No son el mismo chequeo, y pasar el primero no garantiza que haya artefacto nuevo.
+
+*(Añadido: durante la misma verificación el navegador servía un `index.html` cacheado que apuntaba al hash del bundle viejo — el archivo nuevo estaba en `wwwroot` con otro nombre. Al verificar un despliegue conviene mirar QUÉ hash pide la página, no solo qué archivos hay en disco.)*

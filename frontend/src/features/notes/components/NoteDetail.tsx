@@ -1,0 +1,280 @@
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
+import { PorQue } from '../../../shared/components/PorQue'
+import { CardsEditor } from '../../cards/components/CardsEditor'
+import type { Topic } from '../../topics/types'
+import { VideoLinker } from '../../videos/components/VideoLinker'
+import { notesService } from '../services/notesService'
+import type { Note } from '../types'
+
+interface Props {
+  nota: Note
+  /** Temas de la materia actual (para el selector de enlaces). */
+  topics: Topic[]
+  onCambio: (notaActualizada: Note) => void
+  onBorrada: (id: string) => void
+  /** Fase 11.3: tarjeta a la que se llegó por enlace profundo (?card=). */
+  cardDestacada?: string | null
+}
+
+/**
+ * Detalle de una nota en la Biblioteca: aquí vive el CHUNKING completo —
+ * tags, enlaces con otras notas (las piezas del rompecabezas) y el botón
+ * "Copiar markdown" que alimenta el second brain en Obsidian.
+ */
+export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }: Props) {
+  const [error, setError] = useState<string | null>(null)
+
+  // --- edición del contenido ---
+  const [editando, setEditando] = useState(false)
+  const [titulo, setTitulo] = useState(nota.titulo)
+  const [cuerpo, setCuerpo] = useState(nota.cuerpo)
+  const [metafora, setMetafora] = useState(nota.metafora ?? '')
+
+  // --- tags ---
+  const [nuevoTag, setNuevoTag] = useState('')
+
+  // --- enlaces ---
+  const [temaDestino, setTemaDestino] = useState(nota.topicId)
+  const [notasDestino, setNotasDestino] = useState<Note[]>([])
+  const [notaDestino, setNotaDestino] = useState('')
+
+  // --- exportación ---
+  const [copiado, setCopiado] = useState(false)
+
+  // Cargar las notas candidatas a destino cuando cambia el tema del selector.
+  // Los enlaces pueden cruzar temas: así "useEffect" conecta con "Ciclo de
+  // vida" aunque vivan en temas distintos (los chunks encajan entre sí).
+  useEffect(() => {
+    notesService
+      .getByTopic(temaDestino)
+      .then(setNotasDestino)
+      .catch((err) => setError(getApiErrorMessage(err)))
+  }, [temaDestino])
+
+  async function guardarEdicion(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    try {
+      const actualizada = await notesService.update(nota.id, {
+        titulo: titulo.trim(),
+        cuerpo: cuerpo.trim(),
+        metafora: metafora.trim() || null,
+        dificultad: nota.dificultad,
+      })
+      onCambio(actualizada)
+      setEditando(false)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function agregarTag(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'Enter') return
+    e.preventDefault() // que el Enter no dispare otro submit
+    const tag = nuevoTag.trim().toLowerCase()
+    if (!tag) return
+    setError(null)
+    try {
+      // PUT del conjunto completo: el backend reemplaza (idempotente).
+      const actualizada = await notesService.setTags(nota.id, [...nota.tags, tag])
+      onCambio(actualizada)
+      setNuevoTag('')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function quitarTag(tag: string) {
+    setError(null)
+    try {
+      const actualizada = await notesService.setTags(
+        nota.id,
+        nota.tags.filter((t) => t !== tag),
+      )
+      onCambio(actualizada)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function agregarEnlace() {
+    if (!notaDestino) return
+    setError(null)
+    try {
+      const actualizada = await notesService.addLink(nota.id, notaDestino)
+      onCambio(actualizada)
+      setNotaDestino('')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function quitarEnlace(toNoteId: string) {
+    setError(null)
+    try {
+      const actualizada = await notesService.removeLink(nota.id, toNoteId)
+      onCambio(actualizada)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function copiarMarkdown() {
+    setError(null)
+    try {
+      const md = await notesService.getMarkdown(nota.id)
+      const ok = await copiarAlPortapapeles(md.markdown)
+      if (!ok) {
+        setError('No se pudo copiar al portapapeles.')
+        return
+      }
+      setCopiado(true) // feedback efímero "¡Copiado!"
+      setTimeout(() => setCopiado(false), 2000)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function borrar() {
+    if (!window.confirm(`¿Eliminar la nota "${nota.titulo}"?`)) return
+    setError(null)
+    try {
+      await notesService.remove(nota.id)
+      onBorrada(nota.id)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  return (
+    <div className="nota-detalle">
+      {editando ? (
+        <form className="form-nota" onSubmit={guardarEdicion}>
+          <label>
+            Título
+            <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} required />
+          </label>
+          <label>
+            Cuerpo
+            <textarea value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} rows={5} required />
+          </label>
+          <label>
+            {/* MICROTEXTO PEDAGÓGICO (Fase 5.1b) — metáfora/analogía (ficha 10).
+                Segundo uso de <PorQue> (el componente es reutilizable): hace
+                visible por qué vale la pena molestarse en escribir una metáfora. */}
+            Metáfora o analogía{' '}
+            <PorQue>
+              Una buena metáfora se recuerda mejor que una definición: engancha el concepto
+              nuevo a estructuras neuronales que ya tienes. Conviértelo en algo visual —
+              y absurdo si hace falta; lo raro se recuerda más.
+            </PorQue>
+            <input value={metafora} onChange={(e) => setMetafora(e.target.value)} maxLength={500} />
+          </label>
+          <div className="acciones-nota">
+            <button type="submit">Guardar cambios</button>
+            <button type="button" className="ghost" onClick={() => setEditando(false)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="nota-cuerpo">{nota.cuerpo}</p>
+          {nota.metafora && <p className="muted">💡 {nota.metafora}</p>}
+        </>
+      )}
+
+      {/* ---- Tags ---- */}
+      <div className="tags-editor">
+        {nota.tags.map((tag) => (
+          <span key={tag} className="tag-chip">
+            #{tag}
+            <button type="button" className="chip-x" onClick={() => quitarTag(tag)} title="Quitar tag">
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          value={nuevoTag}
+          onChange={(e) => setNuevoTag(e.target.value)}
+          onKeyDown={agregarTag}
+          placeholder="+ tag y Enter"
+          maxLength={50}
+        />
+      </div>
+
+      {/* ---- Enlaces (chunking: cómo encaja esta pieza) ---- */}
+      <div className="enlaces-editor">
+        <p className="muted etiqueta-seccion">🔗 Conecta con:</p>
+        {nota.enlaces.length === 0 && <span className="muted">— aún sin enlaces —</span>}
+        <ul className="lista-enlaces">
+          {nota.enlaces.map((l) => (
+            <li key={l.toNoteId}>
+              [[{l.titulo}]]
+              <button type="button" className="chip-x" onClick={() => quitarEnlace(l.toNoteId)} title="Quitar enlace">
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="agregar-enlace">
+          <select value={temaDestino} onChange={(e) => setTemaDestino(e.target.value)} title="Tema destino">
+            {topics.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre}
+              </option>
+            ))}
+          </select>
+          <select value={notaDestino} onChange={(e) => setNotaDestino(e.target.value)} title="Nota destino">
+            <option value="">— enlazar con… —</option>
+            {notasDestino
+              .filter((n) => n.id !== nota.id) // sin auto-enlaces
+              .map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.titulo}
+                </option>
+              ))}
+          </select>
+          <button type="button" className="ghost" onClick={agregarEnlace} disabled={!notaDestino}>
+            Enlazar
+          </button>
+        </div>
+      </div>
+
+      {/* ---- Tarjetas de repaso (Fase 3) ---- */}
+      <CardsEditor
+        noteId={nota.id}
+        onTotalCambio={(total) => onCambio({ ...nota, tarjetas: total })}
+        cardDestacada={cardDestacada}
+      />
+
+      {/* ---- Videos de referencia (Fase 4) ---- */}
+      <VideoLinker
+        noteId={nota.id}
+        vinculados={nota.videos}
+        onCambio={() => {
+          // Releer la nota para refrescar la lista de videos vinculados.
+          notesService.getById(nota.id).then(onCambio).catch(() => {})
+        }}
+      />
+
+      {error && <p className="error">{error}</p>}
+
+      <div className="acciones-nota">
+        <button type="button" onClick={copiarMarkdown}>
+          {copiado ? '✅ ¡Copiado!' : '📋 Copiar markdown'}
+        </button>
+        {!editando && (
+          <button type="button" className="ghost" onClick={() => setEditando(true)}>
+            Editar
+          </button>
+        )}
+        <button type="button" className="ghost danger" onClick={borrar}>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  )
+}
