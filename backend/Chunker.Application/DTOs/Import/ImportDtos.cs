@@ -9,7 +9,7 @@ public record ImportRequestDto(List<ImportFileDto> Files);
 /// <summary>Resultado por archivo: qué pasó con él.</summary>
 public record ImportFileResultDto(
     string Name,
-    string Status,           // "actualizada" | "sin-cambios" | "sin-id" | "no-encontrada" | "error"
+    string Status,           // "actualizada" | "sin-cambios" | "sin-id" | "id-invalido" | "no-encontrada" | "error"
     string? Detail,
     int CardsAdded,
     int CardsUpdated);

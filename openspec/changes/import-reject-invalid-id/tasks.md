@@ -26,7 +26,7 @@ navegador) es **una sola, al final** (tarea 5.1).
   archivo con id inválido (corrupto o vacío) devuelve status `id-invalido` y no
   modifica nota ni tarjeta; un `.md` sin la clave `id` sigue devolviendo `sin-id` con
   su mensaje actual (que sí puede aconsejar crear).
-- [ ] 2.2 Actualizar el comentario de status de `ImportFileResultDto` en
+- [x] 2.2 Actualizar el comentario de status de `ImportFileResultDto` en
   `ImportDtos.cs` para incluir `"id-invalido"`. **Verificar:** el comentario lista el
   nuevo status junto a los existentes.
 
