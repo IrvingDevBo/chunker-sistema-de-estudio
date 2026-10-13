@@ -19,7 +19,7 @@ public class NoteRepository : Repository<Note>, INoteRepository
     public async Task<Note?> GetWithDetailsAsync(Guid id, CancellationToken ct = default) =>
         await Context.Notes
             .Include(n => n.Tags)
-            .Include(n => n.LinksSalientes).ThenInclude(l => l.To)
+            .Include(n => n.OutgoingLinks).ThenInclude(l => l.To)
             .Include(n => n.Topic)!.ThenInclude(t => t!.Subject)
             .Include(n => n.Cards)   // Fase 3: bloque #flashcards del export y reconciliación del import
             .Include(n => n.Videos)  // Fase 4: sección de videos del export
@@ -29,7 +29,7 @@ public class NoteRepository : Repository<Note>, INoteRepository
         await Context.Notes
             .AsNoTracking()
             .Include(n => n.Tags)
-            .Include(n => n.LinksSalientes).ThenInclude(l => l.To)
+            .Include(n => n.OutgoingLinks).ThenInclude(l => l.To)
             .Include(n => n.Topic)!.ThenInclude(t => t!.Subject)
             .Include(n => n.Cards)
             .Include(n => n.Videos)
@@ -41,14 +41,14 @@ public class NoteRepository : Repository<Note>, INoteRepository
         await Context.Notes
             .AsNoTracking()
             .Include(n => n.Tags)
-            .Include(n => n.LinksSalientes).ThenInclude(l => l.To)
+            .Include(n => n.OutgoingLinks).ThenInclude(l => l.To)
             .Include(n => n.Topic)!.ThenInclude(t => t!.Subject)
             .Include(n => n.Cards)
             .Include(n => n.Videos)
             .Where(n => n.Topic!.SubjectId == subjectId)
             // Agrupadas por tema y, dentro de cada uno, la más reciente primero:
             // al exportar una materia entera el orden importa para poder leerla.
-            .OrderBy(n => n.Topic!.Nombre)
+            .OrderBy(n => n.Topic!.Name)
             .ThenByDescending(n => n.CreatedAt)
             .ToListAsync(ct);
 }

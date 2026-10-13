@@ -29,14 +29,14 @@ public static class DependencyInjection
         services.AddScoped<IPlanService, PlanService>();
         services.AddScoped<IReminderService, ReminderService>();
         services.AddScoped<IStudyService, StudyService>();
-        services.AddScoped<IRondaService, RondaService>();
-        services.AddScoped<IPendienteService, PendienteService>();
-        services.AddScoped<IMetricasService, MetricasService>();
-        services.AddScoped<ISincronizadorCalendario, SincronizadorCalendario>();
+        services.AddScoped<IRoundService, RoundService>();
+        services.AddScoped<IActionItemService, ActionItemService>();
+        services.AddScoped<IMetricsService, MetricsService>();
+        services.AddScoped<ICalendarSynchronizer, CalendarSynchronizer>();
         // Fase 10: el puente (solo lectura).
-        services.AddScoped<IEvidenciaService, EvidenciaService>();
-        services.AddScoped<IVelocidadRepasoService, VelocidadRepasoService>();
-        services.AddScoped<ISugerenciaService, SugerenciaService>();
+        services.AddScoped<IEvidenceService, EvidenceService>();
+        services.AddScoped<IReviewSpeedService, ReviewSpeedService>();
+        services.AddScoped<ISuggestionService, SuggestionService>();
 
         // FluentValidation escanea este assembly y registra TODOS los
         // validadores (IValidator<T>) automáticamente: agregar un validador

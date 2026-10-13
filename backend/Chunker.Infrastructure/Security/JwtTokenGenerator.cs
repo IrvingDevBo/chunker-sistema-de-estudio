@@ -30,7 +30,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             // "sub" (subject) = id del usuario: el claim estándar de identidad.
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim("nombre", user.Nombre),
+            new Claim("nombre", user.Name),
             // "jti": id único del token (útil para trazabilidad/revocación futura).
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };

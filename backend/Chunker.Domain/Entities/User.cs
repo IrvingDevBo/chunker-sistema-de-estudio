@@ -17,7 +17,7 @@ public class User : Entity
     // (formato "iteraciones.salt.hash") que produce IPasswordHasher.
     public string PasswordHash { get; set; } = string.Empty;
 
-    public string Nombre { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
 }

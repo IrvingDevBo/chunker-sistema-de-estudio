@@ -10,7 +10,7 @@ namespace Chunker.Domain.Entities;
 /// </summary>
 public class Tag : Entity
 {
-    public string Nombre { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     // CONCEPTO: navegación "skip" de una relación N:N. No existe entidad
     // NoteTag en el dominio: EF Core crea y gestiona la tabla intermedia

@@ -16,27 +16,27 @@ namespace Chunker.Application.Mappings;
 public static class SubjectMappings
 {
     public static SubjectDto ToDto(this Subject s) =>
-        new(s.Id, s.Nombre, s.Descripcion, s.Color, s.CreatedAt, s.Tipo.ToString());
+        new(s.Id, s.Name, s.Description, s.Color, s.CreatedAt, s.Type.ToDb());
 
     public static Subject ToEntity(this CreateSubjectDto dto) => new()
     {
         Id = Guid.NewGuid(),
-        Nombre = dto.Nombre.Trim(),
-        Descripcion = dto.Descripcion?.Trim(),
+        Name = dto.Name.Trim(),
+        Description = dto.Description?.Trim(),
         Color = dto.Color?.Trim(),
         // Fase 8.1: sin tipo explícito → Estudio (comportamiento de siempre).
-        Tipo = Enum.TryParse<TipoMateria>(dto.Tipo, ignoreCase: true, out var tipo) ? tipo : TipoMateria.Estudio,
+        Type = EnumPersistence.TryParseSubjectType(dto.Type, true, out var tipo) ? tipo : SubjectType.Study,
         CreatedAt = DateTime.UtcNow
     };
 
     /// <summary>Aplica los cambios de un update sobre la entidad ya cargada.</summary>
     public static void ApplyTo(this UpdateSubjectDto dto, Subject s)
     {
-        s.Nombre = dto.Nombre.Trim();
-        s.Descripcion = dto.Descripcion?.Trim();
+        s.Name = dto.Name.Trim();
+        s.Description = dto.Description?.Trim();
         s.Color = dto.Color?.Trim();
         // Si no viene tipo, se conserva el actual (no se degrada a Estudio).
-        if (Enum.TryParse<TipoMateria>(dto.Tipo, ignoreCase: true, out var tipo))
-            s.Tipo = tipo;
+        if (EnumPersistence.TryParseSubjectType(dto.Type, true, out var tipo))
+            s.Type = tipo;
     }
 }

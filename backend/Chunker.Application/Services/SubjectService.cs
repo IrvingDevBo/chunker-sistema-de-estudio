@@ -37,7 +37,7 @@ public class SubjectService : ISubjectService
     {
         var all = await _subjects.GetAllAsync(ct);
         // LINQ: proyección entidad → DTO antes de salir de la capa Application.
-        return all.OrderBy(s => s.Nombre).Select(s => s.ToDto()).ToList();
+        return all.OrderBy(s => s.Name).Select(s => s.ToDto()).ToList();
     }
 
     public async Task<SubjectDto> GetByIdAsync(Guid id, CancellationToken ct = default)

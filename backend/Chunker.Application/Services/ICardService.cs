@@ -22,5 +22,5 @@ public interface ICardService
     /// Fase 6.1: crea una nota contenedora en el tema y cuelga de ella todas las
     /// tarjetas del lote (todas nacen agendadas para hoy, entran a la cola).
     /// </summary>
-    Task<CardLoteResultDto> CreateLoteAsync(Guid topicId, CreateCardLoteDto dto, CancellationToken ct = default);
+    Task<CardBatchResultDto> CreateLoteAsync(Guid topicId, CreateCardBatchDto dto, CancellationToken ct = default);
 }

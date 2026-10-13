@@ -7,7 +7,7 @@ namespace Chunker.Application.DTOs.Notes;
 /// </summary>
 public record CreateNoteDto(
     Guid TopicId,
-    string Titulo,
-    string Cuerpo,
-    string? Metafora,
-    int? Dificultad);
+    string Title,
+    string Body,
+    string? Metaphor,
+    int? Difficulty);

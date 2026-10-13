@@ -17,7 +17,7 @@ public interface IPomodoroService
     Task<PomodoroSessionDto> CompleteAsync(Guid id, CompletePomodoroDto? dto = null, CancellationToken ct = default);
 
     /// <summary>Fase 7.4: descanso sugerido (tabla Flowtime) para los segundos trabajados.</summary>
-    DescansoSugeridoDto CalcularDescanso(int trabajadoSeg);
+    SuggestedBreakDto CalculateBreak(int trabajadoSeg);
     Task<DistractionDto> AddDistractionAsync(Guid sessionId, CreateDistractionDto dto, CancellationToken ct = default);
     Task<List<DistractionDto>> GetDistractionsAsync(Guid sessionId, CancellationToken ct = default);
 
@@ -26,8 +26,8 @@ public interface IPomodoroService
     /// Funciona igual para Estudio y para Trabajo: el filtro por SubjectId es lo
     /// que garantiza por construcción que las dos no se mezclen (D-96).
     /// </summary>
-    Task<List<BitacoraEntradaDto>> GetBitacoraAsync(Guid subjectId, CancellationToken ct = default);
+    Task<List<JournalEntryDto>> GetJournalAsync(Guid subjectId, CancellationToken ct = default);
 
     /// <summary>Fase 12.3: la misma bitácora como UN documento markdown.</summary>
-    Task<MarkdownExportDto> GetBitacoraMarkdownAsync(Guid subjectId, CancellationToken ct = default);
+    Task<MarkdownExportDto> GetJournalMarkdownAsync(Guid subjectId, CancellationToken ct = default);
 }

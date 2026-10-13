@@ -28,13 +28,13 @@ public class GoogleController : ControllerBase
     /// </summary>
     private static readonly ConcurrentDictionary<string, DateTime> _estadosPendientes = new();
 
-    private readonly IConexionGoogle _conexion;
-    private readonly ISincronizadorCalendario _sincronizador;
+    private readonly IGoogleConnection _conexion;
+    private readonly ICalendarSynchronizer _sincronizador;
     private readonly ILogger<GoogleController> _logger;
 
     public GoogleController(
-        IConexionGoogle conexion,
-        ISincronizadorCalendario sincronizador,
+        IGoogleConnection conexion,
+        ICalendarSynchronizer sincronizador,
         ILogger<GoogleController> logger)
     {
         _conexion = conexion;
@@ -44,9 +44,9 @@ public class GoogleController : ControllerBase
 
     /// <summary>¿Hay credenciales? ¿Hay cuenta conectada? ¿Envío nocturno encendido?</summary>
     [HttpGet("estado")]
-    [ProducesResponseType(typeof(EstadoGoogleDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<EstadoGoogleDto>> GetEstado(CancellationToken ct) =>
-        Ok(await _conexion.GetEstadoAsync(ct));
+    [ProducesResponseType(typeof(GoogleStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<GoogleStatusDto>> GetStatus(CancellationToken ct) =>
+        Ok(await _conexion.GetStatusAsync(ct));
 
     /// <summary>
     /// Devuelve la URL de la pantalla de consentimiento. El frontend redirige
@@ -58,14 +58,14 @@ public class GoogleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public ActionResult<object> Conectar()
     {
-        if (!_conexion.EstaConfigurado)
+        if (!_conexion.IsConfigured)
             return Conflict(new { mensaje = "Google Calendar no está configurado en este servidor." });
 
-        LimpiarEstadosViejos();
+        CleanOldStates();
         var state = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         _estadosPendientes[state] = DateTime.UtcNow;
 
-        return Ok(new { url = _conexion.ConstruirUrlConsentimiento(state) });
+        return Ok(new { url = _conexion.BuildConsentUrl(state) });
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public class GoogleController : ControllerBase
 
         try
         {
-            await _conexion.CompletarConexionAsync(code, ct);
+            await _conexion.CompleteConnectionAsync(code, ct);
             return Redirect("/ajustes?google=conectado");
         }
         catch (Exception ex)
@@ -106,38 +106,38 @@ public class GoogleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Desconectar(CancellationToken ct)
     {
-        await _conexion.DesconectarAsync(ct);
+        await _conexion.DisconnectAsync(ct);
         return NoContent();
     }
 
     /// <summary>Empuja los repasos de los próximos 14 días y devuelve el resumen.</summary>
     [HttpPost("sincronizar")]
-    [ProducesResponseType(typeof(ResumenSincronizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SyncSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<ResumenSincronizacionDto>> Sincronizar(CancellationToken ct)
+    public async Task<ActionResult<SyncSummaryDto>> Sync(CancellationToken ct)
     {
-        var estado = await _conexion.GetEstadoAsync(ct);
+        var estado = await _conexion.GetStatusAsync(ct);
         // Mensaje claro en vez de un 500 cuando no hay conexión (criterio 9.2).
-        if (!estado.Configurado)
+        if (!estado.Configured)
             return Conflict(new { mensaje = "Google Calendar no está configurado en este servidor." });
-        if (!estado.Conectado)
+        if (!estado.Connected)
             return Conflict(new { mensaje = "No hay una cuenta de Google conectada. Conéctala en Ajustes." });
 
-        return Ok(await _sincronizador.SincronizarAsync(DateTime.UtcNow, ct));
+        return Ok(await _sincronizador.SyncAsync(DateTime.UtcNow, ct));
     }
 
     /// <summary>Enciende/apaga el envío automático nocturno (9.4).</summary>
     [HttpPost("envio-nocturno")]
-    [ProducesResponseType(typeof(EstadoGoogleDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<EstadoGoogleDto>> SetEnvioNocturno(
-        EnvioNocturnoDto dto, CancellationToken ct)
+    [ProducesResponseType(typeof(GoogleStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<GoogleStatusDto>> SetEnvioNocturno(
+        NightlyDispatchDto dto, CancellationToken ct)
     {
-        await _conexion.SetEnvioNocturnoAsync(dto.Activo, ct);
-        return Ok(await _conexion.GetEstadoAsync(ct));
+        await _conexion.SetNightlyDispatchAsync(dto.IsActive, ct);
+        return Ok(await _conexion.GetStatusAsync(ct));
     }
 
     /// <summary>Los `state` no usados caducan: no deben acumularse indefinidamente.</summary>
-    private static void LimpiarEstadosViejos()
+    private static void CleanOldStates()
     {
         var limite = DateTime.UtcNow.AddMinutes(-15);
         foreach (var (clave, emitido) in _estadosPendientes)

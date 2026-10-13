@@ -9,10 +9,10 @@ namespace Chunker.Domain.Entities;
 /// </summary>
 public class ImportLog : Entity
 {
-    public string ArchivoNombre { get; set; } = string.Empty;
-    public DateTime Fecha { get; set; }
-    public int NotasActualizadas { get; set; }
-    public int TarjetasAgregadas { get; set; }
-    public int TarjetasActualizadas { get; set; }
-    public int Conflictos { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public DateTime Date { get; set; }
+    public int NotesUpdated { get; set; }
+    public int CardsAdded { get; set; }
+    public int CardsUpdated { get; set; }
+    public int Conflicts { get; set; }
 }

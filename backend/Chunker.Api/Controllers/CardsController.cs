@@ -40,10 +40,10 @@ public class CardsController : ControllerBase
     /// ella todas las tarjetas del lote pegado ("banco de preguntas").
     /// </summary>
     [HttpPost("topics/{topicId:guid}/cards/lote")]
-    [ProducesResponseType(typeof(CardLoteResultDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CardBatchResultDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<CardLoteResultDto>> CreateLote(Guid topicId, CreateCardLoteDto dto, CancellationToken ct)
+    public async Task<ActionResult<CardBatchResultDto>> CreateLote(Guid topicId, CreateCardBatchDto dto, CancellationToken ct)
     {
         var resultado = await _cards.CreateLoteAsync(topicId, dto, ct);
         return CreatedAtAction(nameof(GetByNote), new { noteId = resultado.NoteId }, resultado);

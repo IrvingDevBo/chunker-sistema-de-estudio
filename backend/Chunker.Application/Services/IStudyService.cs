@@ -25,18 +25,18 @@ public interface IStudyService
     /// Fase 6.4: señal de rotación de bancos — temas ya dominados (pide un set
     /// más difícil) y tarjetas atascadas (reescríbelas). Solo lectura.
     /// </summary>
-    Task<SenalesDominioDto> GetDominioAsync(CancellationToken ct = default);
+    Task<MasterySignalsDto> GetMasteryAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Fase 11.1: notas que se escribieron y nunca se convirtieron en tarjetas.
     /// Solo materias de Estudio, de días anteriores a hoy y dentro de la ventana
     /// de 14 días. Solo AVISA: la conversión sigue siendo manual y deliberada.
     /// </summary>
-    Task<NotasSinTarjetasDto> GetNotasSinTarjetasAsync(CancellationToken ct = default);
+    Task<NotesWithoutCardsDto> GetNotesWithoutCardsAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Fase 11.3: tarjetas marcadas como problemáticas en alguna ronda y que
     /// AÚN no se han editado. El reporte se cierra por derivación, sin botón.
     /// </summary>
-    Task<List<TarjetaReportadaDto>> GetTarjetasReportadasAsync(CancellationToken ct = default);
+    Task<List<ReportedCardDto>> GetReportedCardsAsync(CancellationToken ct = default);
 }

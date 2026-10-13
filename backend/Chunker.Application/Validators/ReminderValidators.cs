@@ -5,24 +5,24 @@ using FluentValidation;
 namespace Chunker.Application.Validators;
 
 /// <summary>Reglas comunes de hora "HH:mm" y tipo válido.</summary>
-public static class ReminderReglas
+public static class ReminderRules
 {
-    public static bool HoraValida(string hora) => TimeOnly.TryParse(hora, out _);
+    public static bool ValidTime(string hora) => TimeOnly.TryParse(hora, out _);
 
     public static bool TipoValido(string tipo) =>
-        Enum.TryParse<TipoRecordatorio>(tipo, ignoreCase: false, out _);
+        EnumPersistence.TryParseReminderType(tipo, false, out _);
 }
 
 public class CreateReminderValidator : AbstractValidator<CreateReminderDto>
 {
     public CreateReminderValidator()
     {
-        RuleFor(x => x.Tipo)
-            .Must(ReminderReglas.TipoValido)
+        RuleFor(x => x.Type)
+            .Must(ReminderRules.TipoValido)
             .WithMessage("Tipo inválido: usa RepasoNocturno o SesionDiaria.");
 
-        RuleFor(x => x.Hora)
-            .Must(ReminderReglas.HoraValida)
+        RuleFor(x => x.Time)
+            .Must(ReminderRules.ValidTime)
             .WithMessage("La hora debe tener formato HH:mm (ej. 21:30).");
     }
 }
@@ -31,8 +31,8 @@ public class UpdateReminderValidator : AbstractValidator<UpdateReminderDto>
 {
     public UpdateReminderValidator()
     {
-        RuleFor(x => x.Hora)
-            .Must(ReminderReglas.HoraValida)
+        RuleFor(x => x.Time)
+            .Must(ReminderRules.ValidTime)
             .WithMessage("La hora debe tener formato HH:mm (ej. 21:30).");
     }
 }

@@ -4,9 +4,9 @@ namespace Chunker.Application.DTOs.Topics;
 public record TopicDto(
     Guid Id,
     Guid SubjectId,
-    string Nombre,
-    int? Dificultad,
+    string Name,
+    int? Difficulty,
     DateTime CreatedAt,
     // Fase 8.4: estimación en minutos (opcional). El tiempo REAL no se guarda
     // aquí: se deriva sumando el foco de las sesiones completadas del tema.
-    int? TiempoEstimadoMin);
+    int? EstimatedTimeMin);

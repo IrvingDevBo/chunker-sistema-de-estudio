@@ -15,27 +15,27 @@ namespace Chunker.Domain.Entities;
 /// mismo modelo de datos, distinto vocabulario. Se guarda como TEXTO (misma
 /// técnica que ModoSesion/TipoRecordatorio).
 /// </summary>
-public enum TipoMateria
+public enum SubjectType
 {
-    Estudio,
-    Trabajo
+    Study,
+    Work
 }
 
 /// <summary>
 /// Materia de estudio (ej. "React", "Álgebra"). Nivel superior del CHUNKING:
 /// Materia → Tema → Nota/Chunk (PRD §2.1, pilar 4).
 ///
-/// Fase 8: si <see cref="Tipo"/> es Trabajo, la misma jerarquía se lee como
+/// Fase 8: si <see cref="Type"/> es Trabajo, la misma jerarquía se lee como
 /// Proyecto → Tarea → (bitácoras y pendientes de cada bloque).
 /// </summary>
 public class Subject : Entity
 {
-    public string Nombre { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>Fase 8.1: decide el flujo del ciclo. Las materias previas quedan en Estudio.</summary>
-    public TipoMateria Tipo { get; set; }
+    public SubjectType Type { get; set; }
 
-    public string? Descripcion { get; set; }
+    public string? Description { get; set; }
 
     // Color de acento para la UI (hex, ej. "#7c3aed"); lo elige el usuario.
     public string? Color { get; set; }

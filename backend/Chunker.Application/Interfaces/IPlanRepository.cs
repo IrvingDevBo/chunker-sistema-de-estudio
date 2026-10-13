@@ -6,12 +6,12 @@ namespace Chunker.Application.Interfaces;
 /// Repositorio específico de planes: consultas con relaciones (ítems + materia
 /// + tema) que el repositorio genérico no puede expresar (Include es detalle de EF).
 /// </summary>
-public interface IPlanRepository : IRepository<PlanDiario>
+public interface IPlanRepository : IRepository<DailyPlan>
 {
     /// <summary>Plan de una fecha con sus ítems y los nombres de materia/tema (rastreado para editar).</summary>
-    Task<PlanDiario?> GetByFechaWithDetailsAsync(DateOnly fecha, CancellationToken ct = default);
+    Task<DailyPlan?> GetByDateWithDetailsAsync(DateOnly fecha, CancellationToken ct = default);
 
-    Task<PlanDiario?> GetByIdWithDetailsAsync(Guid id, CancellationToken ct = default);
+    Task<DailyPlan?> GetByIdWithDetailsAsync(Guid id, CancellationToken ct = default);
 
-    Task<bool> ExistsForFechaAsync(DateOnly fecha, CancellationToken ct = default);
+    Task<bool> ExistsForDateAsync(DateOnly fecha, CancellationToken ct = default);
 }

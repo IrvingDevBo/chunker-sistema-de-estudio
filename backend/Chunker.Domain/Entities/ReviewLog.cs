@@ -13,8 +13,8 @@ public class ReviewLog : Entity
     public Guid CardId { get; set; }
     public Card? Card { get; set; }
 
-    public DateTime Fecha { get; set; }
+    public DateTime Date { get; set; }
 
     /// <summary>"otraVez" | "dificil" | "bien" | "facil".</summary>
-    public string Calificacion { get; set; } = string.Empty;
+    public string Grade { get; set; } = string.Empty;
 }

@@ -5,8 +5,8 @@ namespace Chunker.Application.DTOs.Reminders;
 /// no dependa de la numeración del enum: Tipo ∈ {"RepasoNocturno","SesionDiaria"},
 /// Hora en formato "HH:mm".
 /// </summary>
-public record ReminderDto(Guid Id, string Tipo, string Hora, bool Activo);
+public record ReminderDto(Guid Id, string Type, string Time, bool IsActive);
 
-public record CreateReminderDto(string Tipo, string Hora, bool Activo);
+public record CreateReminderDto(string Type, string Time, bool IsActive);
 
-public record UpdateReminderDto(string Hora, bool Activo);
+public record UpdateReminderDto(string Time, bool IsActive);

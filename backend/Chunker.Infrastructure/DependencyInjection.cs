@@ -40,20 +40,20 @@ public static class DependencyInjection
         services.AddScoped<IStatsRepository, StatsRepository>();
         services.AddScoped<IPlanRepository, PlanRepository>();
         services.AddScoped<IStudyRepository, StudyRepository>();
-        services.AddScoped<IRondaRepository, RondaRepository>();
-        services.AddScoped<IMetricasRepository, MetricasRepository>();
-        services.AddScoped<IPuenteRepository, PuenteRepository>();
-        services.AddScoped<IBitacoraRepository, BitacoraRepository>();
+        services.AddScoped<IRoundRepository, RoundRepository>();
+        services.AddScoped<IMetricsRepository, MetricsRepository>();
+        services.AddScoped<IBridgeRepository, BridgeRepository>();
+        services.AddScoped<IJournalRepository, JournalRepository>();
 
         // --- Fase 9: puente con Google Calendar ---
         // Options con las credenciales (ausentes = integración 'no configurada',
         // nunca un fallo de arranque).
         services.Configure<GoogleSettings>(configuration.GetSection(GoogleSettings.SectionName));
         services.AddHttpClient();
-        services.AddSingleton<AlmacenEstadoGoogle>();
-        services.AddScoped<ConexionGoogle>();
-        services.AddScoped<IConexionGoogle>(sp => sp.GetRequiredService<ConexionGoogle>());
-        services.AddScoped<IProveedorCalendario, GoogleCalendarProvider>();
+        services.AddSingleton<GoogleStateStore>();
+        services.AddScoped<GoogleConnection>();
+        services.AddScoped<IGoogleConnection>(sp => sp.GetRequiredService<GoogleConnection>());
+        services.AddScoped<ICalendarProvider, GoogleCalendarProvider>();
 
         // Patrón Options: enlaza la sección "Jwt" de appsettings.json a la
         // clase tipada JwtSettings.

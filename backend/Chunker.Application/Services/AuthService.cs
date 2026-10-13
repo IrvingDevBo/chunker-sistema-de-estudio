@@ -59,7 +59,7 @@ public class AuthService : IAuthService
             Email = email,
             // Jamás se persiste la contraseña: solo su hash PBKDF2 con salt.
             PasswordHash = _hasher.Hash(request.Password),
-            Nombre = request.Nombre.Trim(),
+            Name = request.Name.Trim(),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -67,7 +67,7 @@ public class AuthService : IAuthService
         // Unit of Work: recién aquí se confirma la transacción contra SQLite.
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new AuthResponseDto(_tokens.GenerateToken(user), user.Id, user.Email, user.Nombre);
+        return new AuthResponseDto(_tokens.GenerateToken(user), user.Id, user.Email, user.Name);
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request, CancellationToken ct = default)
@@ -81,6 +81,6 @@ public class AuthService : IAuthService
         if (user is null || !_hasher.Verify(request.Password, user.PasswordHash))
             throw new UnauthorizedException("Email o contraseña incorrectos.");
 
-        return new AuthResponseDto(_tokens.GenerateToken(user), user.Id, user.Email, user.Nombre);
+        return new AuthResponseDto(_tokens.GenerateToken(user), user.Id, user.Email, user.Name);
     }
 }

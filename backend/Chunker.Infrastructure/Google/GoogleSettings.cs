@@ -27,9 +27,9 @@ public class GoogleSettings
     public string DatosPath { get; set; } = @"C:\chunker";
 
     /// <summary>Nombre del calendario dedicado que crea la app.</summary>
-    public string NombreCalendario { get; set; } = "Chunker";
+    public string CalendarName { get; set; } = "Chunker";
 
-    public bool EstaConfigurado =>
+    public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret);
 }
 
@@ -49,7 +49,7 @@ public class EstadoGoogle
     public bool EnvioNocturno { get; set; }
 
     /// <summary>Último día en que corrió el envío automático (evita repetirlo).</summary>
-    public DateOnly? UltimoEnvioAuto { get; set; }
+    public DateOnly? LastAutoDispatch { get; set; }
 
     public bool Conectado => !string.IsNullOrWhiteSpace(RefreshToken);
 }

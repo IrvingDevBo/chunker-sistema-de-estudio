@@ -1,4 +1,4 @@
-using Chunker.Application.DTOs.Metricas;
+using Chunker.Application.DTOs.Metrics;
 using Chunker.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,13 +14,13 @@ namespace Chunker.Api.Controllers;
 [Authorize]
 public class MetricasController : ControllerBase
 {
-    private readonly IMetricasService _metricas;
+    private readonly IMetricsService _metricas;
 
-    public MetricasController(IMetricasService metricas) => _metricas = metricas;
+    public MetricasController(IMetricsService metricas) => _metricas = metricas;
 
     [HttpGet("{subjectId:guid}")]
-    [ProducesResponseType(typeof(MetricasDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(MetricsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MetricasDto>> Get(Guid subjectId, CancellationToken ct) =>
-        Ok(await _metricas.GetPorMateriaAsync(subjectId, ct));
+    public async Task<ActionResult<MetricsDto>> Get(Guid subjectId, CancellationToken ct) =>
+        Ok(await _metricas.GetBySubjectAsync(subjectId, ct));
 }

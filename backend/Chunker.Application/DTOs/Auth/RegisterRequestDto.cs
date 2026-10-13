@@ -9,4 +9,4 @@ namespace Chunker.Application.DTOs.Auth;
 /// "record" en vez de "class": inmutable, con igualdad por valor y sintaxis
 /// posicional — ideal para objetos que solo transportan datos.
 /// </summary>
-public record RegisterRequestDto(string Email, string Password, string Nombre);
+public record RegisterRequestDto(string Email, string Password, string Name);

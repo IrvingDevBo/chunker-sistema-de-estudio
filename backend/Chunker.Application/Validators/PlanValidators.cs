@@ -40,7 +40,7 @@ public class PlanItemValidator : AbstractValidator<CreatePlanItemDto>
 {
     public PlanItemValidator()
     {
-        RuleFor(x => x.Texto)
+        RuleFor(x => x.Text)
             .NotEmpty().WithMessage("Cada tema del plan necesita una descripción.")
             .MaximumLength(200);
 

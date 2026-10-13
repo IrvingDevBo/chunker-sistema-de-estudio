@@ -47,12 +47,12 @@ public class PomodorosController : ControllerBase
     /// <summary>
     /// Fase 7.4: descanso sugerido (tabla Flowtime) para los segundos trabajados.
     /// El frontend lo consulta al terminar las notas en modo cronómetro, en vez
-    /// de duplicar la tabla: existe UNA sola vez, en CalculadoraDescanso.
+    /// de duplicar la tabla: existe UNA sola vez, en BreakCalculator.
     /// </summary>
     [HttpGet("descanso")]
-    [ProducesResponseType(typeof(DescansoSugeridoDto), StatusCodes.Status200OK)]
-    public ActionResult<DescansoSugeridoDto> GetDescanso([FromQuery] int trabajadoSeg) =>
-        Ok(_pomodoros.CalcularDescanso(trabajadoSeg));
+    [ProducesResponseType(typeof(SuggestedBreakDto), StatusCodes.Status200OK)]
+    public ActionResult<SuggestedBreakDto> GetBreak([FromQuery] int trabajadoSeg) =>
+        Ok(_pomodoros.CalculateBreak(trabajadoSeg));
 
     /// <summary>Anota un pensamiento intruso (bandeja de distracciones).</summary>
     [HttpPost("{id:guid}/distractions")]

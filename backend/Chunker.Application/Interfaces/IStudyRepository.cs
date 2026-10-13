@@ -18,7 +18,7 @@ public interface IStudyRepository
     /// Por tarjeta (de las indicadas): sus calificaciones más recientes primero.
     /// Sirve para detectar la "ilusión de competencia" (racha de fácil sin fallo).
     /// </summary>
-    Task<Dictionary<Guid, List<string>>> GetRecentCalificacionesAsync(
+    Task<Dictionary<Guid, List<string>>> GetRecentGradesAsync(
         List<Guid> cardIds, CancellationToken ct = default);
 
     /// <summary>Temas ordenados por Dificultad desc (nulls al final), con nº de notas.</summary>
@@ -34,38 +34,38 @@ public interface IStudyRepository
     Task<List<Card>> ListCardsByTopicsWithScheduleAsync(List<Guid> topicIds, CancellationToken ct = default);
 
     /// <summary>Fase 6.4: contexto mínimo de TODAS las tarjetas (para la señal de dominio).</summary>
-    Task<List<CardContexto>> GetCardContextsAsync(CancellationToken ct = default);
+    Task<List<CardContext>> GetCardContextsAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Fase 11.1: notas SIN tarjetas creadas dentro del rango UTC dado, solo de
     /// materias de tipo Estudio. El rango lo calcula el servicio a partir del
     /// día LOCAL (mismo criterio que el puente de la Fase 10).
     /// </summary>
-    Task<List<NotaSinTarjetas>> GetNotasSinTarjetasAsync(
-        DateTime desdeUtc, DateTime hastaUtc, CancellationToken ct = default);
+    Task<List<NoteWithoutCards>> GetNotesWithoutCardsAsync(
+        DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
 
     /// <summary>
     /// Fase 11.3: marcas de problema hechas en rondas, con el contexto de su
     /// tarjeta y el <c>UpdatedAt</c> de esta. Devuelve TODAS las marcas: decidir
     /// cuáles siguen abiertas es política y vive en el servicio.
     /// </summary>
-    Task<List<MarcaDeProblema>> GetMarcasDeProblemaAsync(CancellationToken ct = default);
+    Task<List<ProblemFlag>> GetProblemFlagsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Proyección de una nota huérfana de tarjetas (Fase 11.1).</summary>
-public record NotaSinTarjetas(
-    Guid Id, string Titulo, Guid TopicId, string TopicNombre,
-    Guid SubjectId, string SubjectNombre, DateTime CreatedAt);
+public record NoteWithoutCards(
+    Guid Id, string Title, Guid TopicId, string TopicName,
+    Guid SubjectId, string SubjectName, DateTime CreatedAt);
 
 /// <summary>
 /// Una marca de problema con lo necesario para decidir si sigue abierta
 /// (Fase 11.3). <c>CardUpdatedAt</c> es null si la tarjeta nunca se editó.
 /// </summary>
-public record MarcaDeProblema(
-    Guid CardId, string Pregunta, Guid NoteId, Guid TopicId, string TopicNombre,
-    Guid SubjectId, string SubjectNombre, DateTime? CardUpdatedAt,
-    bool PreguntaConProblema, bool MetaforaConProblema, string? Observacion,
-    DateTime MarcadaEn);
+public record ProblemFlag(
+    Guid CardId, string Question, Guid NoteId, Guid TopicId, string TopicName,
+    Guid SubjectId, string SubjectName, DateTime? CardUpdatedAt,
+    bool QuestionFlagged, bool MetaphorFlagged, string? Remark,
+    DateTime FlaggedAt);
 
 /// <summary>Proyección ligera de una tarjeta con su ubicación en la jerarquía (Fase 6.4).</summary>
-public record CardContexto(Guid CardId, string Pregunta, Guid TopicId, string TopicNombre, string SubjectNombre);
+public record CardContext(Guid CardId, string Question, Guid TopicId, string TopicName, string SubjectName);

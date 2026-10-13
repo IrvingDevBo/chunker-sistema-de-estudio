@@ -1,4 +1,4 @@
-using Chunker.Application.DTOs.Rondas;
+using Chunker.Application.DTOs.Rounds;
 using Chunker.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,17 +15,17 @@ namespace Chunker.Api.Controllers;
 [Authorize]
 public class RondasController : ControllerBase
 {
-    private readonly IRondaService _rondas;
+    private readonly IRoundService _rondas;
 
-    public RondasController(IRondaService rondas) => _rondas = rondas;
+    public RondasController(IRoundService rondas) => _rondas = rondas;
 
     /// <summary>Crea una ronda con el alcance elegido y devuelve sus tarjetas ya ordenadas.</summary>
     [HttpPost]
-    [ProducesResponseType(typeof(RondaDetalleDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RoundDetailDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<RondaDetalleDto>> Crear(CrearRondaDto dto, CancellationToken ct)
+    public async Task<ActionResult<RoundDetailDto>> Crear(CreateRoundDto dto, CancellationToken ct)
     {
         var ronda = await _rondas.CrearAsync(dto, ct);
         return CreatedAtAction(nameof(Get), new { id = ronda.Id }, ronda);
@@ -33,25 +33,25 @@ public class RondasController : ControllerBase
 
     /// <summary>Historial de rondas, más recientes primero.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(List<RondaResumenDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<RondaResumenDto>>> List(CancellationToken ct) =>
+    [ProducesResponseType(typeof(List<RoundSummaryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<RoundSummaryDto>>> List(CancellationToken ct) =>
         Ok(await _rondas.ListAsync(ct));
 
     /// <summary>La última ronda ABIERTA (para ofrecer retomarla); 204 si no hay.</summary>
     [HttpGet("abierta")]
-    [ProducesResponseType(typeof(RondaDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RoundDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult<RondaDetalleDto>> GetAbierta(CancellationToken ct)
+    public async Task<ActionResult<RoundDetailDto>> GetOpen(CancellationToken ct)
     {
-        var ronda = await _rondas.GetUltimaAbiertaAsync(ct);
+        var ronda = await _rondas.GetLatestOpenAsync(ct);
         return ronda is null ? NoContent() : Ok(ronda);
     }
 
     /// <summary>Detalle de una ronda (practicar, retomar o revisar).</summary>
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(RondaDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RoundDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RondaDetalleDto>> Get(Guid id, CancellationToken ct) =>
+    public async Task<ActionResult<RoundDetailDto>> Get(Guid id, CancellationToken ct) =>
         Ok(await _rondas.GetAsync(id, ct));
 
     /// <summary>Guarda mi respuesta (y auto-marcado opcional) a una tarjeta de la ronda.</summary>
@@ -60,17 +60,17 @@ public class RondasController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> GuardarRespuesta(Guid id, GuardarRespuestaDto dto, CancellationToken ct)
+    public async Task<IActionResult> SaveAnswer(Guid id, SaveAnswerDto dto, CancellationToken ct)
     {
-        await _rondas.GuardarRespuestaAsync(id, dto, ct);
+        await _rondas.SaveAnswerAsync(id, dto, ct);
         return NoContent();
     }
 
     /// <summary>Cierra la ronda (queda lista para evaluar).</summary>
     [HttpPost("{id:guid}/cerrar")]
-    [ProducesResponseType(typeof(RondaDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RoundDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RondaDetalleDto>> Cerrar(Guid id, CancellationToken ct) =>
+    public async Task<ActionResult<RoundDetailDto>> Cerrar(Guid id, CancellationToken ct) =>
         Ok(await _rondas.CerrarAsync(id, ct));
 
     /// <summary>
@@ -78,9 +78,9 @@ public class RondasController : ControllerBase
     /// (Fase 11.4) el texto viene precedido por el prompt de evaluación.
     /// </summary>
     [HttpGet("{id:guid}/markdown")]
-    [ProducesResponseType(typeof(RondaMarkdownDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RoundMarkdownDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RondaMarkdownDto>> GetMarkdown(
+    public async Task<ActionResult<RoundMarkdownDto>> GetMarkdown(
         Guid id, [FromQuery] bool conPrompt, CancellationToken ct) =>
         Ok(await _rondas.GetMarkdownAsync(id, conPrompt, ct));
 }

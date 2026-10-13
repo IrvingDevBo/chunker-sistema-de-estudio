@@ -10,11 +10,11 @@ namespace Chunker.Domain.Entities;
 public class VideoReference : Entity
 {
     public string Url { get; set; } = string.Empty;
-    public string Titulo { get; set; } = string.Empty;
-    public string? Plataforma { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Platform { get; set; }
 
     // Texto plano; la búsqueda dentro de transcripciones es v2 (PRD §5.5).
-    public string? Transcripcion { get; set; }
+    public string? Transcript { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

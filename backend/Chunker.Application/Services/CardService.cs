@@ -24,7 +24,7 @@ public class CardService : ICardService
     private readonly IValidator<CreateCardDto> _createValidator;
     private readonly IValidator<UpdateCardDto> _updateValidator;
     private readonly IValidator<ReviewRequestDto> _reviewValidator;
-    private readonly IValidator<CreateCardLoteDto> _loteValidator;
+    private readonly IValidator<CreateCardBatchDto> _loteValidator;
 
     public CardService(
         ICardRepository cards,
@@ -37,7 +37,7 @@ public class CardService : ICardService
         IValidator<CreateCardDto> createValidator,
         IValidator<UpdateCardDto> updateValidator,
         IValidator<ReviewRequestDto> reviewValidator,
-        IValidator<CreateCardLoteDto> loteValidator)
+        IValidator<CreateCardBatchDto> loteValidator)
     {
         _cards = cards;
         _notes = notes;
@@ -72,14 +72,14 @@ public class CardService : ICardService
         {
             Id = Guid.NewGuid(),
             NoteId = noteId,
-            Pregunta = dto.Pregunta.Trim(),
-            Respuesta = dto.Respuesta.Trim(),
-            Metafora = string.IsNullOrWhiteSpace(dto.Metafora) ? null : dto.Metafora.Trim(),
+            Question = dto.Question.Trim(),
+            Answer = dto.Answer.Trim(),
+            Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim(),
             CreatedAt = DateTime.UtcNow
         };
         // Toda tarjeta nace agendada PARA HOY: el primer repaso es inmediato
         // (recordar lo recién aprendido también es recuerdo activo).
-        card.Schedule = Sm2Scheduler.CrearInicial(card.Id);
+        card.Schedule = Sm2Scheduler.CreateInitial(card.Id);
 
         await _cards.AddAsync(card, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -96,9 +96,9 @@ public class CardService : ICardService
 
         // Editar el contenido NO toca la agenda: el progreso de repaso se
         // conserva (mismo principio que en la reimportación, PRD §5.9).
-        card.Pregunta = dto.Pregunta.Trim();
-        card.Respuesta = dto.Respuesta.Trim();
-        card.Metafora = string.IsNullOrWhiteSpace(dto.Metafora) ? null : dto.Metafora.Trim();
+        card.Question = dto.Question.Trim();
+        card.Answer = dto.Answer.Trim();
+        card.Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim();
         card.UpdatedAt = DateTime.UtcNow;
 
         _cards.Update(card);
@@ -124,7 +124,7 @@ public class CardService : ICardService
         // Señal anti-ilusión (Fase 5.4d): se calcula por tarjeta desde su
         // historial de calificaciones (no se persiste). Aparece también en el
         // repaso normal, no solo en el modo deliberado.
-        var recientes = await _study.GetRecentCalificacionesAsync(due.Select(c => c.Id).ToList(), ct);
+        var recientes = await _study.GetRecentGradesAsync(due.Select(c => c.Id).ToList(), ct);
 
         // MEZCLA entre materias (PRD §5.4: cola "mezclable"): barajar evita
         // repasar en bloques monótonos por materia — es la semilla del
@@ -134,14 +134,14 @@ public class CardService : ICardService
             .OrderBy(_ => random.Next())
             .Select(c => new DueCardDto(
                 c.Id,
-                c.Pregunta,
-                c.Respuesta,
-                c.Note?.Titulo ?? "",
-                c.Note?.Topic?.Nombre ?? "",
-                c.Note?.Topic?.Subject?.Nombre ?? "",
+                c.Question,
+                c.Answer,
+                c.Note?.Title ?? "",
+                c.Note?.Topic?.Name ?? "",
+                c.Note?.Topic?.Subject?.Name ?? "",
                 c.Note?.Topic?.Subject?.Color,
-                recientes.TryGetValue(c.Id, out var lista) && IlusionDetector.EsIlusion(lista),
-                c.Metafora))
+                recientes.TryGetValue(c.Id, out var lista) && IllusionDetector.IsIllusion(lista),
+                c.Metaphor))
             .ToList();
     }
 
@@ -151,7 +151,7 @@ public class CardService : ICardService
     public async Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default)
     {
         await _reviewValidator.ValidateAndThrowAsync(dto, ct);
-        var calificacion = Sm2Scheduler.Parsear(dto.Calificacion)!.Value;
+        var calificacion = Sm2Scheduler.Parse(dto.Grade)!.Value;
 
         var card = await _cards.GetWithScheduleAsync(id, ct)
             ?? throw new NotFoundException("Tarjeta", id);
@@ -161,7 +161,7 @@ public class CardService : ICardService
         var ahora = DateTime.UtcNow;
 
         // 1) El algoritmo puro recalcula la agenda…
-        Sm2Scheduler.Aplicar(card.Schedule, calificacion, ahora);
+        Sm2Scheduler.Apply(card.Schedule, calificacion, ahora);
         _schedules.Update(card.Schedule);
 
         // 2) …y el hecho queda en el historial (materia prima de FSRS en v2).
@@ -169,15 +169,15 @@ public class CardService : ICardService
         {
             Id = Guid.NewGuid(),
             CardId = card.Id,
-            Fecha = ahora,
-            Calificacion = Sm2Scheduler.ACadena(calificacion)
+            Date = ahora,
+            Grade = Sm2Scheduler.Serialize(calificacion)
         }, ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
         return ToDto(card);
     }
 
-    public async Task<CardLoteResultDto> CreateLoteAsync(Guid topicId, CreateCardLoteDto dto, CancellationToken ct = default)
+    public async Task<CardBatchResultDto> CreateLoteAsync(Guid topicId, CreateCardBatchDto dto, CancellationToken ct = default)
     {
         await _loteValidator.ValidateAndThrowAsync(dto, ct);
 
@@ -189,48 +189,48 @@ public class CardService : ICardService
         // UNA nota contenedora ancla todo el banco: Card requiere NoteId, y la
         // nota da un lugar natural para pegar después el feedback de Claude y
         // para el round-trip con Obsidian (las tarjetas se exportan bajo su nota).
-        var titulo = string.IsNullOrWhiteSpace(dto.TituloNota)
+        var titulo = string.IsNullOrWhiteSpace(dto.NoteTitle)
             ? $"Banco de preguntas — {DateTime.Now:yyyy-MM-dd}"
-            : dto.TituloNota.Trim();
+            : dto.NoteTitle.Trim();
 
         var nota = new Note
         {
             Id = Guid.NewGuid(),
             TopicId = topicId,
-            Titulo = titulo,
-            Cuerpo = $"Banco de {dto.Tarjetas.Count} preguntas importado el {DateTime.Now:yyyy-MM-dd}. " +
+            Title = titulo,
+            Body = $"Banco de {dto.Cards.Count} preguntas importado el {DateTime.Now:yyyy-MM-dd}. " +
                      "Cada pregunta es una tarjeta de repaso; practícalas en /rondas.",
             CreatedAt = ahora
         };
         nota.ContentHash = ComputeContentHash(nota);
         await _notes.AddAsync(nota, ct);
 
-        foreach (var item in dto.Tarjetas)
+        foreach (var item in dto.Cards)
         {
             var card = new Card
             {
                 Id = Guid.NewGuid(),
                 NoteId = nota.Id,
-                Pregunta = item.Pregunta.Trim(),
-                Respuesta = item.Respuesta.Trim(),
+                Question = item.Question.Trim(),
+                Answer = item.Answer.Trim(),
                 // Fase 7.5: tercer segmento opcional del formato pegado.
-                Metafora = string.IsNullOrWhiteSpace(item.Metafora) ? null : item.Metafora.Trim(),
+                Metaphor = string.IsNullOrWhiteSpace(item.Metaphor) ? null : item.Metaphor.Trim(),
                 CreatedAt = ahora
             };
             // Como una tarjeta suelta: nace agendada para HOY (entra a la cola).
-            card.Schedule = Sm2Scheduler.CrearInicial(card.Id);
+            card.Schedule = Sm2Scheduler.CreateInitial(card.Id);
             await _cards.AddAsync(card, ct);
         }
 
         await _unitOfWork.SaveChangesAsync(ct);
-        return new CardLoteResultDto(nota.Id, nota.Titulo, dto.Tarjetas.Count);
+        return new CardBatchResultDto(nota.Id, nota.Title, dto.Cards.Count);
     }
 
     // Igual que NoteService.ComputeContentHash: huella del contenido para el
     // round-trip. Duplicado mínimo y aislado (no se justifica un servicio nuevo).
     private static string ComputeContentHash(Note note)
     {
-        var contenido = $"{note.Titulo}\n{note.Cuerpo}\n{note.Metafora}";
+        var contenido = $"{note.Title}\n{note.Body}\n{note.Metaphor}";
         var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(contenido));
         return Convert.ToHexStringLower(bytes);
     }
@@ -238,13 +238,13 @@ public class CardService : ICardService
     private static CardDto ToDto(Card c) => new(
         c.Id,
         c.NoteId,
-        c.Pregunta,
-        c.Respuesta,
+        c.Question,
+        c.Answer,
         c.Marker,
-        c.Schedule?.Intervalo ?? 0,
+        c.Schedule?.Interval ?? 0,
         c.Schedule?.EaseFactor ?? 2.5,
-        c.Schedule?.Repeticiones ?? 0,
-        c.Schedule?.ProximoRepaso ?? DateTime.UtcNow,
-        c.Schedule?.UltimoResultado,
-        c.Metafora);
+        c.Schedule?.Repetitions ?? 0,
+        c.Schedule?.NextReview ?? DateTime.UtcNow,
+        c.Schedule?.LastResult,
+        c.Metaphor);
 }

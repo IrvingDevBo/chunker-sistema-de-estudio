@@ -12,19 +12,19 @@ public class CreateNoteValidator : AbstractValidator<CreateNoteDto>
 
         // Título obligatorio y separado del cuerpo: requisito explícito del
         // PRD §5.3 (cada chunk necesita un nombre propio para ser una "pieza").
-        RuleFor(x => x.Titulo)
+        RuleFor(x => x.Title)
             .NotEmpty().WithMessage("El título de la nota es obligatorio.")
             .MaximumLength(200);
 
-        RuleFor(x => x.Cuerpo)
+        RuleFor(x => x.Body)
             .NotEmpty().WithMessage("El cuerpo de la nota es obligatorio (¡recuerda de memoria!).");
 
-        RuleFor(x => x.Metafora)
+        RuleFor(x => x.Metaphor)
             .MaximumLength(500);
 
-        RuleFor(x => x.Dificultad)
+        RuleFor(x => x.Difficulty)
             .InclusiveBetween(1, 5)
-            .When(x => x.Dificultad.HasValue)
+            .When(x => x.Difficulty.HasValue)
             .WithMessage("La dificultad va de 1 a 5.");
     }
 }
@@ -33,19 +33,19 @@ public class UpdateNoteValidator : AbstractValidator<UpdateNoteDto>
 {
     public UpdateNoteValidator()
     {
-        RuleFor(x => x.Titulo)
+        RuleFor(x => x.Title)
             .NotEmpty().WithMessage("El título de la nota es obligatorio.")
             .MaximumLength(200);
 
-        RuleFor(x => x.Cuerpo)
+        RuleFor(x => x.Body)
             .NotEmpty().WithMessage("El cuerpo de la nota es obligatorio.");
 
-        RuleFor(x => x.Metafora)
+        RuleFor(x => x.Metaphor)
             .MaximumLength(500);
 
-        RuleFor(x => x.Dificultad)
+        RuleFor(x => x.Difficulty)
             .InclusiveBetween(1, 5)
-            .When(x => x.Dificultad.HasValue)
+            .When(x => x.Difficulty.HasValue)
             .WithMessage("La dificultad va de 1 a 5.");
     }
 }

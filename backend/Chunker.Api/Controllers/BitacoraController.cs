@@ -28,15 +28,15 @@ public class BitacoraController : ControllerBase
 
     /// <summary>Entradas de bitácora de una materia, más recientes primero.</summary>
     [HttpGet("subjects/{subjectId:guid}/bitacora")]
-    [ProducesResponseType(typeof(List<BitacoraEntradaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<JournalEntryDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<List<BitacoraEntradaDto>>> Get(Guid subjectId, CancellationToken ct) =>
-        Ok(await _pomodoros.GetBitacoraAsync(subjectId, ct));
+    public async Task<ActionResult<List<JournalEntryDto>>> Get(Guid subjectId, CancellationToken ct) =>
+        Ok(await _pomodoros.GetJournalAsync(subjectId, ct));
 
     /// <summary>La bitácora de esa materia como UN documento markdown.</summary>
     [HttpGet("subjects/{subjectId:guid}/bitacora/markdown")]
     [ProducesResponseType(typeof(MarkdownExportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MarkdownExportDto>> GetMarkdown(Guid subjectId, CancellationToken ct) =>
-        Ok(await _pomodoros.GetBitacoraMarkdownAsync(subjectId, ct));
+        Ok(await _pomodoros.GetJournalMarkdownAsync(subjectId, ct));
 }

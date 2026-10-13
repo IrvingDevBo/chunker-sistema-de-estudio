@@ -14,13 +14,13 @@ namespace Chunker.Application.Services;
 /// </summary>
 public class ReminderService : IReminderService
 {
-    private readonly IRepository<Recordatorio> _reminders;
+    private readonly IRepository<Reminder> _reminders;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateReminderDto> _createValidator;
     private readonly IValidator<UpdateReminderDto> _updateValidator;
 
     public ReminderService(
-        IRepository<Recordatorio> reminders,
+        IRepository<Reminder> reminders,
         IUnitOfWork unitOfWork,
         IValidator<CreateReminderDto> createValidator,
         IValidator<UpdateReminderDto> updateValidator)
@@ -34,27 +34,27 @@ public class ReminderService : IReminderService
     public async Task<List<ReminderDto>> GetAllAsync(CancellationToken ct = default)
     {
         var all = await _reminders.GetAllAsync(ct);
-        return all.OrderBy(r => r.Hora).Select(ToDto).ToList();
+        return all.OrderBy(r => r.Time).Select(ToDto).ToList();
     }
 
     public async Task<ReminderDto> CreateAsync(CreateReminderDto dto, CancellationToken ct = default)
     {
         await _createValidator.ValidateAndThrowAsync(dto, ct);
 
-        var tipo = Enum.Parse<TipoRecordatorio>(dto.Tipo);
+        var tipo = EnumPersistence.ParseReminderType(dto.Type);
 
         // A lo sumo uno por tipo: si ya existe, se edita con PUT (el índice
         // único lo garantiza también a nivel BD).
         var existentes = await _reminders.GetAllAsync(ct);
-        if (existentes.Any(r => r.Tipo == tipo))
+        if (existentes.Any(r => r.Type == tipo))
             throw new ConflictException($"Ya existe un recordatorio de tipo {tipo}. Edítalo en vez de crear otro.");
 
-        var reminder = new Recordatorio
+        var reminder = new Reminder
         {
             Id = Guid.NewGuid(),
-            Tipo = tipo,
-            Hora = TimeOnly.Parse(dto.Hora),
-            Activo = dto.Activo,
+            Type = tipo,
+            Time = TimeOnly.Parse(dto.Time),
+            IsActive = dto.IsActive,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -71,8 +71,8 @@ public class ReminderService : IReminderService
         var reminder = await _reminders.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Recordatorio", id);
 
-        reminder.Hora = TimeOnly.Parse(dto.Hora);
-        reminder.Activo = dto.Activo;
+        reminder.Time = TimeOnly.Parse(dto.Time);
+        reminder.IsActive = dto.IsActive;
         _reminders.Update(reminder);
         await _unitOfWork.SaveChangesAsync(ct);
 
@@ -89,6 +89,6 @@ public class ReminderService : IReminderService
     }
 
     // "HH:mm" (sin segundos) en el contrato: es lo que la UI muestra y edita.
-    private static ReminderDto ToDto(Recordatorio r) =>
-        new(r.Id, r.Tipo.ToString(), r.Hora.ToString("HH:mm"), r.Activo);
+    private static ReminderDto ToDto(Reminder r) =>
+        new(r.Id, r.Type.ToDb(), r.Time.ToString("HH:mm"), r.IsActive);
 }

@@ -28,6 +28,6 @@ public interface ICardRepository : IRepository<Card>
     /// [<paramref name="desde"/>, <paramref name="hasta"/>], con su agenda y su
     /// contexto (tema y materia) para poder titular el evento del calendario.
     /// </summary>
-    Task<List<Card>> ListParaCalendarioAsync(
+    Task<List<Card>> ListForCalendarAsync(
         DateTime desde, DateTime hasta, CancellationToken ct = default);
 }

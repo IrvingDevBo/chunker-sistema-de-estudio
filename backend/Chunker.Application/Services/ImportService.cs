@@ -58,25 +58,25 @@ public class ImportService : IImportService
         var resultados = new List<ImportFileResultDto>();
         int notasActualizadas = 0, tarjetasAgregadas = 0, tarjetasActualizadas = 0;
 
-        foreach (var archivo in request.Archivos)
+        foreach (var archivo in request.Files)
         {
-            var resultado = await ImportarArchivoAsync(archivo, ct);
+            var resultado = await ImportFileAsync(archivo, ct);
             resultados.Add(resultado);
 
-            if (resultado.Estado == "actualizada") notasActualizadas++;
-            tarjetasAgregadas += resultado.TarjetasAgregadas;
-            tarjetasActualizadas += resultado.TarjetasActualizadas;
+            if (resultado.Status == "actualizada") notasActualizadas++;
+            tarjetasAgregadas += resultado.CardsAdded;
+            tarjetasActualizadas += resultado.CardsUpdated;
 
             // Bitácora por archivo (PRD §7: ImportLog).
             await _importLogs.AddAsync(new ImportLog
             {
                 Id = Guid.NewGuid(),
-                ArchivoNombre = archivo.Nombre,
-                Fecha = DateTime.UtcNow,
-                NotasActualizadas = resultado.Estado == "actualizada" ? 1 : 0,
-                TarjetasAgregadas = resultado.TarjetasAgregadas,
-                TarjetasActualizadas = resultado.TarjetasActualizadas,
-                Conflictos = 0 // detección real de conflictos bilaterales = v2 (requiere timestamps de sincronización)
+                FileName = archivo.Name,
+                Date = DateTime.UtcNow,
+                NotesUpdated = resultado.Status == "actualizada" ? 1 : 0,
+                CardsAdded = resultado.CardsAdded,
+                CardsUpdated = resultado.CardsUpdated,
+                Conflicts = 0 // detección real de conflictos bilaterales = v2 (requiere timestamps de sincronización)
             }, ct);
         }
 
@@ -85,40 +85,40 @@ public class ImportService : IImportService
         return new ImportSummaryDto(notasActualizadas, tarjetasAgregadas, tarjetasActualizadas, 0, resultados);
     }
 
-    private async Task<ImportFileResultDto> ImportarArchivoAsync(ImportFileDto archivo, CancellationToken ct)
+    private async Task<ImportFileResultDto> ImportFileAsync(ImportFileDto archivo, CancellationToken ct)
     {
         ParsedNote parsed;
         try
         {
-            parsed = MarkdownParser.Parse(archivo.Contenido);
+            parsed = MarkdownParser.Parse(archivo.Content);
         }
         catch (Exception ex)
         {
-            return new ImportFileResultDto(archivo.Nombre, "error", $"No se pudo parsear: {ex.Message}", 0, 0);
+            return new ImportFileResultDto(archivo.Name, "error", $"No se pudo parsear: {ex.Message}", 0, 0);
         }
 
         if (parsed.Id is null)
-            return new ImportFileResultDto(archivo.Nombre, "sin-id",
+            return new ImportFileResultDto(archivo.Name, "sin-id",
                 "El frontmatter no tiene 'id': crea la nota en la app y vuelve a exportarla.", 0, 0);
 
         var note = await _notes.GetWithDetailsAsync(parsed.Id.Value, ct);
         if (note is null)
-            return new ImportFileResultDto(archivo.Nombre, "no-encontrada",
+            return new ImportFileResultDto(archivo.Name, "no-encontrada",
                 $"No existe una nota con id {parsed.Id}.", 0, 0);
 
         // ---------- Nota: ¿cambió el contenido? ----------
         bool notaCambio = false;
-        if (!string.IsNullOrWhiteSpace(parsed.Titulo) || !string.IsNullOrWhiteSpace(parsed.Cuerpo))
+        if (!string.IsNullOrWhiteSpace(parsed.Title) || !string.IsNullOrWhiteSpace(parsed.Body))
         {
             var dto = new DTOs.Notes.UpdateNoteDto(
-                string.IsNullOrWhiteSpace(parsed.Titulo) ? note.Titulo : parsed.Titulo!,
-                string.IsNullOrWhiteSpace(parsed.Cuerpo) ? note.Cuerpo : parsed.Cuerpo,
-                parsed.Metafora ?? note.Metafora,
-                note.Dificultad);
+                string.IsNullOrWhiteSpace(parsed.Title) ? note.Title : parsed.Title!,
+                string.IsNullOrWhiteSpace(parsed.Body) ? note.Body : parsed.Body,
+                parsed.Metaphor ?? note.Metaphor,
+                note.Difficulty);
 
             // Comparar contra lo guardado: si nada cambió, no se toca (el
             // ContentHash se recalcularía igual — evitamos updates vacíos).
-            if (dto.Titulo != note.Titulo || dto.Cuerpo != note.Cuerpo || dto.Metafora != note.Metafora)
+            if (dto.Title != note.Title || dto.Body != note.Body || dto.Metaphor != note.Metaphor)
             {
                 await _noteService.UpdateAsync(note.Id, dto, ct); // recalcula ContentHash
                 notaCambio = true;
@@ -127,7 +127,7 @@ public class ImportService : IImportService
 
         if (parsed.Tags.Count > 0)
         {
-            var tagsActuales = note.Tags.Select(t => t.Nombre).OrderBy(t => t).ToList();
+            var tagsActuales = note.Tags.Select(t => t.Name).OrderBy(t => t).ToList();
             var tagsNuevos = parsed.Tags.OrderBy(t => t).ToList();
             if (!tagsActuales.SequenceEqual(tagsNuevos))
             {
@@ -145,7 +145,7 @@ public class ImportService : IImportService
             if (pc.Marker is not null && cardsPorMarker.TryGetValue(pc.Marker, out var existente))
             {
                 // Misma tarjeta: actualizar contenido SIN tocar su agenda.
-                if (existente.Pregunta != pc.Pregunta || existente.Respuesta != pc.Respuesta)
+                if (existente.Question != pc.Question || existente.Answer != pc.Answer)
                 {
                     // ⚠️ Fase 7.5: la METÁFORA se conserva explícitamente. No viaja
                     // al .md (decisión: no romper el contrato del plugin), así que
@@ -153,7 +153,7 @@ public class ImportService : IImportService
                     // reimportar la BORRARÍA. Es la misma lección del bug #11:
                     // al añadir un campo, revisar el ciclo COMPLETO que lo escribe.
                     await _cardService.UpdateAsync(existente.Id,
-                        new DTOs.Cards.UpdateCardDto(pc.Pregunta, pc.Respuesta, existente.Metafora), ct);
+                        new DTOs.Cards.UpdateCardDto(pc.Question, pc.Answer, existente.Metaphor), ct);
                     actualizadas++;
                 }
             }
@@ -161,12 +161,12 @@ public class ImportService : IImportService
             {
                 // Nueva (sin marker o marker desconocido): se crea y entra hoy.
                 await _cardService.CreateAsync(note.Id,
-                    new DTOs.Cards.CreateCardDto(pc.Pregunta, pc.Respuesta), ct);
+                    new DTOs.Cards.CreateCardDto(pc.Question, pc.Answer), ct);
                 agregadas++;
             }
         }
 
         var estado = notaCambio ? "actualizada" : "sin-cambios";
-        return new ImportFileResultDto(archivo.Nombre, estado, null, agregadas, actualizadas);
+        return new ImportFileResultDto(archivo.Name, estado, null, agregadas, actualizadas);
     }
 }

@@ -45,32 +45,32 @@ public class PlanService : IPlanService
     // diferencia menor queda registrada como decisión de alcance.)
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.Now);
 
-    public async Task<PlanDiarioDto?> GetTodayAsync(CancellationToken ct = default) =>
-        await GetByFechaAsync(Hoy(), ct);
+    public async Task<DailyPlanDto?> GetTodayAsync(CancellationToken ct = default) =>
+        await GetByDateAsync(Hoy(), ct);
 
-    public async Task<PlanDiarioDto?> GetByFechaAsync(DateOnly fecha, CancellationToken ct = default)
+    public async Task<DailyPlanDto?> GetByDateAsync(DateOnly fecha, CancellationToken ct = default)
     {
-        var plan = await _plans.GetByFechaWithDetailsAsync(fecha, ct);
+        var plan = await _plans.GetByDateWithDetailsAsync(fecha, ct);
         return plan is null ? null : ToDto(plan);
     }
 
-    public async Task<PlanDiarioDto> CreateAsync(CreatePlanDto dto, CancellationToken ct = default)
+    public async Task<DailyPlanDto> CreateAsync(CreatePlanDto dto, CancellationToken ct = default)
     {
         await _createValidator.ValidateAndThrowAsync(dto, ct);
 
-        var fecha = dto.Fecha ?? Hoy();
+        var fecha = dto.Date ?? Hoy();
 
         // 1 plan por fecha: si ya existe, se edita con PUT, no se duplica.
-        if (await _plans.ExistsForFechaAsync(fecha, ct))
+        if (await _plans.ExistsForDateAsync(fecha, ct))
             throw new ConflictException($"Ya existe un plan para el {fecha:yyyy-MM-dd}. Edítalo en vez de crear otro.");
 
-        var plan = new PlanDiario
+        var plan = new DailyPlan
         {
             Id = Guid.NewGuid(),
-            Fecha = fecha,
+            Date = fecha,
             CreatedAt = DateTime.UtcNow
         };
-        plan.Items = await ConstruirItemsAsync(plan.Id, dto.Items, ct);
+        plan.Items = await BuildItemsAsync(plan.Id, dto.Items, ct);
 
         await _plans.AddAsync(plan, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -79,7 +79,7 @@ public class PlanService : IPlanService
         return ToDto((await _plans.GetByIdWithDetailsAsync(plan.Id, ct))!);
     }
 
-    public async Task<PlanDiarioDto> UpdateAsync(Guid id, UpdatePlanDto dto, CancellationToken ct = default)
+    public async Task<DailyPlanDto> UpdateAsync(Guid id, UpdatePlanDto dto, CancellationToken ct = default)
     {
         await _updateValidator.ValidateAndThrowAsync(dto, ct);
 
@@ -94,7 +94,7 @@ public class PlanService : IPlanService
         // borrar los viejos, insertar los nuevos. Es más claro y determinista.
         foreach (var viejo in plan.Items.ToList())
             _planItems.Remove(viejo);
-        foreach (var nuevo in await ConstruirItemsAsync(plan.Id, dto.Items, ct))
+        foreach (var nuevo in await BuildItemsAsync(plan.Id, dto.Items, ct))
             await _planItems.AddAsync(nuevo, ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
@@ -112,7 +112,7 @@ public class PlanService : IPlanService
     }
 
     /// <summary>Valida existencia y coherencia de las anclas y construye los ítems.</summary>
-    private async Task<List<PlanItem>> ConstruirItemsAsync(
+    private async Task<List<PlanItem>> BuildItemsAsync(
         Guid planId, List<CreatePlanItemDto> dtos, CancellationToken ct)
     {
         var items = new List<PlanItem>();
@@ -135,8 +135,8 @@ public class PlanService : IPlanService
             items.Add(new PlanItem
             {
                 Id = Guid.NewGuid(),
-                PlanDiarioId = planId,
-                Texto = dto.Texto.Trim(),
+                DailyPlanId = planId,
+                Text = dto.Text.Trim(),
                 SubjectId = dto.SubjectId,
                 TopicId = dto.TopicId
             });
@@ -144,13 +144,13 @@ public class PlanService : IPlanService
         return items;
     }
 
-    private static PlanDiarioDto ToDto(PlanDiario plan) => new(
+    private static DailyPlanDto ToDto(DailyPlan plan) => new(
         plan.Id,
-        plan.Fecha,
+        plan.Date,
         plan.Items
             .Select(i => new PlanItemDto(
-                i.Id, i.Texto,
-                i.SubjectId, i.Subject?.Nombre,
-                i.TopicId, i.Topic?.Nombre))
+                i.Id, i.Text,
+                i.SubjectId, i.Subject?.Name,
+                i.TopicId, i.Topic?.Name))
             .ToList());
 }

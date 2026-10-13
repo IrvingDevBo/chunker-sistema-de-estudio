@@ -19,10 +19,10 @@ namespace Chunker.Domain.Entities;
 /// </summary>
 public class PlanItem : Entity
 {
-    public Guid PlanDiarioId { get; set; }
-    public PlanDiario? PlanDiario { get; set; }
+    public Guid DailyPlanId { get; set; }
+    public DailyPlan? DailyPlan { get; set; }
 
-    public string Texto { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
 
     // Anclas opcionales a la jerarquía del chunking.
     public Guid? SubjectId { get; set; }

@@ -42,7 +42,7 @@ public class TopicService : ITopicService
 
         // ListAsync con expresión lambda → EF lo traduce a WHERE SubjectId = ...
         var topics = await _topics.ListAsync(t => t.SubjectId == subjectId, ct);
-        return topics.OrderBy(t => t.Nombre).Select(t => t.ToDto()).ToList();
+        return topics.OrderBy(t => t.Name).Select(t => t.ToDto()).ToList();
     }
 
     public async Task<TopicDto> CreateAsync(Guid subjectId, CreateTopicDto dto, CancellationToken ct = default)
@@ -56,9 +56,9 @@ public class TopicService : ITopicService
         {
             Id = Guid.NewGuid(),
             SubjectId = subjectId,
-            Nombre = dto.Nombre.Trim(),
-            Dificultad = dto.Dificultad,
-            TiempoEstimadoMin = dto.TiempoEstimadoMin,   // Fase 8.4
+            Name = dto.Name.Trim(),
+            Difficulty = dto.Difficulty,
+            EstimatedTimeMin = dto.EstimatedTimeMin,   // Fase 8.4
             CreatedAt = DateTime.UtcNow
         };
 
@@ -75,9 +75,9 @@ public class TopicService : ITopicService
         var topic = await _topics.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Tema", id);
 
-        topic.Nombre = dto.Nombre.Trim();
-        topic.Dificultad = dto.Dificultad;
-        topic.TiempoEstimadoMin = dto.TiempoEstimadoMin;   // Fase 8.4
+        topic.Name = dto.Name.Trim();
+        topic.Difficulty = dto.Difficulty;
+        topic.EstimatedTimeMin = dto.EstimatedTimeMin;   // Fase 8.4
         _topics.Update(topic);
         await _unitOfWork.SaveChangesAsync(ct);
 

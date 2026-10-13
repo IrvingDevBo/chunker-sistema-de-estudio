@@ -31,9 +31,9 @@ public class MarkdownParserTests
         var r = MarkdownParser.Parse(md);
 
         Assert.Equal(guid, r.Id);
-        Assert.Equal("Mi Nota", r.Titulo);
+        Assert.Equal("Mi Nota", r.Title);
         Assert.Equal(new List<string> { "matematica", "algebra" }, r.Tags); // caracteriza: tags siempre se normalizan a minúscula
-        Assert.Equal("Contenido.", r.Cuerpo);
+        Assert.Equal("Contenido.", r.Body);
     }
 
     // ---------- Sin frontmatter ----------
@@ -50,9 +50,9 @@ public class MarkdownParserTests
         var r = MarkdownParser.Parse(md);
 
         Assert.Null(r.Id);
-        Assert.Equal("Solo Titulo", r.Titulo); // tituloFm es null -> fallback a tituloH1
+        Assert.Equal("Solo Titulo", r.Title); // tituloFm es null -> fallback a tituloH1
         Assert.Empty(r.Tags);
-        Assert.Equal("Cuerpo simple.", r.Cuerpo);
+        Assert.Equal("Cuerpo simple.", r.Body);
     }
 
     // ---------- Titulo con comillas escapadas ----------
@@ -72,7 +72,7 @@ public class MarkdownParserTests
         // caracteriza: Trim('"') solo quita las comillas del borde (si existen),
         // y el Replace("\\\"","\"") desescapa las internas. El resultado final
         // no conserva las comillas delimitadoras pero sí las internas.
-        Assert.Equal("Nota \"especial\" acá", r.Titulo);
+        Assert.Equal("Nota \"especial\" acá", r.Title);
     }
 
     // ---------- Id inválido se ignora silenciosamente ----------
@@ -93,8 +93,8 @@ public class MarkdownParserTests
         // caracteriza: el "case" de id requiere Guid.TryParse exitoso; si falla,
         // la línea simplemente no entra en ningún case y no hay error ni excepción.
         Assert.Null(r.Id);
-        Assert.Equal("Nota X", r.Titulo);
-        Assert.Equal("Cuerpo.", r.Cuerpo);
+        Assert.Equal("Nota X", r.Title);
+        Assert.Equal("Cuerpo.", r.Body);
     }
 
     // ---------- tituloFm ?? tituloH1 cuando no hay "titulo:" en frontmatter ----------
@@ -114,7 +114,7 @@ public class MarkdownParserTests
         var r = MarkdownParser.Parse(md);
 
         Assert.Equal(guid, r.Id);
-        Assert.Equal("Titulo Desde El Cuerpo", r.Titulo);
+        Assert.Equal("Titulo Desde El Cuerpo", r.Title);
     }
 
     // ---------- Cuerpo se corta en la primera sección especial ----------
@@ -133,8 +133,8 @@ public class MarkdownParserTests
 
         var r = MarkdownParser.Parse(md);
 
-        Assert.Equal("Linea cuerpo.", r.Cuerpo);
-        Assert.DoesNotContain("Otra nota", r.Cuerpo);
+        Assert.Equal("Linea cuerpo.", r.Body);
+        Assert.DoesNotContain("Otra nota", r.Body);
         Assert.Empty(r.Cards);
     }
 
@@ -151,8 +151,8 @@ public class MarkdownParserTests
 
         var r = MarkdownParser.Parse(md);
 
-        Assert.Equal("Linea cuerpo.", r.Cuerpo);
-        Assert.DoesNotContain("youtube", r.Cuerpo);
+        Assert.Equal("Linea cuerpo.", r.Body);
+        Assert.DoesNotContain("youtube", r.Body);
     }
 
     // ---------- Metáfora se extrae y no queda en el Cuerpo ----------
@@ -169,9 +169,9 @@ public class MarkdownParserTests
 
         var r = MarkdownParser.Parse(md);
 
-        Assert.Equal("Es como armar un rompecabezas.", r.Metafora);
-        Assert.DoesNotContain("Metáfora", r.Cuerpo);
-        Assert.Equal("Primera linea.\nSegunda linea.", r.Cuerpo);
+        Assert.Equal("Es como armar un rompecabezas.", r.Metaphor);
+        Assert.DoesNotContain("Metáfora", r.Body);
+        Assert.Equal("Primera linea.\nSegunda linea.", r.Body);
     }
 
     // ---------- Flashcards: con y sin marker ----------
@@ -188,8 +188,8 @@ public class MarkdownParserTests
 
         Assert.Single(r.Cards);
         Assert.Equal("1a2b3c4d", r.Cards[0].Marker);
-        Assert.Equal("pregunta uno", r.Cards[0].Pregunta);
-        Assert.Equal("respuesta uno", r.Cards[0].Respuesta);
+        Assert.Equal("pregunta uno", r.Cards[0].Question);
+        Assert.Equal("respuesta uno", r.Cards[0].Answer);
     }
 
     [Fact]
@@ -204,8 +204,8 @@ public class MarkdownParserTests
 
         Assert.Single(r.Cards);
         Assert.Null(r.Cards[0].Marker); // caracteriza: Marker null significa tarjeta NUEVA para el round-trip
-        Assert.Equal("pregunta dos", r.Cards[0].Pregunta);
-        Assert.Equal("respuesta dos", r.Cards[0].Respuesta);
+        Assert.Equal("pregunta dos", r.Cards[0].Question);
+        Assert.Equal("respuesta dos", r.Cards[0].Answer);
     }
 
     // ---------- El separador "---" antes de #flashcards se ignora ----------
@@ -226,7 +226,7 @@ public class MarkdownParserTests
         // caracteriza: una línea "---" dentro del cuerpo se descarta siempre
         // (no entra al Cuerpo) y no corta el parseo; es un no-op en cualquier
         // posición, no solo justo antes de "#flashcards".
-        Assert.Equal("Cuerpo acá.", r.Cuerpo);
+        Assert.Equal("Cuerpo acá.", r.Body);
         Assert.Single(r.Cards);
         Assert.Null(r.Cards[0].Marker);
     }
@@ -265,19 +265,19 @@ public class MarkdownParserTests
         var r = MarkdownParser.Parse(md);
 
         Assert.Equal(guid, r.Id);
-        Assert.Equal("Mi Nota", r.Titulo);
+        Assert.Equal("Mi Nota", r.Title);
         Assert.Equal(new List<string> { "matematica", "algebra" }, r.Tags);
-        Assert.Equal("Contenido del cuerpo acá.", r.Cuerpo);
-        Assert.Equal("Es como armar un rompecabezas.", r.Metafora);
-        Assert.DoesNotContain("Otra nota", r.Cuerpo);
-        Assert.DoesNotContain("youtube", r.Cuerpo);
+        Assert.Equal("Contenido del cuerpo acá.", r.Body);
+        Assert.Equal("Es como armar un rompecabezas.", r.Metaphor);
+        Assert.DoesNotContain("Otra nota", r.Body);
+        Assert.DoesNotContain("youtube", r.Body);
 
         Assert.Equal(2, r.Cards.Count);
         Assert.Equal("1a2b3c4d", r.Cards[0].Marker);
-        Assert.Equal("pregunta uno", r.Cards[0].Pregunta);
-        Assert.Equal("respuesta uno", r.Cards[0].Respuesta);
+        Assert.Equal("pregunta uno", r.Cards[0].Question);
+        Assert.Equal("respuesta uno", r.Cards[0].Answer);
         Assert.Null(r.Cards[1].Marker);
-        Assert.Equal("pregunta dos", r.Cards[1].Pregunta);
-        Assert.Equal("respuesta dos", r.Cards[1].Respuesta);
+        Assert.Equal("pregunta dos", r.Cards[1].Question);
+        Assert.Equal("respuesta dos", r.Cards[1].Answer);
     }
 }

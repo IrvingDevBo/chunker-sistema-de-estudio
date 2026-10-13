@@ -5,7 +5,7 @@ namespace Chunker.Application.DTOs.Topics;
 /// RUTA (POST api/subjects/{subjectId}/topics) porque el tema "pertenece" a
 /// la materia — la URL expresa la jerarquía del chunking.
 ///
-/// Fase 8.4: <paramref name="TiempoEstimadoMin"/> es opcional (cuánto crees
+/// Fase 8.4: <paramref name="EstimatedTimeMin"/> es opcional (cuánto crees
 /// que tomará dominar el tema / terminar la tarea).
 /// </summary>
-public record CreateTopicDto(string Nombre, int? Dificultad, int? TiempoEstimadoMin = null);
+public record CreateTopicDto(string Name, int? Difficulty, int? EstimatedTimeMin = null);

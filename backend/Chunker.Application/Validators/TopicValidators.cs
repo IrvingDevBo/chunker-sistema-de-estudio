@@ -12,19 +12,19 @@ public class CreateTopicValidator : AbstractValidator<CreateTopicDto>
 {
     public CreateTopicValidator()
     {
-        RuleFor(x => x.Nombre)
+        RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre del tema es obligatorio.")
             .MaximumLength(100);
 
-        RuleFor(x => x.Dificultad)
+        RuleFor(x => x.Difficulty)
             .InclusiveBetween(1, 5)
-            .When(x => x.Dificultad.HasValue)
+            .When(x => x.Difficulty.HasValue)
             .WithMessage("La dificultad va de 1 a 5.");
 
         // Fase 8.4: estimación opcional; 6000 min = 100 h, techo sano.
-        RuleFor(x => x.TiempoEstimadoMin)
+        RuleFor(x => x.EstimatedTimeMin)
             .InclusiveBetween(1, 6000)
-            .When(x => x.TiempoEstimadoMin.HasValue)
+            .When(x => x.EstimatedTimeMin.HasValue)
             .WithMessage("La estimación va de 1 a 6000 minutos.");
 
     }
@@ -34,19 +34,19 @@ public class UpdateTopicValidator : AbstractValidator<UpdateTopicDto>
 {
     public UpdateTopicValidator()
     {
-        RuleFor(x => x.Nombre)
+        RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre del tema es obligatorio.")
             .MaximumLength(100);
 
-        RuleFor(x => x.Dificultad)
+        RuleFor(x => x.Difficulty)
             .InclusiveBetween(1, 5)
-            .When(x => x.Dificultad.HasValue)
+            .When(x => x.Difficulty.HasValue)
             .WithMessage("La dificultad va de 1 a 5.");
 
         // Fase 8.4: estimación opcional; 6000 min = 100 h, techo sano.
-        RuleFor(x => x.TiempoEstimadoMin)
+        RuleFor(x => x.EstimatedTimeMin)
             .InclusiveBetween(1, 6000)
-            .When(x => x.TiempoEstimadoMin.HasValue)
+            .When(x => x.EstimatedTimeMin.HasValue)
             .WithMessage("La estimación va de 1 a 6000 minutos.");
 
     }

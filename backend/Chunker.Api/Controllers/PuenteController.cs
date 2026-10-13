@@ -1,4 +1,4 @@
-using Chunker.Application.DTOs.Puente;
+using Chunker.Application.DTOs.Bridge;
 using Chunker.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,12 +26,12 @@ namespace Chunker.Api.Controllers;
 public class PuenteController : ControllerBase
 {
     /// <summary>Versión del CONTRATO, no de la app: solo cambia si el JSON cambia de forma incompatible.</summary>
-    private const string VersionContrato = "1.0";
+    private const string ContractVersion = "1.0";
 
-    private readonly IEvidenciaService _evidencia;
-    private readonly ISugerenciaService _sugerencias;
+    private readonly IEvidenceService _evidencia;
+    private readonly ISuggestionService _sugerencias;
 
-    public PuenteController(IEvidenciaService evidencia, ISugerenciaService sugerencias)
+    public PuenteController(IEvidenceService evidencia, ISuggestionService sugerencias)
     {
         _evidencia = evidencia;
         _sugerencias = sugerencias;
@@ -42,9 +42,9 @@ public class PuenteController : ControllerBase
     /// de HOY y sugerencias para MAÑANA, ambas en fecha LOCAL.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(PuenteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BridgeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<PuenteDto>> Get(
+    public async Task<ActionResult<BridgeDto>> Get(
         [FromQuery] DateOnly? evidenciaDe,
         [FromQuery] DateOnly? sugerenciasPara,
         [FromQuery] bool incluirEvidencia = true,
@@ -67,6 +67,6 @@ public class PuenteController : ControllerBase
         var evidencia = incluirEvidencia ? await _evidencia.GetAsync(diaEvidencia, ct) : null;
         var sugerencias = incluirSugerencias ? await _sugerencias.GetAsync(diaSugerencias, ct) : null;
 
-        return Ok(new PuenteDto(DateTimeOffset.Now, VersionContrato, evidencia, sugerencias));
+        return Ok(new BridgeDto(DateTimeOffset.Now, ContractVersion, evidencia, sugerencias));
     }
 }

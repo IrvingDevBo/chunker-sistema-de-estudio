@@ -28,7 +28,7 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequestDto>
             .MinimumLength(8).WithMessage("La contraseña debe tener al menos 8 caracteres.")
             .MaximumLength(100);
 
-        RuleFor(x => x.Nombre)
+        RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre es obligatorio.")
             .MaximumLength(100);
     }

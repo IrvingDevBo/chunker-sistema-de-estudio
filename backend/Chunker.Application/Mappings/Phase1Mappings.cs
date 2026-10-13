@@ -1,0 +1,48 @@
+using Chunker.Application.DTOs.Notes;
+using Chunker.Application.DTOs.Pomodoros;
+using Chunker.Application.DTOs.Topics;
+using Chunker.Domain.Entities;
+
+namespace Chunker.Application.Mappings;
+
+/// <summary>
+/// Mapeos manuales de las entidades de la Fase 1 (mismo criterio que
+/// SubjectMappings: explícito, sin AutoMapper — decisión registrada).
+/// </summary>
+public static class Phase1Mappings
+{
+    public static TopicDto ToDto(this Topic t) =>
+        new(t.Id, t.SubjectId, t.Name, t.Difficulty, t.CreatedAt, t.EstimatedTimeMin);
+
+    public static NoteDto ToDto(this Note n) =>
+        new(n.Id, n.TopicId, n.Title, n.Body, n.Metaphor, n.Difficulty, n.CreatedAt, n.UpdatedAt,
+            // Si las relaciones no fueron cargadas (Include), quedan listas
+            // vacías: el DTO nunca es null en colecciones.
+            n.Tags.Select(t => t.Name).OrderBy(x => x).ToList(),
+            n.OutgoingLinks
+                .Where(l => l.To is not null)
+                .Select(l => new NoteLinkDto(l.ToNoteId, l.To!.Title))
+                .OrderBy(l => l.Title)
+                .ToList(),
+            n.Cards.Count,
+            n.Videos
+                .Select(v => new Application.DTOs.Videos.VideoRefDto(v.Id, v.Title, v.Url))
+                .OrderBy(v => v.Title)
+                .ToList());
+
+    public static PomodoroSessionDto ToDto(this PomodoroSession p) =>
+        new(p.Id, p.SubjectId, p.TopicId, p.FocusPhaseMin, p.NotesPhaseMin,
+            p.OffScreenPhaseMin, p.StartedAt, p.CompletedAt,
+            p.Mode.ToDb(),
+            p.ActualFocusSec, p.ActualNotesSec,
+            // El descanso sugerido solo tiene sentido en cronómetro y cuando ya
+            // se midieron los tiempos reales. La tabla vive en BreakCalculator
+            // (una sola vez); aquí solo se consulta.
+            p.Mode == SessionMode.Stopwatch && (p.ActualFocusSec is not null || p.ActualNotesSec is not null)
+                ? Services.BreakCalculator.BreakMinFromSeconds((p.ActualFocusSec ?? 0) + (p.ActualNotesSec ?? 0))
+                : null,
+            p.Goal, p.EstimatedMin, p.Achieved, p.Journal);
+
+    public static DistractionDto ToDto(this Distraction d) =>
+        new(d.Id, d.Text, d.CreatedAt);
+}

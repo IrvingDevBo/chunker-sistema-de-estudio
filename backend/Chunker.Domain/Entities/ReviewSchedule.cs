@@ -13,7 +13,7 @@ public class ReviewSchedule : Entity
     public Card? Card { get; set; }
 
     /// <summary>Días hasta el próximo repaso (0 = vuelve hoy mismo).</summary>
-    public int Intervalo { get; set; }
+    public int Interval { get; set; }
 
     /// <summary>
     /// Factor de facilidad de SM-2 (por defecto 2.5, mínimo 1.3): cuánto se
@@ -22,11 +22,11 @@ public class ReviewSchedule : Entity
     public double EaseFactor { get; set; } = 2.5;
 
     /// <summary>Aciertos consecutivos (se reinicia con "otra vez").</summary>
-    public int Repeticiones { get; set; }
+    public int Repetitions { get; set; }
 
     /// <summary>Cuándo vuelve a la cola (las nuevas nacen "para hoy").</summary>
-    public DateTime ProximoRepaso { get; set; }
+    public DateTime NextReview { get; set; }
 
     /// <summary>"otraVez" | "dificil" | "bien" | "facil" (null = nunca repasada).</summary>
-    public string? UltimoResultado { get; set; }
+    public string? LastResult { get; set; }
 }

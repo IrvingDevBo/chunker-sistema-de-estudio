@@ -4,15 +4,15 @@ namespace Chunker.Application.DTOs.Videos;
 public record VideoDto(
     Guid Id,
     string Url,
-    string Titulo,
-    string? Plataforma,
-    string? Transcripcion,
+    string Title,
+    string? Platform,
+    string? Transcript,
     DateTime CreatedAt,
-    int NotasAsociadas);
+    int LinkedNotes);
 
-public record CreateVideoDto(string Url, string Titulo, string? Plataforma, string? Transcripcion);
+public record CreateVideoDto(string Url, string Title, string? Platform, string? Transcript);
 
-public record UpdateVideoDto(string Url, string Titulo, string? Plataforma, string? Transcripcion);
+public record UpdateVideoDto(string Url, string Title, string? Platform, string? Transcript);
 
 /// <summary>Versión resumida para mostrar dentro de una nota (sin transcripción).</summary>
-public record VideoRefDto(Guid Id, string Titulo, string Url);
+public record VideoRefDto(Guid Id, string Title, string Url);

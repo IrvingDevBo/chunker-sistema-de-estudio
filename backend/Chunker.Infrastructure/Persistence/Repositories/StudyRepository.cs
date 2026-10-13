@@ -27,14 +27,14 @@ public class StudyRepository : IStudyRepository
             {
                 CardId = g.Key,
                 Total = g.Count(),
-                Fallos = g.Count(l => l.Calificacion == "otraVez" || l.Calificacion == "dificil")
+                Fallos = g.Count(l => l.Grade == "otraVez" || l.Grade == "dificil")
             })
             .ToListAsync(ct);
 
         return stats.ToDictionary(s => s.CardId, s => (s.Fallos, s.Total));
     }
 
-    public async Task<Dictionary<Guid, List<string>>> GetRecentCalificacionesAsync(
+    public async Task<Dictionary<Guid, List<string>>> GetRecentGradesAsync(
         List<Guid> cardIds, CancellationToken ct = default)
     {
         if (cardIds.Count == 0) return new();
@@ -44,13 +44,13 @@ public class StudyRepository : IStudyRepository
         var logs = await _context.ReviewLogs
             .AsNoTracking()
             .Where(l => cardIds.Contains(l.CardId))
-            .OrderByDescending(l => l.Fecha)
-            .Select(l => new { l.CardId, l.Calificacion })
+            .OrderByDescending(l => l.Date)
+            .Select(l => new { l.CardId, Grade = l.Grade })
             .ToListAsync(ct);
 
         return logs
             .GroupBy(l => l.CardId)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Calificacion).ToList());
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Grade).ToList());
     }
 
     public async Task<List<HardStartTopicDto>> GetTopicsByDifficultyAsync(CancellationToken ct = default)
@@ -60,21 +60,21 @@ public class StudyRepository : IStudyRepository
             .Select(t => new
             {
                 t.Id,
-                t.Nombre,
+                Name = t.Name,
                 t.SubjectId,
-                SubjectNombre = t.Subject!.Nombre,
-                t.Dificultad,
-                Notas = t.Notes.Count
+                SubjectName = t.Subject!.Name,
+                Dificultad = t.Difficulty,
+                Notes = t.Notes.Count
             })
             // Dificultad desc con NULLS al final: se ordena primero por "tiene
             // dificultad" y luego por el valor.
             .OrderByDescending(t => t.Dificultad.HasValue)
             .ThenByDescending(t => t.Dificultad)
-            .ThenBy(t => t.Nombre)
+            .ThenBy(t => t.Name)
             .ToListAsync(ct);
 
         return raw
-            .Select(t => new HardStartTopicDto(t.Id, t.Nombre, t.SubjectId, t.SubjectNombre, t.Dificultad, t.Notas))
+            .Select(t => new HardStartTopicDto(t.Id, t.Name, t.SubjectId, t.SubjectName, t.Dificultad, t.Notes))
             .ToList();
     }
 
@@ -93,7 +93,7 @@ public class StudyRepository : IStudyRepository
             .Where(c => c.Note != null && topicIds.Contains(c.Note.TopicId))
             .ToListAsync(ct);
 
-    public async Task<List<CardContexto>> GetCardContextsAsync(CancellationToken ct = default) =>
+    public async Task<List<CardContext>> GetCardContextsAsync(CancellationToken ct = default) =>
         // Proyección directa a la BD (no se traen entidades completas): cada
         // tarjeta con su tema y materia. Se materializa a un record en memoria
         // (EF no traduce el constructor de un record en la proyección — bug #6).
@@ -103,73 +103,73 @@ public class StudyRepository : IStudyRepository
             .Select(c => new
             {
                 c.Id,
-                c.Pregunta,
+                Question = c.Question,
                 c.Note!.TopicId,
-                TopicNombre = c.Note.Topic!.Nombre,
-                SubjectNombre = c.Note.Topic.Subject!.Nombre
+                TopicName = c.Note.Topic!.Name,
+                SubjectName = c.Note.Topic.Subject!.Name
             })
             .ToListAsync(ct))
-            .Select(x => new CardContexto(x.Id, x.Pregunta, x.TopicId, x.TopicNombre, x.SubjectNombre))
+            .Select(x => new CardContext(x.Id, x.Question, x.TopicId, x.TopicName, x.SubjectName))
             .ToList();
 
-    public async Task<List<NotaSinTarjetas>> GetNotasSinTarjetasAsync(
-        DateTime desdeUtc, DateTime hastaUtc, CancellationToken ct = default) =>
+    public async Task<List<NoteWithoutCards>> GetNotesWithoutCardsAsync(
+        DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
         (await _context.Notes
             .AsNoTracking()
             // El filtro que decide la señal: CERO tarjetas. Se traduce a un
             // NOT EXISTS, no a traer las tarjetas y contarlas en memoria.
             .Where(n => !n.Cards.Any())
-            .Where(n => n.CreatedAt >= desdeUtc && n.CreatedAt <= hastaUtc)
+            .Where(n => n.CreatedAt >= fromUtc && n.CreatedAt <= toUtc)
             // Solo materias de ESTUDIO: en un proyecto de Trabajo la nota es
             // bitácora de lo que hiciste, no material para repasar. Pedir
             // convertirla en flashcards sería justo lo contrario de su función.
-            .Where(n => n.Topic!.Subject!.Tipo == TipoMateria.Estudio)
+            .Where(n => n.Topic!.Subject!.Type == SubjectType.Study)
             .Select(n => new
             {
                 n.Id,
-                n.Titulo,
+                Title = n.Title,
                 n.TopicId,
-                TopicNombre = n.Topic!.Nombre,
+                TopicName = n.Topic!.Name,
                 n.Topic.SubjectId,
-                SubjectNombre = n.Topic.Subject!.Nombre,
+                SubjectName = n.Topic.Subject!.Name,
                 n.CreatedAt,
             })
             .ToListAsync(ct))
-            .Select(x => new NotaSinTarjetas(
-                x.Id, x.Titulo, x.TopicId, x.TopicNombre, x.SubjectId, x.SubjectNombre, x.CreatedAt))
+            .Select(x => new NoteWithoutCards(
+                x.Id, x.Title, x.TopicId, x.TopicName, x.SubjectId, x.SubjectName, x.CreatedAt))
             // Más reciente primero: lo fresco es lo que aún puedes convertir
             // sin releer la nota entera.
             .OrderByDescending(x => x.CreatedAt)
             .ToList();
 
-    public async Task<List<MarcaDeProblema>> GetMarcasDeProblemaAsync(CancellationToken ct = default) =>
-        (await _context.RespuestasRonda
+    public async Task<List<ProblemFlag>> GetProblemFlagsAsync(CancellationToken ct = default) =>
+        (await _context.RoundAnswers
             .AsNoTracking()
             // Solo las filas que marcan algo, y que aún apuntan a una tarjeta
             // viva (CardId es SetNull: si borraste la tarjeta, no hay nada que
             // corregir).
-            .Where(r => r.PreguntaConProblema || r.MetaforaConProblema)
-            .Where(r => r.MarcadaEn != null)
+            .Where(r => r.QuestionFlagged || r.MetaphorFlagged)
+            .Where(r => r.FlaggedAt != null)
             .Where(r => r.CardId != null && r.Card!.Note != null)
             .Select(r => new
             {
                 CardId = r.CardId!.Value,
-                r.Card!.Pregunta,
+                Question = r.Card!.Question,
                 r.Card.NoteId,
                 r.Card.Note!.TopicId,
-                TopicNombre = r.Card.Note.Topic!.Nombre,
+                TopicName = r.Card.Note.Topic!.Name,
                 r.Card.Note.Topic.SubjectId,
-                SubjectNombre = r.Card.Note.Topic.Subject!.Nombre,
+                SubjectName = r.Card.Note.Topic.Subject!.Name,
                 CardUpdatedAt = r.Card.UpdatedAt,
-                r.PreguntaConProblema,
-                r.MetaforaConProblema,
-                r.Observacion,
-                MarcadaEn = r.MarcadaEn!.Value,
+                QuestionFlagged = r.QuestionFlagged,
+                MetaphorFlagged = r.MetaphorFlagged,
+                Remark = r.Remark,
+                FlaggedAt = r.FlaggedAt!.Value,
             })
             .ToListAsync(ct))
-            .Select(x => new MarcaDeProblema(
-                x.CardId, x.Pregunta, x.NoteId, x.TopicId, x.TopicNombre,
-                x.SubjectId, x.SubjectNombre, x.CardUpdatedAt,
-                x.PreguntaConProblema, x.MetaforaConProblema, x.Observacion, x.MarcadaEn))
+            .Select(x => new ProblemFlag(
+                x.CardId, x.Question, x.NoteId, x.TopicId, x.TopicName,
+                x.SubjectId, x.SubjectName, x.CardUpdatedAt,
+                x.QuestionFlagged, x.MetaphorFlagged, x.Remark, x.FlaggedAt))
             .ToList();
 }

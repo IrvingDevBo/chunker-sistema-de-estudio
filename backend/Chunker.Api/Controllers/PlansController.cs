@@ -20,9 +20,9 @@ public class PlansController : ControllerBase
 
     /// <summary>Plan de hoy; 204 No Content si aún no se ha creado.</summary>
     [HttpGet("today")]
-    [ProducesResponseType(typeof(PlanDiarioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult<PlanDiarioDto>> GetToday(CancellationToken ct)
+    public async Task<ActionResult<DailyPlanDto>> GetToday(CancellationToken ct)
     {
         var plan = await _plans.GetTodayAsync(ct);
         return plan is null ? NoContent() : Ok(plan);
@@ -30,28 +30,28 @@ public class PlansController : ControllerBase
 
     /// <summary>Plan de una fecha concreta (YYYY-MM-DD); 204 si no existe.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(PlanDiarioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult<PlanDiarioDto>> GetByFecha([FromQuery] DateOnly fecha, CancellationToken ct)
+    public async Task<ActionResult<DailyPlanDto>> GetByDate([FromQuery] DateOnly fecha, CancellationToken ct)
     {
-        var plan = await _plans.GetByFechaAsync(fecha, ct);
+        var plan = await _plans.GetByDateAsync(fecha, ct);
         return plan is null ? NoContent() : Ok(plan);
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(PlanDiarioDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<PlanDiarioDto>> Create(CreatePlanDto dto, CancellationToken ct)
+    public async Task<ActionResult<DailyPlanDto>> Create(CreatePlanDto dto, CancellationToken ct)
     {
         var creado = await _plans.CreateAsync(dto, ct);
-        return CreatedAtAction(nameof(GetByFecha), new { fecha = creado.Fecha }, creado);
+        return CreatedAtAction(nameof(GetByDate), new { fecha = creado.Date }, creado);
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(PlanDiarioDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PlanDiarioDto>> Update(Guid id, UpdatePlanDto dto, CancellationToken ct) =>
+    public async Task<ActionResult<DailyPlanDto>> Update(Guid id, UpdatePlanDto dto, CancellationToken ct) =>
         Ok(await _plans.UpdateAsync(id, dto, ct));
 
     [HttpDelete("{id:guid}")]

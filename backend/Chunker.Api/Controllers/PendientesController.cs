@@ -1,4 +1,4 @@
-using Chunker.Application.DTOs.Pendientes;
+using Chunker.Application.DTOs.ActionItems;
 using Chunker.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,24 +15,24 @@ namespace Chunker.Api.Controllers;
 [Authorize]
 public class PendientesController : ControllerBase
 {
-    private readonly IPendienteService _pendientes;
+    private readonly IActionItemService _pendientes;
 
-    public PendientesController(IPendienteService pendientes) => _pendientes = pendientes;
+    public PendientesController(IActionItemService pendientes) => _pendientes = pendientes;
 
     /// <summary>Pendientes del tema. `?abiertos=true` devuelve solo los no resueltos.</summary>
     [HttpGet("topics/{topicId:guid}/pendientes")]
-    [ProducesResponseType(typeof(List<PendienteDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<ActionItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<List<PendienteDto>>> GetByTopic(
+    public async Task<ActionResult<List<ActionItemDto>>> GetByTopic(
         Guid topicId, [FromQuery] bool abiertos, CancellationToken ct) =>
         Ok(await _pendientes.GetByTopicAsync(topicId, abiertos, ct));
 
     [HttpPost("topics/{topicId:guid}/pendientes")]
-    [ProducesResponseType(typeof(PendienteDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ActionItemDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PendienteDto>> Create(
-        Guid topicId, CreatePendienteDto dto, CancellationToken ct)
+    public async Task<ActionResult<ActionItemDto>> Create(
+        Guid topicId, CreateActionItemDto dto, CancellationToken ct)
     {
         var creado = await _pendientes.CreateAsync(topicId, dto, ct);
         return CreatedAtAction(nameof(GetByTopic), new { topicId }, creado);
@@ -40,9 +40,9 @@ public class PendientesController : ControllerBase
 
     /// <summary>Marca el pendiente como resuelto (idempotente).</summary>
     [HttpPost("pendientes/{id:guid}/resolver")]
-    [ProducesResponseType(typeof(PendienteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ActionItemDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PendienteDto>> Resolver(Guid id, CancellationToken ct) =>
+    public async Task<ActionResult<ActionItemDto>> Resolver(Guid id, CancellationToken ct) =>
         Ok(await _pendientes.ResolverAsync(id, ct));
 
     [HttpDelete("pendientes/{id:guid}")]

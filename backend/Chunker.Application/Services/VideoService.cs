@@ -47,8 +47,8 @@ public class VideoService : IVideoService
         var videos = await _videos.GetAllAsync(ct);
         return videos
             .OrderByDescending(v => v.CreatedAt)
-            .Select(v => new VideoDto(v.Id, v.Url, v.Titulo, v.Plataforma,
-                v.Transcripcion, v.CreatedAt, v.Notes.Count))
+            .Select(v => new VideoDto(v.Id, v.Url, v.Title, v.Platform,
+                v.Transcript, v.CreatedAt, v.Notes.Count))
             .ToList();
     }
 
@@ -60,17 +60,17 @@ public class VideoService : IVideoService
         {
             Id = Guid.NewGuid(),
             Url = dto.Url.Trim(),
-            Titulo = dto.Titulo.Trim(),
-            Plataforma = dto.Plataforma?.Trim(),
-            Transcripcion = string.IsNullOrWhiteSpace(dto.Transcripcion) ? null : dto.Transcripcion.Trim(),
+            Title = dto.Title.Trim(),
+            Platform = dto.Platform?.Trim(),
+            Transcript = string.IsNullOrWhiteSpace(dto.Transcript) ? null : dto.Transcript.Trim(),
             CreatedAt = DateTime.UtcNow
         };
 
         await _videos.AddAsync(video, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new VideoDto(video.Id, video.Url, video.Titulo, video.Plataforma,
-            video.Transcripcion, video.CreatedAt, 0);
+        return new VideoDto(video.Id, video.Url, video.Title, video.Platform,
+            video.Transcript, video.CreatedAt, 0);
     }
 
     public async Task<VideoDto> UpdateAsync(Guid id, UpdateVideoDto dto, CancellationToken ct = default)
@@ -81,15 +81,15 @@ public class VideoService : IVideoService
             ?? throw new NotFoundException("Video", id);
 
         video.Url = dto.Url.Trim();
-        video.Titulo = dto.Titulo.Trim();
-        video.Plataforma = dto.Plataforma?.Trim();
-        video.Transcripcion = string.IsNullOrWhiteSpace(dto.Transcripcion) ? null : dto.Transcripcion.Trim();
+        video.Title = dto.Title.Trim();
+        video.Platform = dto.Platform?.Trim();
+        video.Transcript = string.IsNullOrWhiteSpace(dto.Transcript) ? null : dto.Transcript.Trim();
 
         _videos.Update(video);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return new VideoDto(video.Id, video.Url, video.Titulo, video.Plataforma,
-            video.Transcripcion, video.CreatedAt, video.Notes.Count);
+        return new VideoDto(video.Id, video.Url, video.Title, video.Platform,
+            video.Transcript, video.CreatedAt, video.Notes.Count);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)

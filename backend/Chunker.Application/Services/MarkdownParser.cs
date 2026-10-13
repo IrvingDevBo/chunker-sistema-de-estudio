@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 namespace Chunker.Application.Services;
 
 /// <summary>Resultado del parseo de un .md de Obsidian (lo que la app entiende).</summary>
-public record ParsedCard(string? Marker, string Pregunta, string Respuesta);
+public record ParsedCard(string? Marker, string Question, string Answer);
 
 public record ParsedNote(
     Guid? Id,
-    string? Titulo,
+    string? Title,
     List<string> Tags,
-    string Cuerpo,
-    string? Metafora,
+    string Body,
+    string? Metaphor,
     List<ParsedCard> Cards);
 
 /// <summary>
@@ -31,41 +31,41 @@ public record ParsedNote(
 /// </summary>
 public static partial class MarkdownParser
 {
-    [GeneratedRegex(@"^(?<pregunta>.+?)\s*::\s*(?<respuesta>.+?)(?:\s*\^(?<marker>[0-9a-fA-F]{8}))?\s*$")]
+    [GeneratedRegex(@"^(?<question>.+?)\s*::\s*(?<answer>.+?)(?:\s*\^(?<marker>[0-9a-fA-F]{8}))?\s*$")]
     private static partial Regex FlashcardRegex();
 
-    public static ParsedNote Parse(string contenido)
+    public static ParsedNote Parse(string content)
     {
-        var lineas = contenido.Replace("\r\n", "\n").Split('\n');
+        var lines = content.Replace("\r\n", "\n").Split('\n');
         int i = 0;
 
         // ---------- 1) Frontmatter YAML ----------
         Guid? id = null;
-        string? tituloFm = null;
+        string? titleFm = null;
         var tags = new List<string>();
 
-        if (lineas.Length > 0 && lineas[0].Trim() == "---")
+        if (lines.Length > 0 && lines[0].Trim() == "---")
         {
             i = 1;
-            for (; i < lineas.Length && lineas[i].Trim() != "---"; i++)
+            for (; i < lines.Length && lines[i].Trim() != "---"; i++)
             {
-                var linea = lineas[i];
-                var sep = linea.IndexOf(':');
+                var line = lines[i];
+                var sep = line.IndexOf(':');
                 if (sep < 0) continue;
-                var clave = linea[..sep].Trim().ToLowerInvariant();
-                var valor = linea[(sep + 1)..].Trim();
+                var key = line[..sep].Trim().ToLowerInvariant();
+                var value = line[(sep + 1)..].Trim();
 
-                switch (clave)
+                switch (key)
                 {
-                    case "id" when Guid.TryParse(valor, out var g):
+                    case "id" when Guid.TryParse(value, out var g):
                         id = g;
                         break;
                     case "titulo":
-                        tituloFm = valor.Trim('"').Replace("\\\"", "\"");
+                        titleFm = value.Trim('"').Replace("\\\"", "\"");
                         break;
                     case "tags":
                         // formato: [a, b, c]
-                        tags = valor.Trim('[', ']')
+                        tags = value.Trim('[', ']')
                             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                             .Select(t => t.ToLowerInvariant())
                             .ToList();
@@ -76,70 +76,70 @@ public static partial class MarkdownParser
         }
 
         // ---------- 2) Cuerpo, metáfora y secciones ----------
-        string? tituloH1 = null;
-        string? metafora = null;
-        var cuerpo = new List<string>();
+        string? titleH1 = null;
+        string? metaphor = null;
+        var body = new List<string>();
         var cards = new List<ParsedCard>();
-        bool enFlashcards = false;
-        bool enOtraSeccion = false;
+        bool inFlashcards = false;
+        bool inOtherSection = false;
 
-        for (; i < lineas.Length; i++)
+        for (; i < lines.Length; i++)
         {
-            var linea = lineas[i];
-            var recortada = linea.Trim();
+            var line = lines[i];
+            var trimmed = line.Trim();
 
-            if (recortada.StartsWith("# ") && tituloH1 is null)
+            if (trimmed.StartsWith("# ") && titleH1 is null)
             {
-                tituloH1 = recortada[2..].Trim();
+                titleH1 = trimmed[2..].Trim();
                 continue;
             }
-            if (recortada == "#flashcards")
+            if (trimmed == "#flashcards")
             {
-                enFlashcards = true;
-                enOtraSeccion = false;
+                inFlashcards = true;
+                inOtherSection = false;
                 continue;
             }
             // Secciones que el exportador escribe después del cuerpo: al
             // encontrarlas, el cuerpo terminó (no se reimportan desde el .md).
-            if (recortada.StartsWith("## Conecta con") || recortada.StartsWith("## Referencia de video"))
+            if (trimmed.StartsWith("## Conecta con") || trimmed.StartsWith("## Referencia de video"))
             {
-                enOtraSeccion = true;
+                inOtherSection = true;
                 continue;
             }
-            if (recortada == "---") // separador antes de #flashcards
+            if (trimmed == "---") // separador antes de #flashcards
                 continue;
 
-            if (enFlashcards)
+            if (inFlashcards)
             {
-                var m = FlashcardRegex().Match(recortada);
+                var m = FlashcardRegex().Match(trimmed);
                 if (m.Success)
                 {
                     cards.Add(new ParsedCard(
                         m.Groups["marker"].Success ? m.Groups["marker"].Value.ToLowerInvariant() : null,
-                        m.Groups["pregunta"].Value.Trim(),
-                        m.Groups["respuesta"].Value.Trim()));
+                        m.Groups["question"].Value.Trim(),
+                        m.Groups["answer"].Value.Trim()));
                 }
                 continue;
             }
 
-            if (enOtraSeccion)
+            if (inOtherSection)
                 continue;
 
-            if (recortada.StartsWith("**Metáfora:**"))
+            if (trimmed.StartsWith("**Metáfora:**"))
             {
-                metafora = recortada["**Metáfora:**".Length..].Trim();
+                metaphor = trimmed["**Metáfora:**".Length..].Trim();
                 continue;
             }
 
-            cuerpo.Add(linea);
+            body.Add(line);
         }
 
         return new ParsedNote(
             id,
-            tituloFm ?? tituloH1,
+            titleFm ?? titleH1,
             tags,
-            string.Join("\n", cuerpo).Trim(),
-            metafora,
+            string.Join("\n", body).Trim(),
+            metaphor,
             cards);
     }
 }

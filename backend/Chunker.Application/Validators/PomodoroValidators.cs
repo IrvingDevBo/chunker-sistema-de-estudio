@@ -8,7 +8,7 @@ public class StartPomodoroValidator : AbstractValidator<StartPomodoroDto>
 {
     /// <summary>¿La sesión es de cronómetro? (Fase 7.1: ahí no hay duración planeada).</summary>
     private static bool EsCronometro(StartPomodoroDto x) =>
-        string.Equals(x.Modo, nameof(ModoSesion.Cronometro), StringComparison.OrdinalIgnoreCase);
+        string.Equals(x.Mode, SessionMode.Stopwatch.ToDb(), StringComparison.OrdinalIgnoreCase);
 
     public StartPomodoroValidator()
     {
@@ -16,28 +16,28 @@ public class StartPomodoroValidator : AbstractValidator<StartPomodoroDto>
         RuleFor(x => x.TopicId).NotEmpty();
 
         // Fase 7.1: el modo es opcional; si viene, debe ser un valor del enum.
-        RuleFor(x => x.Modo)
-            .Must(m => Enum.TryParse<ModoSesion>(m, ignoreCase: true, out _))
-            .When(x => x.Modo is not null)
+        RuleFor(x => x.Mode)
+            .Must(m => EnumPersistence.TryParseSessionMode(m, true, out _))
+            .When(x => x.Mode is not null)
             .WithMessage("Modo inválido: usa 'Temporizador' o 'Cronometro'.");
 
         // Rango 1–120: configurable (PRD §5.2) pero dentro de lo razonable.
         // El mínimo de 1 min además permite probar el ciclo completo rápido.
-        RuleFor(x => x.FaseFocoMin).InclusiveBetween(1, 120)
+        RuleFor(x => x.FocusPhaseMin).InclusiveBetween(1, 120)
             .When(x => !EsCronometro(x))
             .WithMessage("La fase de foco va de 1 a 120 minutos.");
-        RuleFor(x => x.FaseNotasMin).InclusiveBetween(1, 120)
+        RuleFor(x => x.NotesPhaseMin).InclusiveBetween(1, 120)
             .When(x => !EsCronometro(x))
             .WithMessage("La fase de notas va de 1 a 120 minutos.");
-        RuleFor(x => x.FaseSinPantallaMin).InclusiveBetween(1, 120)
+        RuleFor(x => x.OffScreenPhaseMin).InclusiveBetween(1, 120)
             .When(x => !EsCronometro(x))
             .WithMessage("La fase sin pantalla va de 1 a 120 minutos.");
 
         // En CRONÓMETRO no hay duración planeada: se acepta 0 (el tiempo real se
         // mide y se manda al completar; el descanso se calcula con Flowtime).
-        RuleFor(x => x.FaseFocoMin).InclusiveBetween(0, 120).When(EsCronometro);
-        RuleFor(x => x.FaseNotasMin).InclusiveBetween(0, 120).When(EsCronometro);
-        RuleFor(x => x.FaseSinPantallaMin).InclusiveBetween(0, 120).When(EsCronometro);
+        RuleFor(x => x.FocusPhaseMin).InclusiveBetween(0, 120).When(EsCronometro);
+        RuleFor(x => x.NotesPhaseMin).InclusiveBetween(0, 120).When(EsCronometro);
+        RuleFor(x => x.OffScreenPhaseMin).InclusiveBetween(0, 120).When(EsCronometro);
     }
 }
 
@@ -51,7 +51,7 @@ public class CompletePomodoroValidator : AbstractValidator<CompletePomodoroDto>
 {
     public CompletePomodoroValidator()
     {
-        RuleFor(x => x.Bitacora)
+        RuleFor(x => x.Journal)
             .MaximumLength(8000)
             .WithMessage("La bitácora no puede pasar de 8000 caracteres.");
     }
@@ -61,7 +61,7 @@ public class CreateDistractionValidator : AbstractValidator<CreateDistractionDto
 {
     public CreateDistractionValidator()
     {
-        RuleFor(x => x.Texto)
+        RuleFor(x => x.Text)
             .NotEmpty().WithMessage("Escribe el pensamiento para sacarlo de la cabeza.")
             .MaximumLength(300);
     }

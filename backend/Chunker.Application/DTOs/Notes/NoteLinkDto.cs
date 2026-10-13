@@ -1,7 +1,7 @@
 namespace Chunker.Application.DTOs.Notes;
 
 /// <summary>Enlace saliente de una nota: a qué nota apunta y su título (para mostrar y para el wikilink).</summary>
-public record NoteLinkDto(Guid ToNoteId, string Titulo);
+public record NoteLinkDto(Guid ToNoteId, string Title);
 
 /// <summary>Entrada para crear un enlace.</summary>
 public record CreateLinkDto(Guid ToNoteId);

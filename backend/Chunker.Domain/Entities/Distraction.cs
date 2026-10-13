@@ -13,7 +13,7 @@ public class Distraction : Entity
     public Guid PomodoroSessionId { get; set; }
     public PomodoroSession? PomodoroSession { get; set; }
 
-    public string Texto { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
 }

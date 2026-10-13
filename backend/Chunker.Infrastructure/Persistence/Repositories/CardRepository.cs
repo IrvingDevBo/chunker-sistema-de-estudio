@@ -28,23 +28,23 @@ public class CardRepository : Repository<Card>, ICardRepository
             .AsNoTracking()
             .Include(c => c.Schedule)
             .Include(c => c.Note)!.ThenInclude(n => n!.Topic)!.ThenInclude(t => t!.Subject)
-            .Where(c => c.Schedule != null && c.Schedule.ProximoRepaso <= ahora)
-            .OrderBy(c => c.Schedule!.ProximoRepaso)
+            .Where(c => c.Schedule != null && c.Schedule.NextReview <= ahora)
+            .OrderBy(c => c.Schedule!.NextReview)
             .ToListAsync(ct);
 
-    public async Task<List<Card>> ListParaCalendarioAsync(
+    public async Task<List<Card>> ListForCalendarAsync(
         DateTime desde, DateTime hasta, CancellationToken ct = default) =>
-        // Incluye las YA vencidas (ProximoRepaso < desde) porque siguen
+        // Incluye las YA vencidas (NextReview < desde) porque siguen
         // pendientes: aparecen en el calendario el día que tocan, no se pierden.
         await Context.Cards
             .AsNoTracking()
             .Include(c => c.Schedule)
             .Include(c => c.Note)!.ThenInclude(n => n!.Topic)!.ThenInclude(t => t!.Subject)
-            .Where(c => c.Schedule != null && c.Schedule.ProximoRepaso <= hasta)
-            .OrderBy(c => c.Schedule!.ProximoRepaso)
+            .Where(c => c.Schedule != null && c.Schedule.NextReview <= hasta)
+            .OrderBy(c => c.Schedule!.NextReview)
             .ToListAsync(ct);
 
     public async Task<int> CountDueAsync(DateTime ahora, CancellationToken ct = default) =>
         // COUNT en SQL, no traer filas para contarlas en memoria.
-        await Context.ReviewSchedules.CountAsync(s => s.ProximoRepaso <= ahora, ct);
+        await Context.ReviewSchedules.CountAsync(s => s.NextReview <= ahora, ct);
 }

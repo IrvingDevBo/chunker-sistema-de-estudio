@@ -26,8 +26,8 @@ public class NoteMarkdownExporterTests
         return new Note
         {
             Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            Titulo = "Nota mínima",
-            Cuerpo = "Cuerpo simple.",
+            Title = "Nota mínima",
+            Body = "Cuerpo simple.",
             CreatedAt = new DateTime(2026, 3, 15, 0, 0, 0, DateTimeKind.Utc),
         };
     }
@@ -35,49 +35,49 @@ public class NoteMarkdownExporterTests
     // ---------- Caso completo: todas las secciones presentes ----------
 
     [Fact]
-    public void Generar_Nota_Completa_Produce_Todas_Las_Secciones_En_Orden()
+    public void Generate_Nota_Completa_Produce_Todas_Las_Secciones_En_Orden()
     {
-        var subject = new Subject { Id = Guid.NewGuid(), Nombre = "Matemática" };
-        var topic = new Topic { Id = Guid.NewGuid(), Nombre = "Álgebra", Subject = subject };
+        var subject = new Subject { Id = Guid.NewGuid(), Name = "Matemática" };
+        var topic = new Topic { Id = Guid.NewGuid(), Name = "Álgebra", Subject = subject };
 
-        var notaB = new Note { Id = Guid.NewGuid(), Titulo = "Nota Beta" };
-        var notaA = new Note { Id = Guid.NewGuid(), Titulo = "Nota Alfa" };
+        var notaB = new Note { Id = Guid.NewGuid(), Title = "Nota Beta" };
+        var notaA = new Note { Id = Guid.NewGuid(), Title = "Nota Alfa" };
 
-        var videoZ = new VideoReference { Id = Guid.NewGuid(), Titulo = "Zeta video", Url = "https://ej.com/z" };
-        var videoA = new VideoReference { Id = Guid.NewGuid(), Titulo = "Alfa video", Url = "https://ej.com/a" };
+        var videoZ = new VideoReference { Id = Guid.NewGuid(), Title = "Zeta video", Url = "https://ej.com/z" };
+        var videoA = new VideoReference { Id = Guid.NewGuid(), Title = "Alfa video", Url = "https://ej.com/a" };
 
         // Marker = Id.ToString("N")[..8] -> fijamos los Guid para que el
         // marcador esperado sea predecible.
         var cardTarde = new Card
         {
             Id = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000000"),
-            Pregunta = "¿Pregunta uno?",
-            Respuesta = "Respuesta uno",
+            Question = "¿Pregunta uno?",
+            Answer = "Respuesta uno",
             CreatedAt = new DateTime(2026, 3, 16, 0, 0, 0, DateTimeKind.Utc),
         };
         var cardTemprana = new Card
         {
             Id = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000000"),
-            Pregunta = "¿Pregunta dos?",
+            Question = "¿Pregunta dos?",
             // Respuesta multilínea: AplanarRespuesta debe aplanarla a una sola línea.
-            Respuesta = "Primera línea\nSegunda línea\r\nTercera línea",
+            Answer = "Primera línea\nSegunda línea\r\nTercera línea",
             CreatedAt = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc),
         };
 
         var nota = new Note
         {
             Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-            Titulo = "Mi Nota",
-            Cuerpo = "Contenido del cuerpo acá.",
-            Metafora = "Es como armar un rompecabezas.",
+            Title = "Mi Nota",
+            Body = "Contenido del cuerpo acá.",
+            Metaphor = "Es como armar un rompecabezas.",
             Topic = topic,
             CreatedAt = new DateTime(2026, 3, 10, 0, 0, 0, DateTimeKind.Utc),
             Tags = new List<Tag>
             {
-                new() { Id = Guid.NewGuid(), Nombre = "zeta" },
-                new() { Id = Guid.NewGuid(), Nombre = "alfa" },
+                new() { Id = Guid.NewGuid(), Name = "zeta" },
+                new() { Id = Guid.NewGuid(), Name = "alfa" },
             },
-            LinksSalientes = new List<NoteLink>
+            OutgoingLinks = new List<NoteLink>
             {
                 new() { Id = Guid.NewGuid(), To = notaB },
                 new() { Id = Guid.NewGuid(), To = notaA },
@@ -86,7 +86,7 @@ public class NoteMarkdownExporterTests
             Cards = new List<Card> { cardTarde, cardTemprana },
         };
 
-        var resultado = Normalizar(NoteMarkdownExporter.Generar(nota));
+        var resultado = Normalizar(NoteMarkdownExporter.Generate(nota));
 
         // --- Frontmatter
         Assert.Contains($"id: {nota.Id}", resultado);
@@ -140,11 +140,11 @@ public class NoteMarkdownExporterTests
     // ---------- Caso mínimo: secciones opcionales ausentes ----------
 
     [Fact]
-    public void Generar_Nota_Minima_Omite_Metafora_Conecta_Video_Y_Flashcards()
+    public void Generate_Nota_Minima_Omite_Metafora_Conecta_Video_Y_Flashcards()
     {
         var nota = CrearNotaMinima();
 
-        var resultado = Normalizar(NoteMarkdownExporter.Generar(nota));
+        var resultado = Normalizar(NoteMarkdownExporter.Generate(nota));
 
         Assert.Contains("# Nota mínima\n\nCuerpo simple.", resultado);
         Assert.DoesNotContain("**Metáfora:**", resultado);
@@ -163,12 +163,12 @@ public class NoteMarkdownExporterTests
     // ---------- Escape de comillas en el título (EscaparYaml) ----------
 
     [Fact]
-    public void Generar_Titulo_Con_Comillas_Escapa_Las_Comillas_En_El_Frontmatter()
+    public void Generate_Titulo_Con_Comillas_Escapa_Las_Comillas_En_El_Frontmatter()
     {
         var nota = CrearNotaMinima();
-        nota.Titulo = "Nota \"especial\" con comillas";
+        nota.Title = "Nota \"especial\" con comillas";
 
-        var resultado = Normalizar(NoteMarkdownExporter.Generar(nota));
+        var resultado = Normalizar(NoteMarkdownExporter.Generate(nota));
 
         Assert.Contains("titulo: \"Nota \\\"especial\\\" con comillas\"", resultado);
         // El # Título del cuerpo NO pasa por EscaparYaml: las comillas quedan tal cual.
@@ -183,9 +183,9 @@ public class NoteMarkdownExporterTests
     public void NombreArchivo_Sanea_Caracteres_Invalidos_Y_Agrega_Extension(string titulo, string esperado)
     {
         var nota = CrearNotaMinima();
-        nota.Titulo = titulo;
+        nota.Title = titulo;
 
-        var resultado = NoteMarkdownExporter.NombreArchivo(nota);
+        var resultado = NoteMarkdownExporter.FileName(nota);
 
         Assert.Equal(esperado, resultado);
         Assert.EndsWith(".md", resultado);
@@ -195,9 +195,9 @@ public class NoteMarkdownExporterTests
     public void NombreArchivo_Titulo_Sin_Caracteres_Invalidos_Queda_Igual_Mas_Extension()
     {
         var nota = CrearNotaMinima();
-        nota.Titulo = "Titulo Normal";
+        nota.Title = "Titulo Normal";
 
-        var resultado = NoteMarkdownExporter.NombreArchivo(nota);
+        var resultado = NoteMarkdownExporter.FileName(nota);
 
         Assert.Equal("Titulo Normal.md", resultado);
     }

@@ -80,10 +80,10 @@ public class NoteService : INoteService
         {
             Id = Guid.NewGuid(), // Guid estable: viajará en el frontmatter del .md
             TopicId = dto.TopicId,
-            Titulo = dto.Titulo.Trim(),
-            Cuerpo = dto.Cuerpo.Trim(),
-            Metafora = string.IsNullOrWhiteSpace(dto.Metafora) ? null : dto.Metafora.Trim(),
-            Dificultad = dto.Dificultad,
+            Title = dto.Title.Trim(),
+            Body = dto.Body.Trim(),
+            Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim(),
+            Difficulty = dto.Difficulty,
             CreatedAt = DateTime.UtcNow
         };
         note.ContentHash = ComputeContentHash(note);
@@ -101,10 +101,10 @@ public class NoteService : INoteService
         var note = await _notes.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Nota", id);
 
-        note.Titulo = dto.Titulo.Trim();
-        note.Cuerpo = dto.Cuerpo.Trim();
-        note.Metafora = string.IsNullOrWhiteSpace(dto.Metafora) ? null : dto.Metafora.Trim();
-        note.Dificultad = dto.Dificultad;
+        note.Title = dto.Title.Trim();
+        note.Body = dto.Body.Trim();
+        note.Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim();
+        note.Difficulty = dto.Difficulty;
         note.UpdatedAt = DateTime.UtcNow;
         note.ContentHash = ComputeContentHash(note);
 
@@ -145,10 +145,10 @@ public class NoteService : INoteService
         // tracked: true — van a asociarse a la nota; si vinieran sin rastrear,
         // EF los tomaría por nuevos e intentaría re-insertarlos (500 por el
         // índice único). Bug real de esta fase, documentado en COMANDOS.md.
-        var existentes = await _tags.ListAsync(t => nombres.Contains(t.Nombre), ct, tracked: true);
+        var existentes = await _tags.ListAsync(t => nombres.Contains(t.Name), ct, tracked: true);
         var nuevos = nombres
-            .Except(existentes.Select(t => t.Nombre))
-            .Select(nombre => new Tag { Id = Guid.NewGuid(), Nombre = nombre })
+            .Except(existentes.Select(t => t.Name))
+            .Select(nombre => new Tag { Id = Guid.NewGuid(), Name = nombre })
             .ToList();
         foreach (var tag in nuevos)
             await _tags.AddAsync(tag, ct);
@@ -174,7 +174,7 @@ public class NoteService : INoteService
         if (!await _notes.ExistsAsync(dto.ToNoteId, ct))
             throw new NotFoundException("Nota destino", dto.ToNoteId);
 
-        if (note.LinksSalientes.Any(l => l.ToNoteId == dto.ToNoteId))
+        if (note.OutgoingLinks.Any(l => l.ToNoteId == dto.ToNoteId))
             throw new ConflictException("Ese enlace ya existe.");
 
         await _links.AddAsync(new NoteLink
@@ -195,13 +195,13 @@ public class NoteService : INoteService
         var note = await _notes.GetWithDetailsAsync(id, ct)
             ?? throw new NotFoundException("Nota", id);
 
-        var link = note.LinksSalientes.FirstOrDefault(l => l.ToNoteId == toNoteId)
+        var link = note.OutgoingLinks.FirstOrDefault(l => l.ToNoteId == toNoteId)
             ?? throw new NotFoundException("No existe ese enlace entre las notas.");
 
         _links.Remove(link);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        note.LinksSalientes.Remove(link);
+        note.OutgoingLinks.Remove(link);
         return note.ToDto();
     }
 
@@ -212,8 +212,8 @@ public class NoteService : INoteService
 
         // La generación es una función pura: el servicio solo carga y delega.
         return new MarkdownExportDto(
-            NoteMarkdownExporter.NombreArchivo(note),
-            NoteMarkdownExporter.Generar(note));
+            NoteMarkdownExporter.FileName(note),
+            NoteMarkdownExporter.Generate(note));
     }
 
     public async Task<List<MarkdownExportDto>> GetMarkdownByTopicAsync(Guid topicId, CancellationToken ct = default)
@@ -226,8 +226,8 @@ public class NoteService : INoteService
         var notes = await _notes.ListByTopicWithDetailsAsync(topicId, ct);
         return notes
             .Select(n => new MarkdownExportDto(
-                NoteMarkdownExporter.NombreArchivo(n),
-                NoteMarkdownExporter.Generar(n)))
+                NoteMarkdownExporter.FileName(n),
+                NoteMarkdownExporter.Generate(n)))
             .ToList();
     }
 
@@ -243,8 +243,8 @@ public class NoteService : INoteService
         var notes = await _notes.ListBySubjectWithDetailsAsync(subjectId, ct);
         return notes
             .Select(n => new MarkdownExportDto(
-                NoteMarkdownExporter.NombreArchivo(n),
-                NoteMarkdownExporter.Generar(n)))
+                NoteMarkdownExporter.FileName(n),
+                NoteMarkdownExporter.Generate(n)))
             .ToList();
     }
 
@@ -257,7 +257,7 @@ public class NoteService : INoteService
     /// </summary>
     private static string ComputeContentHash(Note note)
     {
-        var contenido = $"{note.Titulo}\n{note.Cuerpo}\n{note.Metafora}";
+        var contenido = $"{note.Title}\n{note.Body}\n{note.Metaphor}";
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(contenido));
         return Convert.ToHexStringLower(bytes);
     }

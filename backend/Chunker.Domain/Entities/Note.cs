@@ -14,17 +14,17 @@ public class Note : Entity
     public Topic? Topic { get; set; }
 
     // Título obligatorio y separado del cuerpo (PRD §5.3).
-    public string Titulo { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
 
     // El cuerpo se captura durante la fase de notas del Pomodoro,
     // idealmente por dictado de voz y DE MEMORIA (recuerdo activo, pilar 2).
-    public string Cuerpo { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
 
     // Metáfora/analogía opcional: "pegar" la idea a estructuras neuronales
     // existentes (técnica 14 del curso).
-    public string? Metafora { get; set; }
+    public string? Metaphor { get; set; }
 
-    public int? Dificultad { get; set; }
+    public int? Difficulty { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
@@ -40,8 +40,8 @@ public class Note : Entity
 
     // Enlaces salientes ("esta nota conecta con…") y entrantes ("…y estas
     // conectan conmigo"). Misma relación vista desde cada extremo.
-    public ICollection<NoteLink> LinksSalientes { get; set; } = new List<NoteLink>();
-    public ICollection<NoteLink> LinksEntrantes { get; set; } = new List<NoteLink>();
+    public ICollection<NoteLink> OutgoingLinks { get; set; } = new List<NoteLink>();
+    public ICollection<NoteLink> IncomingLinks { get; set; } = new List<NoteLink>();
 
     // Fase 3 — tarjetas de repaso que nacen de este chunk (0..N).
     public ICollection<Card> Cards { get; set; } = new List<Card>();

@@ -8,11 +8,11 @@ public class CreateSubjectValidator : AbstractValidator<CreateSubjectDto>
 {
     public CreateSubjectValidator()
     {
-        RuleFor(x => x.Nombre)
+        RuleFor(x => x.Name)
             .NotEmpty().WithMessage("El nombre de la materia es obligatorio.")
             .MaximumLength(100);
 
-        RuleFor(x => x.Descripcion)
+        RuleFor(x => x.Description)
             .MaximumLength(500);
 
         // Regla condicional: el color solo se valida si viene informado.
@@ -23,9 +23,9 @@ public class CreateSubjectValidator : AbstractValidator<CreateSubjectDto>
             .WithMessage("El color debe ser hexadecimal, ej. #7c3aed.");
 
         // Fase 8.1: tipo opcional; si viene, debe ser un valor del enum.
-        RuleFor(x => x.Tipo)
-            .Must(t => Enum.TryParse<TipoMateria>(t, ignoreCase: true, out _))
-            .When(x => x.Tipo is not null)
+        RuleFor(x => x.Type)
+            .Must(t => EnumPersistence.TryParseSubjectType(t, true, out _))
+            .When(x => x.Type is not null)
             .WithMessage("Tipo inválido: usa 'Estudio' o 'Trabajo'.");
     }
 }

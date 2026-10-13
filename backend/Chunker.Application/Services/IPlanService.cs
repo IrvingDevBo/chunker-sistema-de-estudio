@@ -6,12 +6,12 @@ namespace Chunker.Application.Services;
 public interface IPlanService
 {
     /// <summary>Plan de HOY (fecha local del equipo); null si aún no se creó.</summary>
-    Task<PlanDiarioDto?> GetTodayAsync(CancellationToken ct = default);
+    Task<DailyPlanDto?> GetTodayAsync(CancellationToken ct = default);
 
     /// <summary>Plan de una fecha concreta; null si no existe.</summary>
-    Task<PlanDiarioDto?> GetByFechaAsync(DateOnly fecha, CancellationToken ct = default);
+    Task<DailyPlanDto?> GetByDateAsync(DateOnly fecha, CancellationToken ct = default);
 
-    Task<PlanDiarioDto> CreateAsync(CreatePlanDto dto, CancellationToken ct = default);
-    Task<PlanDiarioDto> UpdateAsync(Guid id, UpdatePlanDto dto, CancellationToken ct = default);
+    Task<DailyPlanDto> CreateAsync(CreatePlanDto dto, CancellationToken ct = default);
+    Task<DailyPlanDto> UpdateAsync(Guid id, UpdatePlanDto dto, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
 }

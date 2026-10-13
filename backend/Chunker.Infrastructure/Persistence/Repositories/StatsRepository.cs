@@ -15,9 +15,9 @@ public class StatsRepository : IStatsRepository
 
     public StatsRepository(ChunkerDbContext context) => _context = context;
 
-    public async Task<StatsDto> GetStatsAsync(DateTime ahoraUtc, CancellationToken ct = default)
+    public async Task<StatsDto> GetStatsAsync(DateTime nowUtc, CancellationToken ct = default)
     {
-        var hoy = ahoraUtc.Date;
+        var hoy = nowUtc.Date;
         var inicioSemana = hoy.AddDays(-6); // ventana móvil de 7 días
 
         // --- Racha "don't break the chain" (técnica 10) ---
@@ -49,10 +49,10 @@ public class StatsRepository : IStatsRepository
         var totalTarjetas = await _context.Cards.CountAsync(ct);
 
         var repasosPendientes = await _context.ReviewSchedules
-            .CountAsync(s => s.ProximoRepaso <= ahoraUtc, ct);
+            .CountAsync(s => s.NextReview <= nowUtc, ct);
 
         var repasosHechosHoy = await _context.ReviewLogs
-            .CountAsync(l => l.Fecha.Date == hoy, ct);
+            .CountAsync(l => l.Date.Date == hoy, ct);
 
         // --- Pomodoros por materia (GROUP BY traducido a SQL) ---
         // Detalle de EF: el constructor posicional de un record NO es
@@ -61,12 +61,12 @@ public class StatsRepository : IStatsRepository
         // en memoria sobre el resultado ya agregado (pocas filas).
         var porMateriaRaw = await _context.PomodoroSessions
             .Where(p => p.CompletedAt != null)
-            .GroupBy(p => new { p.Subject!.Nombre, p.Subject.Color })
-            .Select(g => new { g.Key.Nombre, g.Key.Color, Cantidad = g.Count() })
+            .GroupBy(p => new { Name = p.Subject!.Name, p.Subject.Color })
+            .Select(g => new { g.Key.Name, g.Key.Color, Cantidad = g.Count() })
             .OrderByDescending(x => x.Cantidad)
             .ToListAsync(ct);
         var porMateria = porMateriaRaw
-            .Select(x => new MateriaStatsDto(x.Nombre, x.Color, x.Cantidad))
+            .Select(x => new SubjectStatsDto(x.Name, x.Color, x.Cantidad))
             .ToList();
 
         return new StatsDto(

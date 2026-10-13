@@ -7,23 +7,23 @@ namespace Chunker.Application.DTOs.Plans;
 /// </summary>
 public record PlanItemDto(
     Guid Id,
-    string Texto,
+    string Text,
     Guid? SubjectId,
-    string? SubjectNombre,
+    string? SubjectName,
     Guid? TopicId,
-    string? TopicNombre);
+    string? TopicName);
 
 /// <summary>Plan de un día con sus 1–3 ítems. Fecha se serializa como "YYYY-MM-DD".</summary>
-public record PlanDiarioDto(Guid Id, DateOnly Fecha, List<PlanItemDto> Items);
+public record DailyPlanDto(Guid Id, DateOnly Date, List<PlanItemDto> Items);
 
 /// <summary>Entrada de un ítem al crear/editar un plan.</summary>
-public record CreatePlanItemDto(string Texto, Guid? SubjectId, Guid? TopicId);
+public record CreatePlanItemDto(string Text, Guid? SubjectId, Guid? TopicId);
 
 /// <summary>
 /// Crear el plan de un día. Fecha opcional: si no viene, es HOY (el flujo
 /// nocturno manda mañana). Un plan por fecha (POST duplicado → 409).
 /// </summary>
-public record CreatePlanDto(DateOnly? Fecha, List<CreatePlanItemDto> Items);
+public record CreatePlanDto(DateOnly? Date, List<CreatePlanItemDto> Items);
 
 /// <summary>Reemplaza los ítems de un plan existente (la fecha no cambia).</summary>
 public record UpdatePlanDto(List<CreatePlanItemDto> Items);

@@ -15,19 +15,19 @@ public class Card : Entity
     public Guid NoteId { get; set; }
     public Note? Note { get; set; }
 
-    public string Pregunta { get; set; } = string.Empty;
-    public string Respuesta { get; set; } = string.Empty;
+    public string Question { get; set; } = string.Empty;
+    public string Answer { get; set; } = string.Empty;
 
     /// <summary>
     /// Metáfora/analogía OPCIONAL (Fase 7.5). Ancla la idea a algo que ya
     /// conoces — la analogía es una de las herramientas del curso, y
-    /// <c>Note.Metafora</c> ya hacía esto a nivel de nota; esto lo baja a la
+    /// <c>Note.Metaphor</c> ya hacía esto a nivel de nota; esto lo baja a la
     /// tarjeta. En el repaso se muestra SOLO tras revelar la respuesta y
     /// colapsada: verla antes sería una pista gratis que arruina el recuerdo
     /// activo. NO viaja al .md de Obsidian (el contrato del plugin es
     /// "Pregunta :: Respuesta ^marker" y no se toca).
     /// </summary>
-    public string? Metafora { get; set; }
+    public string? Metaphor { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

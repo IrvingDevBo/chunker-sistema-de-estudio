@@ -12,11 +12,11 @@ public class Topic : Entity
     public Guid SubjectId { get; set; }
     public Subject? Subject { get; set; }
 
-    public string Nombre { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     // Dificultad percibida 1–5 (opcional). En v2 alimenta "hard start"
     // (empezar por lo difícil) y práctica deliberada (PRD §2.2, técnicas 12-13).
-    public int? Dificultad { get; set; }
+    public int? Difficulty { get; set; }
 
     /// <summary>
     /// Fase 8.4: cuánto CREES que tomará (minutos, opcional). En Estudio,
@@ -25,12 +25,12 @@ public class Topic : Entity
     /// La estimación del curso/proyecto entero NO se almacena — es la suma de
     /// sus temas (lo derivable no se guarda, mismo criterio que Card.Marker).
     /// </summary>
-    public int? TiempoEstimadoMin { get; set; }
+    public int? EstimatedTimeMin { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
     public ICollection<Note> Notes { get; set; } = new List<Note>();
 
     /// <summary>Fase 8.3: pendientes anclados a este tema/tarea (cascada: son sub-ítems suyos).</summary>
-    public ICollection<Pendiente> Pendientes { get; set; } = new List<Pendiente>();
+    public ICollection<ActionItem> ActionItems { get; set; } = new List<ActionItem>();
 }

@@ -4,19 +4,19 @@ namespace Chunker.Application.DTOs.Cards;
 public record CardDto(
     Guid Id,
     Guid NoteId,
-    string Pregunta,
-    string Respuesta,
+    string Question,
+    string Answer,
     string Marker,
-    int Intervalo,
+    int Interval,
     double EaseFactor,
-    int Repeticiones,
-    DateTime ProximoRepaso,
-    string? UltimoResultado,
-    string? Metafora = null);
+    int Repetitions,
+    DateTime NextReview,
+    string? LastResult,
+    string? Metaphor = null);
 
-public record CreateCardDto(string Pregunta, string Respuesta, string? Metafora = null);
+public record CreateCardDto(string Question, string Answer, string? Metaphor = null);
 
-public record UpdateCardDto(string Pregunta, string Respuesta, string? Metafora = null);
+public record UpdateCardDto(string Question, string Answer, string? Metaphor = null);
 
 /// <summary>
 /// Tarjeta en la COLA de repaso: además del Q/A lleva contexto (materia,
@@ -29,36 +29,36 @@ public record UpdateCardDto(string Pregunta, string Respuesta, string? Metafora 
 /// </summary>
 public record DueCardDto(
     Guid CardId,
-    string Pregunta,
-    string Respuesta,
-    string NotaTitulo,
-    string TemaNombre,
-    string MateriaNombre,
-    string? MateriaColor,
-    bool IlusionCompetencia = false,
+    string Question,
+    string Answer,
+    string NoteTitle,
+    string TopicName,
+    string SubjectName,
+    string? SubjectColor,
+    bool CompetenceIllusion = false,
     // Fase 7.5: la metáfora se muestra SOLO tras revelar la respuesta, y colapsada
     // (verla antes sería una pista gratis que arruina el recuerdo activo).
-    string? Metafora = null);
+    string? Metaphor = null);
 
 /// <summary>Autoevaluación: "otraVez" | "dificil" | "bien" | "facil".</summary>
-public record ReviewRequestDto(string Calificacion);
+public record ReviewRequestDto(string Grade);
 
 // ------------------------------- Fase 6.1 -------------------------------
 
 /// <summary>
 /// Una tarjeta dentro de un lote pegado ("banco de preguntas"). Fase 7.5:
-/// <paramref name="Metafora"/> es el TERCER segmento opcional del formato
+/// <paramref name="Metaphor"/> es el TERCER segmento opcional del formato
 /// pegado (pregunta --- respuesta --- metáfora ===).
 /// </summary>
-public record CardLoteItemDto(string Pregunta, string Respuesta, string? Metafora = null);
+public record CardBatchItemDto(string Question, string Answer, string? Metaphor = null);
 
 /// <summary>
 /// Carga masiva de tarjetas (Fase 6.1). Crea UNA nota contenedora en el tema
-/// (con <paramref name="TituloNota"/> o un título por defecto) y cuelga de ella
+/// (con <paramref name="NoteTitle"/> o un título por defecto) y cuelga de ella
 /// todas las tarjetas. El parseo del texto pegado ocurre en el frontend; aquí
 /// llega ya estructurado.
 /// </summary>
-public record CreateCardLoteDto(string? TituloNota, List<CardLoteItemDto> Tarjetas);
+public record CreateCardBatchDto(string? NoteTitle, List<CardBatchItemDto> Cards);
 
 /// <summary>Resultado del lote: la nota contenedora creada y cuántas tarjetas entraron.</summary>
-public record CardLoteResultDto(Guid NoteId, string NotaTitulo, int Creadas);
+public record CardBatchResultDto(Guid NoteId, string NoteTitle, int Created);

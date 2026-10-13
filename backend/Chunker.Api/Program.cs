@@ -48,7 +48,7 @@ builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
 
 // Recordatorios server-side (Fase 5.6c): dispara los avisos sin navegador.
-builder.Services.AddHostedService<RecordatorioBackgroundService>();
+builder.Services.AddHostedService<ReminderBackgroundService>();
 
 // Cada capa registra lo suyo (ver DependencyInjection.cs de cada proyecto).
 builder.Services.AddApplication();

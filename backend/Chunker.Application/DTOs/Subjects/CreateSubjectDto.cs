@@ -6,7 +6,7 @@ namespace Chunker.Application.DTOs.Subjects;
 /// separados por operación evita "mass assignment" (que un cliente malicioso
 /// setee campos que no le corresponden).
 ///
-/// Fase 8.1: <paramref name="Tipo"/> es opcional; si no viene, es "Estudio"
+/// Fase 8.1: <paramref name="Type"/> es opcional; si no viene, es "Estudio"
 /// (así las llamadas anteriores a esta fase siguen funcionando igual).
 /// </summary>
-public record CreateSubjectDto(string Nombre, string? Descripcion, string? Color, string? Tipo = null);
+public record CreateSubjectDto(string Name, string? Description, string? Color, string? Type = null);

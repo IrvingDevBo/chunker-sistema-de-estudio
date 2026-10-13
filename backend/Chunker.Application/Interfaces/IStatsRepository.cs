@@ -10,5 +10,5 @@ namespace Chunker.Application.Interfaces;
 /// </summary>
 public interface IStatsRepository
 {
-    Task<StatsDto> GetStatsAsync(DateTime ahoraUtc, CancellationToken ct = default);
+    Task<StatsDto> GetStatsAsync(DateTime nowUtc, CancellationToken ct = default);
 }

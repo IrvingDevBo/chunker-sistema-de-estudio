@@ -19,7 +19,7 @@ public class PomodoroService : IPomodoroService
     private readonly IRepository<Subject> _subjects;
     private readonly IRepository<Topic> _topics;
     private readonly IRepository<Distraction> _distractions;
-    private readonly IBitacoraRepository _bitacora;
+    private readonly IJournalRepository _bitacora;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<StartPomodoroDto> _startValidator;
     private readonly IValidator<CompletePomodoroDto> _completeValidator;
@@ -30,7 +30,7 @@ public class PomodoroService : IPomodoroService
         IRepository<Subject> subjects,
         IRepository<Topic> topics,
         IRepository<Distraction> distractions,
-        IBitacoraRepository bitacora,
+        IJournalRepository bitacora,
         IUnitOfWork unitOfWork,
         IValidator<StartPomodoroDto> startValidator,
         IValidator<CompletePomodoroDto> completeValidator,
@@ -57,14 +57,14 @@ public class PomodoroService : IPomodoroService
         // Fase 8.2: en modo TRABAJO la apertura es obligatoria. La regla vive
         // aquí (no en el validador de FluentValidation) porque depende de un
         // dato que solo el servicio conoce: el TIPO de la materia.
-        var esTrabajo = subject.Tipo == TipoMateria.Trabajo;
+        var esTrabajo = subject.Type == SubjectType.Work;
         if (esTrabajo)
         {
-            if (string.IsNullOrWhiteSpace(dto.Objetivo))
+            if (string.IsNullOrWhiteSpace(dto.Goal))
                 throw new ConflictException("En un proyecto de trabajo, declara el objetivo del bloque antes de empezar.");
-            if (dto.Objetivo.Trim().Length > 300)
+            if (dto.Goal.Trim().Length > 300)
                 throw new ConflictException("El objetivo no puede pasar de 300 caracteres.");
-            if (dto.EstimadoMin is not int est || est < 1 || est > 480)
+            if (dto.EstimatedMin is not int est || est < 1 || est > 480)
                 throw new ConflictException("Estima cuántos minutos crees que tomará (1–480).");
         }
 
@@ -80,16 +80,16 @@ public class PomodoroService : IPomodoroService
             Id = Guid.NewGuid(),
             SubjectId = dto.SubjectId,
             TopicId = dto.TopicId,
-            FaseFocoMin = dto.FaseFocoMin,
-            FaseNotasMin = dto.FaseNotasMin,
-            FaseSinPantallaMin = dto.FaseSinPantallaMin,
+            FocusPhaseMin = dto.FocusPhaseMin,
+            NotesPhaseMin = dto.NotesPhaseMin,
+            OffScreenPhaseMin = dto.OffScreenPhaseMin,
             // Fase 7.1: sin modo explícito → Temporizador (comportamiento de
             // siempre). El validador ya garantizó que la cadena sea válida.
-            Modo = Enum.TryParse<ModoSesion>(dto.Modo, out var modo) ? modo : ModoSesion.Temporizador,
+            Mode = EnumPersistence.TryParseSessionMode(dto.Mode, false, out var modo) ? modo : SessionMode.Timer,
             // Fase 8.2: la apertura solo se guarda en trabajo (en estudio no
             // aplica, aunque el cliente los mandara por error).
-            Objetivo = esTrabajo ? dto.Objetivo!.Trim() : null,
-            EstimadoMin = esTrabajo ? dto.EstimadoMin : null,
+            Goal = esTrabajo ? dto.Goal!.Trim() : null,
+            EstimatedMin = esTrabajo ? dto.EstimatedMin : null,
             StartedAt = DateTime.UtcNow
         };
 
@@ -114,8 +114,8 @@ public class PomodoroService : IPomodoroService
 
         // Fase 7.3: duraciones REALES medidas por el frontend. Se ignoran
         // valores negativos (dato corrupto) en vez de guardarlos.
-        if (dto?.FocoRealSeg is int foco && foco >= 0) session.FocoRealSeg = foco;
-        if (dto?.NotasRealSeg is int notas && notas >= 0) session.NotasRealSeg = notas;
+        if (dto?.ActualFocusSec is int foco && foco >= 0) session.ActualFocusSec = foco;
+        if (dto?.ActualNotesSec is int notas && notas >= 0) session.ActualNotesSec = notas;
 
         // Fase 8.2: cierre del bloque de trabajo. "Logrado" es la señal
         // anti-ilusión de ejecución (haber ocupado la silla no es haber
@@ -126,9 +126,9 @@ public class PomodoroService : IPomodoroService
         // que hizo, sin crear ninguna Note. Por eso este bloque NO mira el tipo de
         // la materia: lo que distingue un caso del otro es `Logrado`/`Objetivo`
         // (solo Trabajo los rellena), no la presencia de bitácora.
-        if (dto?.Logrado is bool logrado) session.Logrado = logrado;
-        if (!string.IsNullOrWhiteSpace(dto?.Bitacora))
-            session.Bitacora = dto.Bitacora.Trim();
+        if (dto?.Achieved is bool logrado) session.Achieved = logrado;
+        if (!string.IsNullOrWhiteSpace(dto?.Journal))
+            session.Journal = dto.Journal.Trim();
 
         _sessions.Update(session);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -140,10 +140,10 @@ public class PomodoroService : IPomodoroService
     /// Fase 7.4: cuánto descanso toca por lo trabajado. Delega en la función
     /// pura; el servicio no conoce la tabla (existe una sola vez).
     /// </summary>
-    public DescansoSugeridoDto CalcularDescanso(int trabajadoSeg)
+    public SuggestedBreakDto CalculateBreak(int trabajadoSeg)
     {
         var trabajadoMin = Math.Max(0, trabajadoSeg) / 60;
-        return new DescansoSugeridoDto(trabajadoMin, CalculadoraDescanso.DescansoMin(trabajadoMin));
+        return new SuggestedBreakDto(trabajadoMin, BreakCalculator.BreakMin(trabajadoMin));
     }
 
     public async Task<DistractionDto> AddDistractionAsync(
@@ -161,7 +161,7 @@ public class PomodoroService : IPomodoroService
         {
             Id = Guid.NewGuid(),
             PomodoroSessionId = sessionId,
-            Texto = dto.Texto.Trim(),
+            Text = dto.Text.Trim(),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -182,7 +182,7 @@ public class PomodoroService : IPomodoroService
 
     // ---------------------------- Fase 12.3 ----------------------------
 
-    public async Task<List<BitacoraEntradaDto>> GetBitacoraAsync(
+    public async Task<List<JournalEntryDto>> GetJournalAsync(
         Guid subjectId, CancellationToken ct = default)
     {
         if (!await _subjects.ExistsAsync(subjectId, ct))
@@ -191,13 +191,13 @@ public class PomodoroService : IPomodoroService
         return await _bitacora.ListBySubjectAsync(subjectId, ct);
     }
 
-    public async Task<MarkdownExportDto> GetBitacoraMarkdownAsync(
+    public async Task<MarkdownExportDto> GetJournalMarkdownAsync(
         Guid subjectId, CancellationToken ct = default)
     {
         var subject = await _subjects.GetByIdAsync(subjectId, ct)
             ?? throw new NotFoundException("Materia", subjectId);
 
         var entradas = await _bitacora.ListBySubjectAsync(subjectId, ct);
-        return BitacoraMarkdownExporter.Generar(subject.Nombre, entradas);
+        return JournalMarkdownExporter.Generate(subject.Name, entradas);
     }
 }

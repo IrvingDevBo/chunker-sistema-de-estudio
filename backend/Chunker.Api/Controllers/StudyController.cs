@@ -57,9 +57,9 @@ public class StudyController : ControllerBase
     /// difícil) y tarjetas atascadas (reescríbelas). Solo lectura.
     /// </summary>
     [HttpGet("study/dominio")]
-    [ProducesResponseType(typeof(SenalesDominioDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<SenalesDominioDto>> GetDominio(CancellationToken ct) =>
-        Ok(await _study.GetDominioAsync(ct));
+    [ProducesResponseType(typeof(MasterySignalsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MasterySignalsDto>> GetMastery(CancellationToken ct) =>
+        Ok(await _study.GetMasteryAsync(ct));
 
     /// <summary>
     /// Fase 11.1: notas escritas que nunca se convirtieron en tarjetas (de días
@@ -67,16 +67,16 @@ public class StudyController : ControllerBase
     /// Solo lectura: el sistema AVISA, no genera tarjetas.
     /// </summary>
     [HttpGet("study/notas-sin-tarjetas")]
-    [ProducesResponseType(typeof(NotasSinTarjetasDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<NotasSinTarjetasDto>> GetNotasSinTarjetas(CancellationToken ct) =>
-        Ok(await _study.GetNotasSinTarjetasAsync(ct));
+    [ProducesResponseType(typeof(NotesWithoutCardsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<NotesWithoutCardsDto>> GetNotesWithoutCards(CancellationToken ct) =>
+        Ok(await _study.GetNotesWithoutCardsAsync(ct));
 
     /// <summary>
     /// Fase 11.3: tarjetas marcadas como problemáticas en una ronda y todavía
     /// sin editar. El reporte se cierra solo al editar la tarjeta.
     /// </summary>
     [HttpGet("study/tarjetas-reportadas")]
-    [ProducesResponseType(typeof(List<TarjetaReportadaDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<TarjetaReportadaDto>>> GetTarjetasReportadas(CancellationToken ct) =>
-        Ok(await _study.GetTarjetasReportadasAsync(ct));
+    [ProducesResponseType(typeof(List<ReportedCardDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ReportedCardDto>>> GetReportedCards(CancellationToken ct) =>
+        Ok(await _study.GetReportedCardsAsync(ct));
 }
