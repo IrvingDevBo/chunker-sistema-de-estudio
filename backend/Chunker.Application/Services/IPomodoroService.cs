@@ -17,7 +17,7 @@ public interface IPomodoroService
     Task<PomodoroSessionDto> CompleteAsync(Guid id, CompletePomodoroDto? dto = null, CancellationToken ct = default);
 
     /// <summary>Fase 7.4: descanso sugerido (tabla Flowtime) para los segundos trabajados.</summary>
-    SuggestedBreakDto CalculateBreak(int trabajadoSeg);
+    SuggestedBreakDto CalculateBreak(int workedSec);
     Task<DistractionDto> AddDistractionAsync(Guid sessionId, CreateDistractionDto dto, CancellationToken ct = default);
     Task<List<DistractionDto>> GetDistractionsAsync(Guid sessionId, CancellationToken ct = default);
 

@@ -19,7 +19,7 @@ public class PomodoroService : IPomodoroService
     private readonly IRepository<Subject> _subjects;
     private readonly IRepository<Topic> _topics;
     private readonly IRepository<Distraction> _distractions;
-    private readonly IJournalRepository _bitacora;
+    private readonly IJournalRepository _journal;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<StartPomodoroDto> _startValidator;
     private readonly IValidator<CompletePomodoroDto> _completeValidator;
@@ -30,7 +30,7 @@ public class PomodoroService : IPomodoroService
         IRepository<Subject> subjects,
         IRepository<Topic> topics,
         IRepository<Distraction> distractions,
-        IJournalRepository bitacora,
+        IJournalRepository journal,
         IUnitOfWork unitOfWork,
         IValidator<StartPomodoroDto> startValidator,
         IValidator<CompletePomodoroDto> completeValidator,
@@ -40,7 +40,7 @@ public class PomodoroService : IPomodoroService
         _subjects = subjects;
         _topics = topics;
         _distractions = distractions;
-        _bitacora = bitacora;
+        _journal = journal;
         _unitOfWork = unitOfWork;
         _startValidator = startValidator;
         _completeValidator = completeValidator;
@@ -140,9 +140,9 @@ public class PomodoroService : IPomodoroService
     /// Fase 7.4: cuánto descanso toca por lo trabajado. Delega en la función
     /// pura; el servicio no conoce la tabla (existe una sola vez).
     /// </summary>
-    public SuggestedBreakDto CalculateBreak(int trabajadoSeg)
+    public SuggestedBreakDto CalculateBreak(int workedSec)
     {
-        var trabajadoMin = Math.Max(0, trabajadoSeg) / 60;
+        var trabajadoMin = Math.Max(0, workedSec) / 60;
         return new SuggestedBreakDto(trabajadoMin, BreakCalculator.BreakMin(trabajadoMin));
     }
 
@@ -188,7 +188,7 @@ public class PomodoroService : IPomodoroService
         if (!await _subjects.ExistsAsync(subjectId, ct))
             throw new NotFoundException("Materia", subjectId);
 
-        return await _bitacora.ListBySubjectAsync(subjectId, ct);
+        return await _journal.ListBySubjectAsync(subjectId, ct);
     }
 
     public async Task<MarkdownExportDto> GetJournalMarkdownAsync(
@@ -197,7 +197,7 @@ public class PomodoroService : IPomodoroService
         var subject = await _subjects.GetByIdAsync(subjectId, ct)
             ?? throw new NotFoundException("Materia", subjectId);
 
-        var entradas = await _bitacora.ListBySubjectAsync(subjectId, ct);
+        var entradas = await _journal.ListBySubjectAsync(subjectId, ct);
         return JournalMarkdownExporter.Generate(subject.Name, entradas);
     }
 }

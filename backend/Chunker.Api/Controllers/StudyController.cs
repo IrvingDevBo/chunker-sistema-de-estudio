@@ -40,9 +40,9 @@ public class StudyController : ControllerBase
     [ProducesResponseType(typeof(InterleavedSessionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<InterleavedSessionDto>> GetInterleaved(
-        [FromQuery] string? temas, CancellationToken ct)
+        [FromQuery] string? topics, CancellationToken ct)
     {
-        var ids = (temas ?? string.Empty)
+        var ids = (topics ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => Guid.TryParse(s, out var g) ? g : (Guid?)null)
             .Where(g => g.HasValue)

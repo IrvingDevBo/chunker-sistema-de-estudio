@@ -5,7 +5,7 @@ import type { Video } from '../types'
 
 interface Props {
   noteId: string
-  vinculados: { id: string; titulo: string; url: string }[]
+  vinculados: { id: string; title: string; url: string }[]
   onCambio: () => void
 }
 
@@ -53,7 +53,7 @@ export function VideoLinker({ noteId, vinculados, onCambio }: Props) {
       <ul className="lista-enlaces">
         {vinculados.map((v) => (
           <li key={v.id}>
-            <a href={v.url} target="_blank" rel="noreferrer">{v.titulo}</a>
+            <a href={v.url} target="_blank" rel="noreferrer">{v.title}</a>
             <button type="button" className="chip-x" onClick={() => desvincular(v.id)} title="Quitar video">
               ×
             </button>
@@ -64,7 +64,7 @@ export function VideoLinker({ noteId, vinculados, onCambio }: Props) {
         <select value={seleccion} onChange={(e) => setSeleccion(e.target.value)}>
           <option value="">— asociar video… —</option>
           {disponibles.map((v) => (
-            <option key={v.id} value={v.id}>{v.titulo}</option>
+            <option key={v.id} value={v.id}>{v.title}</option>
           ))}
         </select>
         <button type="button" className="ghost" onClick={vincular} disabled={!seleccion}>

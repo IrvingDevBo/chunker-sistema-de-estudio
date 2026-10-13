@@ -42,20 +42,20 @@ public class SuggestionService : ISuggestionService
     private readonly ICardRepository _cards;
     private readonly IStudyRepository _study;
     private readonly IStudyService _studyService;
-    private readonly IBridgeRepository _puente;
+    private readonly IBridgeRepository _bridge;
     private readonly IReviewSpeedService _velocidad;
 
     public SuggestionService(
         ICardRepository cards,
         IStudyRepository study,
         IStudyService studyService,
-        IBridgeRepository puente,
+        IBridgeRepository bridge,
         IReviewSpeedService velocidad)
     {
         _cards = cards;
         _study = study;
         _studyService = studyService;
-        _puente = puente;
+        _bridge = bridge;
         _velocidad = velocidad;
     }
 
@@ -196,7 +196,7 @@ public class SuggestionService : ISuggestionService
 
     private async Task<List<SuggestionItemDto>> ActionItemsAsync(CancellationToken ct)
     {
-        var porTema = await _puente.GetActionItemsByTopicAsync(ct);
+        var porTema = await _bridge.GetActionItemsByTopicAsync(ct);
 
         return porTema
             .Take(3)
@@ -217,7 +217,7 @@ public class SuggestionService : ISuggestionService
 
     private async Task<List<SuggestionItemDto>> EstimatesAsync(CancellationToken ct)
     {
-        var estimaciones = await _puente.GetWorkEstimatesAsync(ct);
+        var estimaciones = await _bridge.GetWorkEstimatesAsync(ct);
 
         return estimaciones
             .Take(3)

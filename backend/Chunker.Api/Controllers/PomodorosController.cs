@@ -51,8 +51,8 @@ public class PomodorosController : ControllerBase
     /// </summary>
     [HttpGet("descanso")]
     [ProducesResponseType(typeof(SuggestedBreakDto), StatusCodes.Status200OK)]
-    public ActionResult<SuggestedBreakDto> GetBreak([FromQuery] int trabajadoSeg) =>
-        Ok(_pomodoros.CalculateBreak(trabajadoSeg));
+    public ActionResult<SuggestedBreakDto> GetBreak([FromQuery] int workedSec) =>
+        Ok(_pomodoros.CalculateBreak(workedSec));
 
     /// <summary>Anota un pensamiento intruso (bandeja de distracciones).</summary>
     [HttpPost("{id:guid}/distractions")]

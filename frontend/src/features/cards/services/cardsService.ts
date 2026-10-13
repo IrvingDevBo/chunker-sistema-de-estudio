@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { Calificacion, Card, DueCard } from '../types'
+import type { Grade, Card, DueCard } from '../types'
 
 export const cardsService = {
   getByNote: async (noteId: string): Promise<Card[]> => {
@@ -62,8 +62,8 @@ export const cardsService = {
   },
 
   /** Autoevaluación: el backend aplica SM-2 y devuelve la agenda nueva. */
-  review: async (cardId: string, calificacion: Calificacion): Promise<Card> => {
-    const res = await axiosClient.post<Card>(`/cards/${cardId}/review`, { calificacion })
+  review: async (cardId: string, grade: Grade): Promise<Card> => {
+    const res = await axiosClient.post<Card>(`/cards/${cardId}/review`, { grade })
     return res.data
   },
 }

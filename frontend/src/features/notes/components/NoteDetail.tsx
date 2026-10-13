@@ -28,9 +28,9 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
 
   // --- edición del contenido ---
   const [editando, setEditando] = useState(false)
-  const [titulo, setTitulo] = useState(nota.titulo)
-  const [cuerpo, setCuerpo] = useState(nota.cuerpo)
-  const [metafora, setMetafora] = useState(nota.metafora ?? '')
+  const [title, setTitle] = useState(nota.title)
+  const [body, setBody] = useState(nota.body)
+  const [metaphor, setMetaphor] = useState(nota.metaphor ?? '')
 
   // --- tags ---
   const [nuevoTag, setNuevoTag] = useState('')
@@ -57,13 +57,13 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
     e.preventDefault()
     setError(null)
     try {
-      const actualizada = await notesService.update(nota.id, {
-        titulo: titulo.trim(),
-        cuerpo: cuerpo.trim(),
-        metafora: metafora.trim() || null,
-        dificultad: nota.dificultad,
+      const updated = await notesService.update(nota.id, {
+        title: title.trim(),
+        body: body.trim(),
+        metaphor: metaphor.trim() || null,
+        difficulty: nota.difficulty,
       })
-      onCambio(actualizada)
+      onCambio(updated)
       setEditando(false)
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -78,8 +78,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
     setError(null)
     try {
       // PUT del conjunto completo: el backend reemplaza (idempotente).
-      const actualizada = await notesService.setTags(nota.id, [...nota.tags, tag])
-      onCambio(actualizada)
+      const updated = await notesService.setTags(nota.id, [...nota.tags, tag])
+      onCambio(updated)
       setNuevoTag('')
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -89,11 +89,11 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
   async function quitarTag(tag: string) {
     setError(null)
     try {
-      const actualizada = await notesService.setTags(
+      const updated = await notesService.setTags(
         nota.id,
         nota.tags.filter((t) => t !== tag),
       )
-      onCambio(actualizada)
+      onCambio(updated)
     } catch (err) {
       setError(getApiErrorMessage(err))
     }
@@ -103,8 +103,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
     if (!notaDestino) return
     setError(null)
     try {
-      const actualizada = await notesService.addLink(nota.id, notaDestino)
-      onCambio(actualizada)
+      const updated = await notesService.addLink(nota.id, notaDestino)
+      onCambio(updated)
       setNotaDestino('')
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -114,8 +114,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
   async function quitarEnlace(toNoteId: string) {
     setError(null)
     try {
-      const actualizada = await notesService.removeLink(nota.id, toNoteId)
-      onCambio(actualizada)
+      const updated = await notesService.removeLink(nota.id, toNoteId)
+      onCambio(updated)
     } catch (err) {
       setError(getApiErrorMessage(err))
     }
@@ -138,7 +138,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
   }
 
   async function borrar() {
-    if (!window.confirm(`¿Eliminar la nota "${nota.titulo}"?`)) return
+    if (!window.confirm(`¿Eliminar la nota "${nota.title}"?`)) return
     setError(null)
     try {
       await notesService.remove(nota.id)
@@ -154,11 +154,11 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         <form className="form-nota" onSubmit={guardarEdicion}>
           <label>
             Título
-            <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} required />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
           </label>
           <label>
             Cuerpo
-            <textarea value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} rows={5} required />
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} required />
           </label>
           <label>
             {/* MICROTEXTO PEDAGÓGICO (Fase 5.1b) — metáfora/analogía (ficha 10).
@@ -170,7 +170,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
               nuevo a estructuras neuronales que ya tienes. Conviértelo en algo visual —
               y absurdo si hace falta; lo raro se recuerda más.
             </WhyBox>
-            <input value={metafora} onChange={(e) => setMetafora(e.target.value)} maxLength={500} />
+            <input value={metaphor} onChange={(e) => setMetaphor(e.target.value)} maxLength={500} />
           </label>
           <div className="acciones-nota">
             <button type="submit">Guardar cambios</button>
@@ -181,8 +181,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         </form>
       ) : (
         <>
-          <p className="nota-cuerpo">{nota.cuerpo}</p>
-          {nota.metafora && <p className="muted">💡 {nota.metafora}</p>}
+          <p className="nota-cuerpo">{nota.body}</p>
+          {nota.metaphor && <p className="muted">💡 {nota.metaphor}</p>}
         </>
       )}
 
@@ -208,11 +208,11 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
       {/* ---- Enlaces (chunking: cómo encaja esta pieza) ---- */}
       <div className="enlaces-editor">
         <p className="muted etiqueta-seccion">🔗 Conecta con:</p>
-        {nota.enlaces.length === 0 && <span className="muted">— aún sin enlaces —</span>}
+        {nota.links.length === 0 && <span className="muted">— aún sin enlaces —</span>}
         <ul className="lista-enlaces">
-          {nota.enlaces.map((l) => (
+          {nota.links.map((l) => (
             <li key={l.toNoteId}>
-              [[{l.titulo}]]
+              [[{l.title}]]
               <button type="button" className="chip-x" onClick={() => quitarEnlace(l.toNoteId)} title="Quitar enlace">
                 ×
               </button>
@@ -223,7 +223,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
           <select value={temaDestino} onChange={(e) => setTemaDestino(e.target.value)} title="Tema destino">
             {topics.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.nombre}
+                {t.name}
               </option>
             ))}
           </select>
@@ -233,7 +233,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
               .filter((n) => n.id !== nota.id) // sin auto-enlaces
               .map((n) => (
                 <option key={n.id} value={n.id}>
-                  {n.titulo}
+                  {n.title}
                 </option>
               ))}
           </select>
@@ -246,7 +246,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
       {/* ---- Tarjetas de repaso (Fase 3) ---- */}
       <CardsEditor
         noteId={nota.id}
-        onTotalCambio={(total) => onCambio({ ...nota, tarjetas: total })}
+        onTotalCambio={(total) => onCambio({ ...nota, cards: total })}
         cardDestacada={cardDestacada}
       />
 

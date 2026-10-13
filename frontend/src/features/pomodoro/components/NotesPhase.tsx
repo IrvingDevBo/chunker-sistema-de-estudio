@@ -4,10 +4,10 @@ import { WhyBox } from '../../../shared/components/WhyBox'
 import { useSpeechToText } from '../../notes/hooks/useSpeechToText'
 import { notesService } from '../../notes/services/notesService'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
-import type { EstadoPomodoro } from '../types'
+import type { PomodoroState } from '../types'
 
 interface Props {
-  estado: EstadoPomodoro
+  estado: PomodoroState
   /** Fase 7.3: las notas ahora se CRONOMETRAN hacia arriba, no hacia abajo. */
   msTranscurridos: number
   onNotaGuardada: () => void
@@ -49,10 +49,10 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
       if (dictado.escuchando) dictado.detener()
       await notesService.create({
         topicId: estado.topicId,
-        titulo: titulo.trim(),
-        cuerpo: cuerpo.trim(),
-        metafora: metafora.trim() || null,
-        dificultad: dificultad === '' ? null : dificultad,
+        title: titulo.trim(),
+        body: cuerpo.trim(),
+        metaphor: metafora.trim() || null,
+        difficulty: dificultad === '' ? null : dificultad,
       })
       onNotaGuardada() // suma al contador y pasa al descanso
     } catch (err) {
@@ -77,14 +77,14 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
             "sugerido" solo como referencia suave, sin alarma ni bloqueo. */}
         <span className="chip" role="timer">
           {formatearTranscurrido(msTranscurridos)}
-          {estado.modo === 'Temporizador' && (
-            <span className="muted"> · sugerido: {estado.notasMin} min</span>
+          {estado.mode === 'Temporizador' && (
+            <span className="muted"> · sugerido: {estado.notesMin} min</span>
           )}
         </span>
       </div>
 
       {/* MICROTEXTO PEDAGÓGICO (Fase 5.1b) — recuerdo activo (ficha 4 de la
-          evaluación). Hace explícito el POR QUÉ de esta fase: recuperar desde
+          evaluación). Hace explícito el POR QUÉ de esta phase: recuperar desde
           la memoria fija el aprendizaje; releer solo da ilusión de competencia. */}
       <p className="microtexto-pedagogico">
         🧠 Sin mirar el material, di en voz alta lo que recuerdas.{' '}

@@ -16,7 +16,7 @@ export const studyService = {
   /** Sesión intercalada (5.4c). Sin temas → el backend sugiere. */
   getInterleaved: async (temaIds: string[]): Promise<InterleavedSession> => {
     const res = await axiosClient.get<InterleavedSession>('/study/interleaved', {
-      params: temaIds.length > 0 ? { temas: temaIds.join(',') } : undefined,
+      params: temaIds.length > 0 ? { topics: temaIds.join(',') } : undefined,
     })
     return res.data
   },

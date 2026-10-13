@@ -44,13 +44,13 @@ public class ReviewSpeedService : IReviewSpeedService
     /// <summary>Valor genérico declarado, cuando aún no hay historial suficiente.</summary>
     public const int FallbackSeconds = 30;
 
-    private readonly IBridgeRepository _puente;
+    private readonly IBridgeRepository _bridge;
 
-    public ReviewSpeedService(IBridgeRepository puente) => _puente = puente;
+    public ReviewSpeedService(IBridgeRepository bridge) => _bridge = bridge;
 
     public async Task<ReviewSpeedDto> CalculateAsync(CancellationToken ct = default)
     {
-        var dates = await _puente.GetReviewLogDatesAsync(SamplesToInspect, ct);
+        var dates = await _bridge.GetReviewLogDatesAsync(SamplesToInspect, ct);
         return Calculate(dates);
     }
 

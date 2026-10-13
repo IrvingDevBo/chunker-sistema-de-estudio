@@ -1,0 +1,72 @@
+using Chunker.Application.DTOs.Bridge;
+using Chunker.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Chunker.Api.Controllers;
+
+/// <summary>
+/// El puente hacia el planificador externo (PRD Fase 10).
+///
+/// UN SOLO ENDPOINT DE LECTURA, dos mitades: qué pasó hoy (evidencia) y qué
+/// convendría hacer mañana (sugerencias, con su porqué en texto).
+///
+/// FRONTERA: Chunker SUGIERE y da evidencia; el planificador DECIDE. Aquí no
+/// hay ni un endpoint de escritura: el planificador nunca modifica Chunker, y
+/// Chunker no sabe (ni le importa) si una sugerencia fue aceptada o descartada.
+/// El modelo es PULL — el planificador consulta cuando quiere; no hay webhooks
+/// ni notificaciones hacia él.
+///
+/// Autenticación: el mismo JWT que el resto de la API. El planificador hace
+/// POST /auth/login, cachea el token y reintenta ante 401.
+/// </summary>
+[ApiController]
+[Route("api/puente")]
+[Authorize]
+public class BridgeController : ControllerBase
+{
+    /// <summary>Versión del CONTRATO, no de la app: solo cambia si el JSON cambia de forma incompatible.</summary>
+    private const string ContractVersion = "1.0";
+
+    private readonly IEvidenceService _evidence;
+    private readonly ISuggestionService _suggestions;
+
+    public BridgeController(IEvidenceService evidence, ISuggestionService suggestions)
+    {
+        _evidence = evidence;
+        _suggestions = suggestions;
+    }
+
+    /// <summary>
+    /// Evidencia de un día y sugerencias para otro. Sin parámetros: evidencia
+    /// de HOY y sugerencias para MAÑANA, ambas en fecha LOCAL.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(BridgeDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BridgeDto>> Get(
+        [FromQuery] DateOnly? evidenciaDe,
+        [FromQuery] DateOnly? sugerenciasPara,
+        [FromQuery] bool incluirEvidencia = true,
+        [FromQuery] bool incluirSugerencias = true,
+        CancellationToken ct = default)
+    {
+        if (!incluirEvidencia && !incluirSugerencias)
+            return BadRequest(new { mensaje = "Pide al menos una de las dos mitades." });
+
+        // "Hoy" es el día natural de una persona: fecha LOCAL, no UTC.
+        var hoy = DateOnly.FromDateTime(DateTime.Now);
+        var evidenceDay = evidenciaDe ?? hoy;
+        var suggestionsDay = sugerenciasPara ?? hoy.AddDays(1);
+
+        if (evidenceDay > hoy)
+            return BadRequest(new { mensaje = "No se puede pedir evidencia de un día futuro: aún no ha pasado." });
+        if (suggestionsDay < hoy)
+            return BadRequest(new { mensaje = "No tiene sentido pedir sugerencias para un día que ya pasó." });
+
+        var evidence = incluirEvidencia ? await _evidence.GetAsync(evidenceDay, ct) : null;
+        var suggestions = incluirSugerencias ? await _suggestions.GetAsync(suggestionsDay, ct) : null;
+
+        return Ok(new BridgeDto(DateTimeOffset.Now, ContractVersion, evidence, suggestions));
+    }
+}

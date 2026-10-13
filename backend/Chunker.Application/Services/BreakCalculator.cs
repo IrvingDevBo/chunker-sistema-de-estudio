@@ -33,6 +33,6 @@ public static class BreakCalculator
     };
 
     /// <summary>Variante por segundos (lo que mide el frontend). Redondea hacia abajo a minutos.</summary>
-    public static int BreakMinFromSeconds(int trabajadoSeg) =>
-        BreakMin(Math.Max(0, trabajadoSeg) / 60);
+    public static int BreakMinFromSeconds(int workedSec) =>
+        BreakMin(Math.Max(0, workedSec) / 60);
 }

@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { studyService } from '../../study/services/studyService'
-import type { ModoSesion } from '../types'
+import type { SessionMode } from '../types'
 import type { HardStartTopic } from '../../study/types'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
-import { pendientesService } from '../../pendientes/services/pendientesService'
-import type { Pendiente } from '../../pendientes/types'
+import { actionItemsService } from '../../actionItems/services/actionItemsService'
+import type { ActionItem } from '../../actionItems/types'
 import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { vocabulario } from '../../subjects/types'
@@ -16,18 +16,18 @@ import { vocabulario } from '../../subjects/types'
 interface Props {
   onEmpezar: (datos: {
     subjectId: string
-    subjectNombre: string
+    subjectName: string
     topicId: string
-    topicNombre: string
-    focoMin: number
-    notasMin: number
-    sinPantallaMin: number
-    sonido: boolean
-    modo: ModoSesion
+    topicName: string
+    focusMin: number
+    notesMin: number
+    offScreenMin: number
+    sound: boolean
+    mode: SessionMode
     // Fase 8.2: apertura del bloque (solo se llenan si la materia es Trabajo).
-    esTrabajo: boolean
-    objetivo?: string
-    estimadoMin?: number
+    isWork: boolean
+    goal?: string
+    estimatedMin?: number
   }) => Promise<void>
 }
 
@@ -46,13 +46,13 @@ export function SetupForm({ onEmpezar }: Props) {
   const [subjectId, setSubjectId] = useState('')
   const [topicId, setTopicId] = useState('')
   const [nuevoTema, setNuevoTema] = useState('')
-  const [focoMin, setFocoMin] = useState(25)
-  const [notasMin, setNotasMin] = useState(5)
-  const [sinPantallaMin, setSinPantallaMin] = useState(3)
-  const [sonido, setSonido] = useState(true)
+  const [focusMin, setFocusMin] = useState(25)
+  const [notesMin, setNotesMin] = useState(5)
+  const [offScreenMin, setOffScreenMin] = useState(3)
+  const [sound, setSonido] = useState(true)
   // Fase 7.1: modo de cronometraje, con el último usado preseleccionado.
-  const [modo, setModo] = useState<ModoSesion>(
-    () => (localStorage.getItem(MODO_KEY) as ModoSesion) ?? 'Temporizador',
+  const [mode, setMode] = useState<SessionMode>(
+    () => (localStorage.getItem(MODO_KEY) as SessionMode) ?? 'Temporizador',
   )
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
@@ -60,25 +60,25 @@ export function SetupForm({ onEmpezar }: Props) {
   const [hardStart, setHardStart] = useState<HardStartTopic[]>([])
   const [temaPendiente, setTemaPendiente] = useState<string | null>(null)
   // Fase 8.2: apertura del bloque de trabajo.
-  const [objetivo, setObjetivo] = useState('')
-  const [estimadoMin, setEstimadoMin] = useState(50)
-  const [pendientes, setPendientes] = useState<Pendiente[]>([])
+  const [goal, setObjetivo] = useState('')
+  const [estimatedMin, setEstimatedMin] = useState(50)
+  const [actionItems, setActionItems] = useState<ActionItem[]>([])
 
   // La materia elegida decide el vocabulario y el flujo (Fase 8.1).
   const materia = subjects.find((s) => s.id === subjectId) ?? null
-  const esTrabajo = materia?.tipo === 'Trabajo'
-  const voc = vocabulario(materia?.tipo ?? 'Estudio')
+  const isWork = materia?.type === 'Trabajo'
+  const voc = vocabulario(materia?.type ?? 'Estudio')
 
   // Los pendientes ABIERTOS de la tarea son la semilla del objetivo: se cargan
   // al elegir tema y solo importan en modo trabajo.
   useEffect(() => {
-    setPendientes([])
-    if (!topicId || !esTrabajo) return
-    pendientesService
+    setActionItems([])
+    if (!topicId || !isWork) return
+    actionItemsService
       .getByTopic(topicId, true)
-      .then(setPendientes)
-      .catch(() => setPendientes([]))
-  }, [topicId, esTrabajo])
+      .then(setActionItems)
+      .catch(() => setActionItems([]))
+  }, [topicId, isWork])
 
   useEffect(() => {
     subjectsService
@@ -88,7 +88,7 @@ export function SetupForm({ onEmpezar }: Props) {
     // Solo temas CON dificultad marcada tienen sentido para hard-start.
     studyService
       .getHardStart()
-      .then((t) => setHardStart(t.filter((x) => x.dificultad != null).slice(0, 3)))
+      .then((t) => setHardStart(t.filter((x) => x.difficulty != null).slice(0, 3)))
       .catch(() => setHardStart([]))
   }, [])
 
@@ -125,8 +125,8 @@ export function SetupForm({ onEmpezar }: Props) {
     if (!subjectId || !nuevoTema.trim()) return
     setError(null)
     try {
-      const topic = await topicsService.create(subjectId, { nombre: nuevoTema.trim() })
-      setTopics((prev) => [...prev, topic].sort((a, b) => a.nombre.localeCompare(b.nombre)))
+      const topic = await topicsService.create(subjectId, { name: nuevoTema.trim() })
+      setTopics((prev) => [...prev, topic].sort((a, b) => a.name.localeCompare(b.name)))
       setTopicId(topic.id) // el tema recién creado queda seleccionado
       setNuevoTema('')
     } catch (err) {
@@ -137,32 +137,32 @@ export function SetupForm({ onEmpezar }: Props) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!subjectId || !topicId) {
-      setError(`Elige ${voc.materia.toLowerCase()} y ${voc.tema.toLowerCase()} para empezar.`)
+      setError(`Elige ${voc.subject.toLowerCase()} y ${voc.topic.toLowerCase()} para empezar.`)
       return
     }
     // Fase 8.2: en trabajo, sin objetivo declarado no se arranca (el backend
     // también lo exige: la regla no vive solo en la UI).
-    if (esTrabajo && !objetivo.trim()) {
+    if (isWork && !goal.trim()) {
       setError('Declara qué vas a terminar en este bloque.')
       return
     }
     setError(null)
     setCargando(true)
-    localStorage.setItem(MODO_KEY, modo) // recordar la preferencia
+    localStorage.setItem(MODO_KEY, mode) // recordar la preferencia
     try {
       await onEmpezar({
         subjectId,
-        subjectNombre: subjects.find((s) => s.id === subjectId)?.nombre ?? '',
+        subjectName: subjects.find((s) => s.id === subjectId)?.name ?? '',
         topicId,
-        topicNombre: topics.find((t) => t.id === topicId)?.nombre ?? '',
-        focoMin,
-        notasMin,
-        sinPantallaMin,
-        sonido,
-        modo,
-        esTrabajo,
-        objetivo: esTrabajo ? objetivo.trim() : undefined,
-        estimadoMin: esTrabajo ? estimadoMin : undefined,
+        topicName: topics.find((t) => t.id === topicId)?.name ?? '',
+        focusMin,
+        notesMin,
+        offScreenMin,
+        sound,
+        mode,
+        isWork,
+        goal: isWork ? goal.trim() : undefined,
+        estimatedMin: isWork ? estimatedMin : undefined,
       })
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -172,9 +172,9 @@ export function SetupForm({ onEmpezar }: Props) {
 
   return (
     <form className="card setup-card" onSubmit={handleSubmit}>
-      <h2>{esTrabajo ? '💼 Nuevo bloque de trabajo' : '🍅 Nueva sesión de estudio'}</h2>
+      <h2>{isWork ? '💼 Nuevo bloque de trabajo' : '🍅 Nueva sesión de estudio'}</h2>
       <p className="muted">
-        {esTrabajo
+        {isWork
           ? 'Un bloque = un objetivo concreto. Declararlo antes es lo que evita la deriva.'
           : 'Regla de los 2 minutos: no pienses en la meta, solo pon el timer y empieza.'}
       </p>
@@ -185,26 +185,26 @@ export function SetupForm({ onEmpezar }: Props) {
       <div className="modo-sesion">
         <button
           type="button"
-          className={`modo-opcion ${modo === 'Temporizador' ? 'activo' : ''}`}
-          aria-pressed={modo === 'Temporizador'}
-          onClick={() => setModo('Temporizador')}
+          className={`modo-opcion ${mode === 'Temporizador' ? 'activo' : ''}`}
+          aria-pressed={mode === 'Temporizador'}
+          onClick={() => setMode('Temporizador')}
         >
           ⏲️ Temporizador
-          <span className="muted">Ciclo fijo {focoMin}/{notasMin}/{sinPantallaMin}</span>
+          <span className="muted">Ciclo fijo {focusMin}/{notesMin}/{offScreenMin}</span>
         </button>
         <button
           type="button"
-          className={`modo-opcion ${modo === 'Cronometro' ? 'activo' : ''}`}
-          aria-pressed={modo === 'Cronometro'}
-          onClick={() => setModo('Cronometro')}
+          className={`modo-opcion ${mode === 'Cronometro' ? 'activo' : ''}`}
+          aria-pressed={mode === 'Cronometro'}
+          onClick={() => setMode('Cronometro')}
         >
           ⏱️ Cronómetro
           <span className="muted">Foco libre (Flowtime)</span>
         </button>
       </div>
       <p className="microtexto-pedagogico">
-        {modo === 'Temporizador'
-          ? 'El foco termina solo a los ' + focoMin + ' min.'
+        {mode === 'Temporizador'
+          ? 'El foco termina solo a los ' + focusMin + ' min.'
           : 'Tú decides cuándo cortar el foco; el descanso se calcula según lo trabajado.'}{' '}
         <WhyBox>
           Los 25 minutos existen para <strong>arrancar</strong>: vencen la procrastinación cuando
@@ -227,9 +227,9 @@ export function SetupForm({ onEmpezar }: Props) {
                 type="button"
                 className="ghost"
                 onClick={() => elegirHardStart(t)}
-                title={`${t.subjectNombre} · dificultad ${t.dificultad}`}
+                title={`${t.subjectName} · dificultad ${t.difficulty}`}
               >
-                {t.topicNombre} {'★'.repeat(t.dificultad ?? 0)}
+                {t.topicName} {'★'.repeat(t.difficulty ?? 0)}
               </button>
             ))}
           </div>
@@ -237,12 +237,12 @@ export function SetupForm({ onEmpezar }: Props) {
       )}
 
       <label>
-        {voc.materia}
+        {voc.subject}
         <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} required>
           <option value="">— elige una materia o proyecto —</option>
           {subjects.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.tipo === 'Trabajo' ? '💼 ' : '📚 '}{s.nombre}
+              {s.type === 'Trabajo' ? '💼 ' : '📚 '}{s.name}
             </option>
           ))}
         </select>
@@ -252,17 +252,17 @@ export function SetupForm({ onEmpezar }: Props) {
       )}
 
       <label>
-        {voc.tema}
+        {voc.topic}
         <select
           value={topicId}
           onChange={(e) => setTopicId(e.target.value)}
           disabled={!subjectId}
           required
         >
-          <option value="">— elige {esTrabajo ? 'una tarea' : 'un tema'} —</option>
+          <option value="">— elige {isWork ? 'una tarea' : 'un tema'} —</option>
           {topics.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.nombre}
+              {t.name}
             </option>
           ))}
         </select>
@@ -272,12 +272,12 @@ export function SetupForm({ onEmpezar }: Props) {
         <input
           value={nuevoTema}
           onChange={(e) => setNuevoTema(e.target.value)}
-          placeholder={`…o crea ${esTrabajo ? 'una tarea nueva' : 'un tema nuevo'} aquí`}
+          placeholder={`…o crea ${isWork ? 'una tarea nueva' : 'un tema nuevo'} aquí`}
           disabled={!subjectId}
           maxLength={100}
         />
         <button type="button" className="ghost" onClick={crearTema} disabled={!subjectId || !nuevoTema.trim()}>
-          Crear {voc.tema.toLowerCase()}
+          Crear {voc.topic.toLowerCase()}
         </button>
       </div>
 
@@ -286,23 +286,23 @@ export function SetupForm({ onEmpezar }: Props) {
           avanzar en el proyecto" (deriva garantizada) en algo con final
           reconocible. La estimación no es una promesa: es la hipótesis que
           luego se contrasta con el tiempo real en /metricas. */}
-      {esTrabajo && (
+      {isWork && (
         <div className="apertura-trabajo">
-          {pendientes.length > 0 && (
+          {actionItems.length > 0 && (
             <>
               <p className="muted etiqueta-seccion">
                 📌 Quedó abierto de la última vez:
               </p>
               <ul className="lista-pendientes">
-                {pendientes.map((p) => (
+                {actionItems.map((p) => (
                   <li key={p.id}>
                     <button
                       type="button"
                       className="link-como-boton"
                       title="Usar como objetivo de este bloque"
-                      onClick={() => setObjetivo(p.texto)}
+                      onClick={() => setObjetivo(p.text)}
                     >
-                      {p.texto}
+                      {p.text}
                     </button>
                   </li>
                 ))}
@@ -313,7 +313,7 @@ export function SetupForm({ onEmpezar }: Props) {
           <label>
             🎯 ¿Qué vas a terminar en este bloque? *
             <input
-              value={objetivo}
+              value={goal}
               onChange={(e) => setObjetivo(e.target.value)}
               placeholder="Ej. dejar el endpoint de pagos devolviendo 200 con datos reales"
               maxLength={300}
@@ -323,7 +323,7 @@ export function SetupForm({ onEmpezar }: Props) {
             Un objetivo con final reconocible, no "avanzar".{' '}
             {/* Fase 8.5: el "por qué" corto vive aquí y remite a la página de
                 metodología, donde está el razonamiento completo del modo trabajo. */}
-            <WhyBox titulo="¿por qué objetivo y estimación?">
+            <WhyBox title="¿por qué objetivo y estimación?">
               Declarar de antemano <strong>qué</strong> vas a terminar convierte una intención
               vaga en un compromiso verificable: al cerrar podrás responder sí o no. Sin ese
               corte, el bloque se difumina y "estuve ocupado" pasa por "avancé". La estimación
@@ -339,8 +339,8 @@ export function SetupForm({ onEmpezar }: Props) {
               type="number"
               min={1}
               max={480}
-              value={estimadoMin}
-              onChange={(e) => setEstimadoMin(Number(e.target.value))}
+              value={estimatedMin}
+              onChange={(e) => setEstimatedMin(Number(e.target.value))}
             />
           </label>
         </div>
@@ -348,36 +348,36 @@ export function SetupForm({ onEmpezar }: Props) {
 
       <fieldset className="duraciones">
         <legend className="muted">
-          {modo === 'Temporizador'
+          {mode === 'Temporizador'
             ? 'Duración de las fases (minutos)'
             : 'En cronómetro el foco y las notas no tienen duración fija'}
         </legend>
         {/* En CRONÓMETRO el foco y las notas se miden, no se planean; y el
             descanso lo calcula la tabla Flowtime. Solo queda como respaldo el
             "sin pantalla" por si no se pudiera calcular. */}
-        {modo === 'Temporizador' && (
+        {mode === 'Temporizador' && (
           <>
             <label>
               🎯 Foco
-              <input type="number" min={1} max={120} value={focoMin}
-                onChange={(e) => setFocoMin(Number(e.target.value))} />
+              <input type="number" min={1} max={120} value={focusMin}
+                onChange={(e) => setFocusMin(Number(e.target.value))} />
             </label>
             <label>
               ✍️ Notas
-              <input type="number" min={1} max={120} value={notasMin}
-                onChange={(e) => setNotasMin(Number(e.target.value))} />
+              <input type="number" min={1} max={120} value={notesMin}
+                onChange={(e) => setNotesMin(Number(e.target.value))} />
             </label>
           </>
         )}
         <label>
           🌙 Sin pantalla
-          <input type="number" min={1} max={120} value={sinPantallaMin}
-            onChange={(e) => setSinPantallaMin(Number(e.target.value))} />
+          <input type="number" min={1} max={120} value={offScreenMin}
+            onChange={(e) => setOffScreenMin(Number(e.target.value))} />
         </label>
       </fieldset>
 
       <label className="check">
-        <input type="checkbox" checked={sonido} onChange={(e) => setSonido(e.target.checked)} />
+        <input type="checkbox" checked={sound} onChange={(e) => setSonido(e.target.checked)} />
         Sonido al cambiar de fase
       </label>
 
@@ -385,14 +385,14 @@ export function SetupForm({ onEmpezar }: Props) {
 
       <button
         type="submit"
-        disabled={cargando || !subjectId || !topicId || (esTrabajo && !objetivo.trim())}
+        disabled={cargando || !subjectId || !topicId || (isWork && !goal.trim())}
       >
         {cargando
           ? 'Empezando…'
-          : esTrabajo
-            ? `💼 Empezar bloque${modo === 'Temporizador' ? ` de ${focoMin} min` : ' (cronómetro)'}`
-            : modo === 'Temporizador'
-              ? `Empezar foco de ${focoMin} min`
+          : isWork
+            ? `💼 Empezar bloque${mode === 'Temporizador' ? ` de ${focusMin} min` : ' (cronómetro)'}`
+            : mode === 'Temporizador'
+              ? `Empezar foco de ${focusMin} min`
               : '⏱️ Empezar cronómetro'}
       </button>
     </form>

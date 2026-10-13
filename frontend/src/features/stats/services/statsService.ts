@@ -1,21 +1,21 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
 
-export interface MateriaStats {
-  materia: string
+export interface SubjectStats {
+  subject: string
   color: string | null
   pomodoros: number
 }
 
 /** Espejo de StatsDto: el seguimiento del PRD §5.7. */
 export interface Stats {
-  rachaDias: number
-  pomodorosHoy: number
-  pomodorosSemana: number
-  totalNotas: number
-  totalTarjetas: number
-  repasosPendientes: number
-  repasosHechosHoy: number
-  porMateria: MateriaStats[]
+  streakDays: number
+  pomodorosToday: number
+  pomodorosThisWeek: number
+  totalNotes: number
+  totalCards: number
+  pendingReviews: number
+  reviewsDoneToday: number
+  bySubject: SubjectStats[]
 }
 
 export const statsService = {

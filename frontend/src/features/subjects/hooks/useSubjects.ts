@@ -39,7 +39,7 @@ export function useSubjects() {
     // Actualización local optimista simple: se agrega el creado y se reordena
     // igual que el backend (por nombre) sin otro round-trip.
     setSubjects((prev) =>
-      [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+      [...prev, nuevo].sort((a, b) => a.name.localeCompare(b.name)),
     )
   }, [])
 

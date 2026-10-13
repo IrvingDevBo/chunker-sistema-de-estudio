@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { DescansoSugerido, Distraction, PomodoroSession, StartPomodoro } from './../types'
+import type { BreakSuggestion, Distraction, PomodoroSession, StartPomodoro } from './../types'
 
 export const pomodoroService = {
   start: async (data: StartPomodoro): Promise<PomodoroSession> => {
@@ -14,7 +14,7 @@ export const pomodoroService = {
   complete: async (
     id: string,
     // Fase 8.2: en modo trabajo viajan también el cierre (logrado + bitácora).
-    reales?: { focoRealSeg?: number; notasRealSeg?: number; logrado?: boolean; bitacora?: string },
+    reales?: { actualFocusSec?: number; actualNotesSec?: number; achieved?: boolean; journal?: string },
   ): Promise<PomodoroSession> => {
     const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/complete`, reales ?? {})
     return res.data
@@ -25,17 +25,17 @@ export const pomodoroService = {
    * Se CONSULTA al backend en vez de duplicar la tabla en el frontend: así
    * existe una sola vez (en CalculadoraDescanso).
    */
-  getDescanso: async (trabajadoSeg: number): Promise<DescansoSugerido> => {
-    const res = await axiosClient.get<DescansoSugerido>('/pomodoros/descanso', {
-      params: { trabajadoSeg },
+  getDescanso: async (workedSec: number): Promise<BreakSuggestion> => {
+    const res = await axiosClient.get<BreakSuggestion>('/pomodoros/descanso', {
+      params: { workedSec },
     })
     return res.data
   },
 
-  addDistraction: async (sessionId: string, texto: string): Promise<Distraction> => {
+  addDistraction: async (sessionId: string, text: string): Promise<Distraction> => {
     const res = await axiosClient.post<Distraction>(
       `/pomodoros/${sessionId}/distractions`,
-      { texto },
+      { text },
     )
     return res.data
   },

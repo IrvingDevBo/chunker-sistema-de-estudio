@@ -2,16 +2,16 @@
 export interface Video {
   id: string
   url: string
-  titulo: string
-  plataforma: string | null
-  transcripcion: string | null
+  title: string
+  platform: string | null
+  transcript: string | null
   createdAt: string
-  notasAsociadas: number
+  linkedNotes: number
 }
 
 export interface CreateVideo {
   url: string
-  titulo: string
-  plataforma?: string | null
-  transcripcion?: string | null
+  title: string
+  platform?: string | null
+  transcript?: string | null
 }

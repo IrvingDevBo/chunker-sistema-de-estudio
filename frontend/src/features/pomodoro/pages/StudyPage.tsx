@@ -1,0 +1,316 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { BreakPhase } from '../components/BreakPhase'
+import { CierrePhase } from '../components/CierrePhase'
+import { EsperandoNotaPhase } from '../components/EsperandoNotaPhase'
+import { FocusPhase } from '../components/FocusPhase'
+import { NotesPhase } from '../components/NotesPhase'
+import { SetupForm } from '../components/SetupForm'
+import type { SessionMode } from '../types'
+import { statsService } from '../../stats/services/statsService'
+import { usePomodoroTimer } from '../hooks/usePomodoroTimer'
+import { pomodoroService } from '../services/pomodoroService'
+import { beepTransicion } from '../utils/beep'
+
+/**
+ * CONCEPTO (Fase 5.2c): recompensa AMPLIADA del hábito.
+ * El curso dice que un hábito bueno necesita recompensa (ficha 13); hoy solo
+ * existía la racha. Al cerrar un ciclo se muestra un mensaje de logro calculado
+ * desde los datos que /stats YA devuelve (sin backend nuevo): reconoce la
+ * constancia (racha) y el esfuerzo del día.
+ */
+function mensajeLogro(racha: number, pomodorosHoy: number): string {
+  if (racha >= 7) return `🏆 ¡${racha} días seguidos! Tu hábito de estudio ya es sólido.`
+  if (racha >= 3) return `🔥 Racha de ${racha} días. No rompas la cadena.`
+  if (pomodorosHoy >= 4) return `💪 ${pomodorosHoy} pomodoros hoy: eso es constancia, no heroísmo.`
+  return '✅ Ciclo cerrado. El hábito se construye repitiendo, no con sesiones épicas.'
+}
+
+/**
+ * Orquestador del ciclo de estudio (PRD §6). La página decide QUÉ fase
+ * renderizar y maneja las transiciones automáticas; la mecánica del tiempo
+ * vive en usePomodoroTimer y cada fase es su propio componente.
+ *
+ * Transiciones (Fase 7):
+ *  - foco → esperandoNota: automática al agotarse el tiempo (temporizador) o
+ *    MANUAL con "Terminar foco" (cronómetro). El reloj de notas NO corre aún.
+ *  - esperandoNota → notas: MANUAL, al pulsar "Crear nota".
+ *  - notas → sinPantalla: MANUAL (guardar/descansar) — nunca se descarta
+ *    trabajo por timeout. En cronómetro aquí se pide al backend el descanso
+ *    calculado (tabla Flowtime) antes de entrar.
+ *  - sinPantalla → terminado: al agotarse; ahí se marca el ciclo completo
+ *    en el backend (con las duraciones reales) y se pregunta "¿otro pomodoro?".
+ */
+export function StudyPage() {
+  const navigate = useNavigate()
+  const timer = usePomodoroTimer()
+  const { estado, faseTerminada } = timer
+  const [error, setError] = useState<string | null>(null)
+
+  // Recompensa ampliada (5.2c): al llegar a "terminado" se leen los stats para
+  // felicitar según la racha/pomodoros del día.
+  const [logro, setLogro] = useState<string | null>(null)
+  const faseActual = estado?.phase
+  useEffect(() => {
+    if (faseActual !== 'terminado') return
+    statsService
+      .get()
+      .then((s) => setLogro(mensajeLogro(s.streakDays, s.pomodorosToday)))
+      .catch(() => setLogro(null))
+  }, [faseActual])
+
+  // Guarda para efectos que deben correr UNA vez por transición (StrictMode
+  // monta doble en dev y el intervalo repinta cada 500 ms: sin esta marca,
+  // el beep y el POST /complete se dispararían repetidos).
+  const transicionHechaRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!estado || !faseTerminada) return
+    const marca = `${estado.sessionId}:${estado.phase}`
+    if (transicionHechaRef.current === marca) return
+    transicionHechaRef.current = marca
+
+    if (estado.sound) beepTransicion()
+
+    if (estado.phase === 'foco') {
+      // Fase 7.2: ya NO se entra directo a notas. Se para en "esperandoNota"
+      // para que el reloj de notas no corra sin que te hayas enterado.
+      timer.terminarFoco()
+    } else if (estado.phase === 'sinPantalla') {
+      // Ciclo completo de verdad: foco + notas + descanso. Registrarlo en el
+      // backend ANTES de ofrecer otro (si falla, se avisa pero no se bloquea).
+      // Fase 7.3: se mandan las duraciones REALES medidas.
+      pomodoroService
+        .complete(estado.sessionId, {
+          actualFocusSec: estado.actualFocusSec,
+          actualNotesSec: estado.actualNotesSec,
+          // Fase 8.2: el cierre se capturó en la fase 'cierre' y viaja aquí,
+          // cuando el ciclo está completo de verdad.
+          achieved: estado.achieved,
+          journal: estado.journal,
+        })
+        .catch((err) => setError(getApiErrorMessage(err)))
+      timer.terminarCiclo()
+    }
+    // En 'notas'/'esperandoNota' no hay transición automática: son manuales.
+  }, [estado, faseTerminada, timer])
+
+  /**
+   * Fase 7.3/7.4: cierra las notas y entra al descanso. En modo cronómetro
+   * pregunta al backend cuánto descanso toca (tabla Flowtime) — no se duplica
+   * la tabla aquí. Si la consulta falla, se cae a la duración configurada.
+   */
+  async function pasarADescanso() {
+    if (!estado) return
+    if (estado.sound) beepTransicion()
+
+    if (estado.mode === 'Cronometro') {
+      const notasSeg = Math.max(0, Math.round((Date.now() - estado.phaseStartMs) / 1000))
+      const workedSec = (estado.actualFocusSec ?? 0) + notasSeg
+      try {
+        const { breakMin } = await pomodoroService.getDescanso(workedSec)
+        timer.irASinPantalla(breakMin)
+        return
+      } catch (err) {
+        setError(getApiErrorMessage(err))
+      }
+    }
+    timer.irASinPantalla()
+  }
+
+  async function empezar(datos: {
+    subjectId: string
+    subjectName: string
+    topicId: string
+    topicName: string
+    focusMin: number
+    notesMin: number
+    offScreenMin: number
+    sound: boolean
+    mode: SessionMode
+    isWork: boolean
+    goal?: string
+    estimatedMin?: number
+  }) {
+    const esCronometro = datos.mode === 'Cronometro'
+    const sesion = await pomodoroService.start({
+      subjectId: datos.subjectId,
+      topicId: datos.topicId,
+      // Fase 8.2: la apertura del bloque de trabajo (el backend la exige si la
+      // materia es de tipo Trabajo).
+      goal: datos.goal,
+      estimatedMin: datos.estimatedMin,
+      // En cronómetro no hay duración PLANEADA de foco/notas: se guarda 0 para
+      // no mentir en el histórico (lo real se mide y se manda al completar).
+      focusPhaseMin: esCronometro ? 0 : datos.focusMin,
+      notesPhaseMin: esCronometro ? 0 : datos.notesMin,
+      offScreenPhaseMin: datos.offScreenMin,
+      mode: datos.mode,
+    })
+    timer.iniciar({ ...datos, sessionId: sesion.id })
+  }
+
+  async function otroPomodoro() {
+    if (!estado) return
+    setError(null)
+    try {
+      const esCronometro = estado.mode === 'Cronometro'
+      const sesion = await pomodoroService.start({
+        subjectId: estado.subjectId,
+        topicId: estado.topicId,
+        focusPhaseMin: esCronometro ? 0 : estado.focusMin,
+        notesPhaseMin: esCronometro ? 0 : estado.notesMin,
+        offScreenPhaseMin: estado.offScreenMin,
+        mode: estado.mode,
+        // En trabajo, "otro bloque" reutiliza el objetivo anterior como punto de
+        // partida (el backend lo exige) — el cierre dirá si esta vez se logró.
+        goal: estado.isWork ? estado.goal : undefined,
+        estimatedMin: estado.isWork ? estado.estimatedMin : undefined,
+      })
+      timer.otroPomodoro(sesion.id)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  function terminarSesion() {
+    timer.salir()
+    navigate('/')
+  }
+
+  // --- Render por fase ---
+
+  if (!estado) {
+    return (
+      <div className="page">
+        <header className="topbar">
+          <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
+        </header>
+        <main className="content estrecho">
+          <SetupForm onEmpezar={empezar} />
+        </main>
+      </div>
+    )
+  }
+
+  if (estado.phase === 'sinPantalla') {
+    return <BreakPhase msRestantes={timer.msRestantes} estado={estado} />
+  }
+
+  if (estado.phase === 'terminado') {
+    return (
+      <div className="page">
+        <main className="content estrecho centrado">
+          <div className="card resumen">
+            <h2>{estado.isWork ? '🏁 Bloque completado' : '🎉 Pomodoro completado'}</h2>
+            {estado.isWork ? (
+              <>
+                <p className="racha">
+                  💼 × {estado.completed} {estado.completed === 1 ? 'bloque' : 'bloques'} ·{' '}
+                  {estado.achieved ? '✅ objetivo logrado' : '⭕ objetivo a medias'}
+                </p>
+                {estado.goal && <p className="objetivo-bloque">🎯 {estado.goal}</p>}
+              </>
+            ) : (
+              <p className="racha">
+                🍅 × {estado.completed} esta sesión · ✍️ {estado.notesSaved}{' '}
+                {estado.notesSaved === 1 ? 'nota guardada' : 'notas guardadas'}
+              </p>
+            )}
+            {/* Recompensa ampliada del hábito (Fase 5.2c), calculada desde /stats. */}
+            {logro && <p className="logro-recompensa">{logro}</p>}
+            <p className="muted">
+              {estado.subjectName} · {estado.topicName}. El hábito se construye
+              cerrando ciclos, no con sesiones heroicas.
+            </p>
+            {error && <p className="error">{error}</p>}
+            <div className="acciones-nota">
+              <button onClick={otroPomodoro}>
+                {estado.isWork ? '💼 Otro bloque' : '🍅 Otro pomodoro'}
+              </button>
+              <button className="ghost" onClick={terminarSesion}>
+                Terminar por hoy
+              </button>
+            </div>
+            {/* Fase 8.4: al cerrar un bloque de trabajo, el sitio natural para
+                mirar es el contraste estimado-vs-real del proyecto. */}
+            {estado.isWork && (
+              <p className="muted">
+                <Link to={`/metricas?subject=${estado.subjectId}`} onClick={() => timer.salir()}>
+                  📊 Ver estimado vs. real del proyecto
+                </Link>
+              </p>
+            )}
+            {/* Invitación al planner nocturno (Fase 5.3): el mejor momento para
+                planear mañana es al cerrar el estudio de hoy. */}
+            <p className="muted">
+              ¿Cierras por hoy?{' '}
+              <Link to="/planificar" onClick={() => timer.salir()}>
+                🌙 Planifica qué estudiarás mañana
+              </Link>
+            </p>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <main className="content estrecho centrado">
+        {error && <p className="error">{error}</p>}
+        {estado.phase === 'foco' && (
+          <FocusPhase
+            estado={estado}
+            msRestantes={timer.msRestantes}
+            msTranscurridos={timer.msTranscurridos}
+            onCancelar={terminarSesion}
+            onTerminarFoco={() => {
+              if (estado.sound) beepTransicion()
+              timer.terminarFoco()
+            }}
+          />
+        )}
+
+        {/* Fase 7.2: el reloj de notas espera a que tú lo arranques. */}
+        {estado.phase === 'esperandoNota' && (
+          <EsperandoNotaPhase
+            estado={estado}
+            onCrearNota={timer.crearNota}
+            onGuardarBitacora={(text) => {
+              // Fase 12.1: se guarda en el estado local y se pasa al descanso.
+              // El POST /complete sigue siendo UNO solo, al final del ciclo:
+              // completar aquí daría 409 al terminar el descanso.
+              timer.registrarBitacora(text)
+              pasarADescanso()
+            }}
+          />
+        )}
+
+        {/* Fase 8.2: cierre del bloque de trabajo (el equivalente a las notas). */}
+        {estado.phase === 'cierre' && (
+          <CierrePhase
+            estado={estado}
+            onCerrar={(achieved, journal) => {
+              timer.registrarCierre(achieved, journal)
+              pasarADescanso()
+            }}
+          />
+        )}
+
+        {estado.phase === 'notas' && (
+          <NotesPhase
+            estado={estado}
+            msTranscurridos={timer.msTranscurridos}
+            onNotaGuardada={() => {
+              timer.marcarNotaGuardada()
+              pasarADescanso()
+            }}
+            onDescansar={pasarADescanso}
+          />
+        )}
+      </main>
+    </div>
+  )
+}

@@ -1,22 +1,22 @@
 /** Espejo de los DTOs del planner (Fase 5.3). */
 export interface PlanItem {
   id: string
-  texto: string
+  text: string
   subjectId: string | null
-  subjectNombre: string | null
+  subjectName: string | null
   topicId: string | null
-  topicNombre: string | null
+  topicName: string | null
 }
 
-export interface PlanDiario {
+export interface DailyPlan {
   id: string
-  fecha: string // "YYYY-MM-DD"
+  date: string // "YYYY-MM-DD"
   items: PlanItem[]
 }
 
 /** Entrada de un ítem al crear/editar (solo ids, sin nombres). */
 export interface CreatePlanItem {
-  texto: string
+  text: string
   subjectId: string | null
   topicId: string | null
 }

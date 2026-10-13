@@ -3,17 +3,17 @@ import type { DueCard } from '../cards/types'
 /** Espejo de HardStartTopicDto (5.4b). */
 export interface HardStartTopic {
   topicId: string
-  topicNombre: string
+  topicName: string
   subjectId: string
-  subjectNombre: string
-  dificultad: number | null
-  notas: number
+  subjectName: string
+  difficulty: number | null
+  notes: number
 }
 
 /** Espejo de InterleavedSessionDto (5.4c): temas mezclados + tarjetas ya alternadas. */
 export interface InterleavedSession {
-  temas: string[]
-  tarjetas: DueCard[]
+  topics: string[]
+  cards: DueCard[]
 }
 
 // ------------------------------- Fase 11 -------------------------------
@@ -21,30 +21,30 @@ export interface InterleavedSession {
 /** Espejo de NotaSinTarjetasDto (11.1): una nota que nunca llegó a ser tarjeta. */
 export interface NotaSinTarjetas {
   id: string
-  titulo: string
-  materiaNombre: string
-  temaNombre: string
-  temaId: string
+  title: string
+  subjectName: string
+  topicName: string
+  topicId: string
   subjectId: string
-  diasDesdeCreacion: number
+  daysSinceCreation: number
 }
 
 export interface NotasSinTarjetas {
   total: number
-  notas: NotaSinTarjetas[]
+  notes: NotaSinTarjetas[]
 }
 
 /** Espejo de TarjetaReportadaDto (11.3): marcada en una ronda y aún sin editar. */
 export interface TarjetaReportada {
   cardId: string
-  pregunta: string
+  question: string
   noteId: string
-  temaNombre: string
-  materiaNombre: string
+  topicName: string
+  subjectName: string
   subjectId: string
-  temaId: string
-  problemaPregunta: boolean
-  problemaMetafora: boolean
-  observaciones: string[]
-  ultimaMarcaEn: string
+  topicId: string
+  questionProblem: boolean
+  metaphorProblem: boolean
+  remarks: string[]
+  lastFlaggedAt: string
 }

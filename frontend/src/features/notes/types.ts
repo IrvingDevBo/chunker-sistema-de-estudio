@@ -1,30 +1,30 @@
 /** Enlace saliente de una nota (espejo de NoteLinkDto). */
 export interface NoteLink {
   toNoteId: string
-  titulo: string
+  title: string
 }
 
 /** Espejo de NoteDto / CreateNoteDto del backend (desde Fase 2 con tags y enlaces). */
 export interface Note {
   id: string
   topicId: string
-  titulo: string
-  cuerpo: string
-  metafora: string | null
-  dificultad: number | null
+  title: string
+  body: string
+  metaphor: string | null
+  difficulty: number | null
   createdAt: string
   updatedAt: string | null
   tags: string[]
-  enlaces: NoteLink[]
-  tarjetas: number
-  videos: { id: string; titulo: string; url: string }[]
+  links: NoteLink[]
+  cards: number
+  videos: { id: string; title: string; url: string }[]
 }
 
 export interface UpdateNote {
-  titulo: string
-  cuerpo: string
-  metafora?: string | null
-  dificultad?: number | null
+  title: string
+  body: string
+  metaphor?: string | null
+  difficulty?: number | null
 }
 
 /** Markdown exportado: nombre de archivo sugerido + contenido (espejo de MarkdownExportDto). */
@@ -35,8 +35,8 @@ export interface MarkdownExport {
 
 export interface CreateNote {
   topicId: string
-  titulo: string
-  cuerpo: string
-  metafora?: string | null
-  dificultad?: number | null
+  title: string
+  body: string
+  metaphor?: string | null
+  difficulty?: number | null
 }

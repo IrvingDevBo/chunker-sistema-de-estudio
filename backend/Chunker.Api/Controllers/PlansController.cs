@@ -32,9 +32,9 @@ public class PlansController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(DailyPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult<DailyPlanDto>> GetByDate([FromQuery] DateOnly fecha, CancellationToken ct)
+    public async Task<ActionResult<DailyPlanDto>> GetByDate([FromQuery] DateOnly date, CancellationToken ct)
     {
-        var plan = await _plans.GetByDateAsync(fecha, ct);
+        var plan = await _plans.GetByDateAsync(date, ct);
         return plan is null ? NoContent() : Ok(plan);
     }
 
@@ -45,7 +45,7 @@ public class PlansController : ControllerBase
     public async Task<ActionResult<DailyPlanDto>> Create(CreatePlanDto dto, CancellationToken ct)
     {
         var creado = await _plans.CreateAsync(dto, ct);
-        return CreatedAtAction(nameof(GetByDate), new { fecha = creado.Date }, creado);
+        return CreatedAtAction(nameof(GetByDate), new { date = creado.Date }, creado);
     }
 
     [HttpPut("{id:guid}")]

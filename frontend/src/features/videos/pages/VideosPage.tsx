@@ -12,9 +12,9 @@ import type { Video } from '../types'
 export function VideosPage() {
   const [videos, setVideos] = useState<Video[]>([])
   const [url, setUrl] = useState('')
-  const [titulo, setTitulo] = useState('')
-  const [plataforma, setPlataforma] = useState('')
-  const [transcripcion, setTranscripcion] = useState('')
+  const [title, setTitle] = useState('')
+  const [platform, setPlatform] = useState('')
+  const [transcript, setTranscript] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [abierto, setAbierto] = useState<string | null>(null)
@@ -33,15 +33,15 @@ export function VideosPage() {
     try {
       const nuevo = await videosService.create({
         url: url.trim(),
-        titulo: titulo.trim(),
-        plataforma: plataforma.trim() || null,
-        transcripcion: transcripcion.trim() || null,
+        title: title.trim(),
+        platform: platform.trim() || null,
+        transcript: transcript.trim() || null,
       })
       setVideos((prev) => [nuevo, ...prev])
       setUrl('')
-      setTitulo('')
-      setPlataforma('')
-      setTranscripcion('')
+      setTitle('')
+      setPlatform('')
+      setTranscript('')
     } catch (err) {
       setError(getApiErrorMessage(err))
     } finally {
@@ -50,7 +50,7 @@ export function VideosPage() {
   }
 
   async function borrar(video: Video) {
-    if (!window.confirm(`¿Eliminar el video "${video.titulo}"?`)) return
+    if (!window.confirm(`¿Eliminar el video "${video.title}"?`)) return
     setError(null)
     try {
       await videosService.remove(video.id)
@@ -82,17 +82,17 @@ export function VideosPage() {
             </label>
             <label>
               Título *
-              <input value={titulo} onChange={(e) => setTitulo(e.target.value)}
+              <input value={title} onChange={(e) => setTitle(e.target.value)}
                 placeholder="Título del video" required maxLength={200} />
             </label>
             <label>
               Plataforma (opcional)
-              <input value={plataforma} onChange={(e) => setPlataforma(e.target.value)}
+              <input value={platform} onChange={(e) => setPlatform(e.target.value)}
                 placeholder="YouTube, Platzi…" maxLength={50} />
             </label>
             <label>
               Transcripción (opcional, pegada a mano)
-              <textarea value={transcripcion} onChange={(e) => setTranscripcion(e.target.value)}
+              <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)}
                 rows={4} placeholder="Pega aquí el script/transcripción…" />
             </label>
             {error && <p className="error">{error}</p>}
@@ -109,12 +109,12 @@ export function VideosPage() {
               <li key={v.id} className="subject-item video-item">
                 <div className="subject-text">
                   <strong>
-                    <a href={v.url} target="_blank" rel="noreferrer">{v.titulo}</a>
+                    <a href={v.url} target="_blank" rel="noreferrer">{v.title}</a>
                   </strong>
                   <span className="muted">
-                    {v.plataforma && `${v.plataforma} · `}
-                    {v.notasAsociadas} nota(s) asociada(s)
-                    {v.transcripcion && (
+                    {v.platform && `${v.platform} · `}
+                    {v.linkedNotes} nota(s) asociada(s)
+                    {v.transcript && (
                       <>
                         {' · '}
                         <button type="button" className="link-boton"
@@ -124,8 +124,8 @@ export function VideosPage() {
                       </>
                     )}
                   </span>
-                  {abierto === v.id && v.transcripcion && (
-                    <p className="transcripcion muted">{v.transcripcion}</p>
+                  {abierto === v.id && v.transcript && (
+                    <p className="transcripcion muted">{v.transcript}</p>
                   )}
                 </div>
                 <button className="ghost danger" onClick={() => borrar(v)}>

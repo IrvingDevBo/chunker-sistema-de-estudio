@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { Reminder, TipoRecordatorio } from '../types'
+import type { Reminder, ReminderType } from '../types'
 
 export const remindersService = {
   getAll: async (): Promise<Reminder[]> => {
@@ -7,13 +7,13 @@ export const remindersService = {
     return res.data
   },
 
-  create: async (tipo: TipoRecordatorio, hora: string, activo: boolean): Promise<Reminder> => {
-    const res = await axiosClient.post<Reminder>('/reminders', { tipo, hora, activo })
+  create: async (type: ReminderType, time: string, isActive: boolean): Promise<Reminder> => {
+    const res = await axiosClient.post<Reminder>('/reminders', { type, time, isActive })
     return res.data
   },
 
-  update: async (id: string, hora: string, activo: boolean): Promise<Reminder> => {
-    const res = await axiosClient.put<Reminder>(`/reminders/${id}`, { hora, activo })
+  update: async (id: string, time: string, isActive: boolean): Promise<Reminder> => {
+    const res = await axiosClient.put<Reminder>(`/reminders/${id}`, { time, isActive })
     return res.data
   },
 

@@ -20,11 +20,11 @@ export const topicsService = {
    */
   update: async (
     id: string,
-    nombre: string,
-    dificultad: number | null,
-    tiempoEstimadoMin: number | null = null,
+    name: string,
+    difficulty: number | null,
+    estimatedTimeMin: number | null = null,
   ): Promise<Topic> => {
-    const res = await axiosClient.put<Topic>(`/topics/${id}`, { nombre, dificultad, tiempoEstimadoMin })
+    const res = await axiosClient.put<Topic>(`/topics/${id}`, { name, difficulty, estimatedTimeMin })
     return res.data
   },
 

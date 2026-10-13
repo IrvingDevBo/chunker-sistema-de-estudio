@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
-import { pendientesService } from '../../pendientes/services/pendientesService'
-import type { Pendiente } from '../../pendientes/types'
+import { actionItemsService } from '../../actionItems/services/actionItemsService'
+import type { ActionItem } from '../../actionItems/types'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
-import type { EstadoPomodoro } from '../types'
+import type { PomodoroState } from '../types'
 
 interface Props {
-  estado: EstadoPomodoro
+  estado: PomodoroState
   /** Cierra el bloque: guarda logrado/bitácora y pasa al descanso. */
-  onCerrar: (logrado: boolean, bitacora: string) => void
+  onCerrar: (achieved: boolean, journal: string) => void
 }
 
 /**
@@ -30,17 +30,17 @@ interface Props {
  * filosofía — el criterio manda sobre el cronómetro).
  */
 export function CierrePhase({ estado, onCerrar }: Props) {
-  const [logrado, setLogrado] = useState<boolean | null>(null)
-  const [bitacora, setBitacora] = useState('')
-  const [pendientes, setPendientes] = useState<Pendiente[]>([])
+  const [achieved, setAchieved] = useState<boolean | null>(null)
+  const [journal, setBitacora] = useState('')
+  const [actionItems, setActionItems] = useState<ActionItem[]>([])
   const [nuevo, setNuevo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
-    pendientesService
+    actionItemsService
       .getByTopic(estado.topicId, true)
-      .then(setPendientes)
+      .then(setActionItems)
       .catch((e) => setError(getApiErrorMessage(e)))
   }, [estado.topicId])
 
@@ -49,8 +49,8 @@ export function CierrePhase({ estado, onCerrar }: Props) {
     setError(null)
     try {
       // Se ancla a la sesión: queda la traza de en qué bloque nació.
-      const p = await pendientesService.create(estado.topicId, nuevo.trim(), estado.sessionId)
-      setPendientes((prev) => [...prev, p])
+      const p = await actionItemsService.create(estado.topicId, nuevo.trim(), estado.sessionId)
+      setActionItems((prev) => [...prev, p])
       setNuevo('')
     } catch (e) {
       setError(getApiErrorMessage(e))
@@ -60,32 +60,32 @@ export function CierrePhase({ estado, onCerrar }: Props) {
   async function resolver(id: string) {
     setError(null)
     try {
-      await pendientesService.resolver(id)
-      setPendientes((prev) => prev.filter((p) => p.id !== id))
+      await actionItemsService.resolver(id)
+      setActionItems((prev) => prev.filter((p) => p.id !== id))
     } catch (e) {
       setError(getApiErrorMessage(e))
     }
   }
 
-  const focoMin = Math.round((estado.focoRealSeg ?? 0) / 60)
-  const estimado = estado.estimadoMin ?? 0
+  const focusMin = Math.round((estado.actualFocusSec ?? 0) / 60)
+  const estimado = estado.estimatedMin ?? 0
   // Porcentaje sobre lo estimado: >100% = tomó más de lo previsto. No es un
   // regaño, es calibración — con el contraste, la estimación mejora sola.
-  const porcentaje = estimado > 0 ? Math.round((focoMin / estimado) * 100) : null
+  const porcentaje = estimado > 0 ? Math.round((focusMin / estimado) * 100) : null
 
   return (
     <div className="fase fase-cierre">
-      <p className="fase-etiqueta">🏁 CIERRE — {estado.subjectNombre} · {estado.topicNombre}</p>
+      <p className="fase-etiqueta">🏁 CIERRE — {estado.subjectName} · {estado.topicName}</p>
 
-      {estado.objetivo && (
-        <p className="objetivo-bloque">🎯 {estado.objetivo}</p>
+      {estado.goal && (
+        <p className="objetivo-bloque">🎯 {estado.goal}</p>
       )}
 
       {/* Estimado vs. real del bloque recién terminado. */}
-      <p className="timer-grande" role="timer">{formatearTranscurrido((estado.focoRealSeg ?? 0) * 1000)}</p>
+      <p className="timer-grande" role="timer">{formatearTranscurrido((estado.actualFocusSec ?? 0) * 1000)}</p>
       {porcentaje !== null && (
         <p className={`muted cierre-comparacion ${porcentaje > 100 ? 'excedido' : ''}`}>
-          {focoMin} min de {estimado} estimados — {porcentaje}%
+          {focusMin} min de {estimado} estimados — {porcentaje}%
         </p>
       )}
 
@@ -103,17 +103,17 @@ export function CierrePhase({ estado, onCerrar }: Props) {
         <div className="cierre-logrado">
           <button
             type="button"
-            className={`ghost ${logrado === true ? 'activo' : ''}`}
-            aria-pressed={logrado === true}
-            onClick={() => setLogrado(true)}
+            className={`ghost ${achieved === true ? 'activo' : ''}`}
+            aria-pressed={achieved === true}
+            onClick={() => setAchieved(true)}
           >
             ✅ Sí, lo logré
           </button>
           <button
             type="button"
-            className={`ghost ${logrado === false ? 'activo' : ''}`}
-            aria-pressed={logrado === false}
-            onClick={() => setLogrado(false)}
+            className={`ghost ${achieved === false ? 'activo' : ''}`}
+            aria-pressed={achieved === false}
+            onClick={() => setAchieved(false)}
           >
             ⭕ No del todo
           </button>
@@ -122,7 +122,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
         <label>
           Bitácora (opcional): qué hiciste o encontraste
           <textarea
-            value={bitacora}
+            value={journal}
             onChange={(e) => setBitacora(e.target.value)}
             rows={4}
             maxLength={2000}
@@ -132,13 +132,13 @@ export function CierrePhase({ estado, onCerrar }: Props) {
 
         {/* --- Pendientes de la tarea (Fase 8.3) --- */}
         <p className="muted etiqueta-seccion">📌 Pendientes de esta tarea:</p>
-        {pendientes.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
+        {actionItems.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
         <ul className="lista-pendientes">
-          {pendientes.map((p) => (
+          {actionItems.map((p) => (
             <li key={p.id}>
               <label className="check">
                 <input type="checkbox" onChange={() => resolver(p.id)} />
-                {p.texto}
+                {p.text}
               </label>
             </li>
           ))}
@@ -166,13 +166,13 @@ export function CierrePhase({ estado, onCerrar }: Props) {
 
         <button
           type="button"
-          disabled={logrado === null || guardando}
+          disabled={achieved === null || guardando}
           onClick={() => {
             setGuardando(true)
-            onCerrar(logrado!, bitacora)
+            onCerrar(achieved!, journal)
           }}
         >
-          {logrado === null ? 'Marca si lo lograste para continuar' : 'Cerrar bloque y descansar 🌙'}
+          {achieved === null ? 'Marca si lo lograste para continuar' : 'Cerrar bloque y descansar 🌙'}
         </button>
       </div>
     </div>

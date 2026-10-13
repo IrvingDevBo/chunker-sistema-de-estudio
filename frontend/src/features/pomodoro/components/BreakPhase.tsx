@@ -1,9 +1,9 @@
 import { formatearTiempo } from '../hooks/usePomodoroTimer'
-import type { EstadoPomodoro } from '../types'
+import type { PomodoroState } from '../types'
 
 interface Props {
   msRestantes: number
-  estado: EstadoPomodoro
+  estado: PomodoroState
 }
 
 /**
@@ -21,8 +21,8 @@ interface Props {
  * debe mandar, porque el objetivo es volver.
  */
 export function BreakPhase({ msRestantes, estado }: Props) {
-  const trabajadoMin = Math.round(((estado.focoRealSeg ?? 0) + (estado.notasRealSeg ?? 0)) / 60)
-  const esCronometro = estado.modo === 'Cronometro'
+  const workedMin = Math.round(((estado.actualFocusSec ?? 0) + (estado.actualNotesSec ?? 0)) / 60)
+  const esCronometro = estado.mode === 'Cronometro'
 
   return (
     <div className="overlay-descanso" role="timer" aria-label="Descanso sin pantalla">
@@ -30,9 +30,9 @@ export function BreakPhase({ msRestantes, estado }: Props) {
       <p className="descanso-timer">{formatearTiempo(msRestantes)}</p>
 
       {/* Fase 7.4: el porqué del número, no solo el número. */}
-      {esCronometro && estado.descansoMin !== undefined && (
+      {esCronometro && estado.breakMin !== undefined && (
         <p className="descanso-calculo">
-          Trabajaste {trabajadoMin} min → descanso de {estado.descansoMin} min
+          Trabajaste {workedMin} min → descanso de {estado.breakMin} min
         </p>
       )}
 

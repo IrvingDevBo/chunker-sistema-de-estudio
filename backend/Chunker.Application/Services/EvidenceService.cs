@@ -30,9 +30,9 @@ public interface IEvidenceService
 /// </summary>
 public class EvidenceService : IEvidenceService
 {
-    private readonly IBridgeRepository _puente;
+    private readonly IBridgeRepository _bridge;
 
-    public EvidenceService(IBridgeRepository puente) => _puente = puente;
+    public EvidenceService(IBridgeRepository bridge) => _bridge = bridge;
 
     /// <summary>
     /// Convierte un día local completo al rango de instantes UTC equivalente.
@@ -51,10 +51,10 @@ public class EvidenceService : IEvidenceService
     {
         var (fromUtc, toUtc) = LocalDayUtcRange(localDate);
 
-        var sessions = await _puente.GetSessionsAsync(fromUtc, toUtc, ct);
-        var grades = await _puente.GetGradesAsync(fromUtc, toUtc, ct);
-        var (resolved, open) = await _puente.GetActionItemsAsync(fromUtc, toUtc, ct);
-        var rounds = await _puente.GetClosedRoundsAsync(fromUtc, toUtc, ct);
+        var sessions = await _bridge.GetSessionsAsync(fromUtc, toUtc, ct);
+        var grades = await _bridge.GetGradesAsync(fromUtc, toUtc, ct);
+        var (resolved, open) = await _bridge.GetActionItemsAsync(fromUtc, toUtc, ct);
+        var rounds = await _bridge.GetClosedRoundsAsync(fromUtc, toUtc, ct);
 
         var completed = sessions.Where(s => s.Completed).ToList();
 

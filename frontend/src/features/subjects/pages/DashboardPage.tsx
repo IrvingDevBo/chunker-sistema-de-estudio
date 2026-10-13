@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { plansService } from '../../plans/services/plansService'
-import type { PlanDiario } from '../../plans/types'
+import type { DailyPlan } from '../../plans/types'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { statsService, type Stats } from '../../stats/services/statsService'
 import { studyService } from '../../study/services/studyService'
 import type { NotasSinTarjetas } from '../../study/types'
 import { useSubjects } from '../hooks/useSubjects'
-import type { Subject, TipoMateria } from '../types'
+import type { Subject, SubjectType } from '../types'
 
 /**
  * Lista de materias o de proyectos (Fase 8.1). Se extrae como componente
@@ -24,7 +24,7 @@ function ListaSubjects({
 }: {
   titulo: string
   items: Subject[]
-  onDelete: (id: string, nombre: string) => void
+  onDelete: (id: string, name: string) => void
 }) {
   if (items.length === 0) return null
   return (
@@ -35,14 +35,14 @@ function ListaSubjects({
           <li key={s.id} className="subject-item">
             <span className="subject-color" style={{ backgroundColor: s.color ?? '#64748b' }} />
             <div className="subject-text">
-              <strong>{s.nombre}</strong>
-              {s.descripcion && <span className="muted">{s.descripcion}</span>}
+              <strong>{s.name}</strong>
+              {s.description && <span className="muted">{s.description}</span>}
             </div>
             {/* Fase 8.4: acceso directo al estimado-vs-real de esta materia. */}
             <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
               📊
             </Link>
-            <button className="ghost danger" onClick={() => onDelete(s.id, s.nombre)}>
+            <button className="ghost danger" onClick={() => onDelete(s.id, s.name)}>
               Eliminar
             </button>
           </li>
@@ -71,7 +71,7 @@ export function DashboardPage() {
 
   // Plan de HOY (Fase 5.3): lo que planeaste anoche. Se muestra como accesos
   // directos a esos temas — retoma el hilo sin pensar qué tocaba.
-  const [planHoy, setPlanHoy] = useState<PlanDiario | null>(null)
+  const [planHoy, setPlanHoy] = useState<DailyPlan | null>(null)
   useEffect(() => {
     plansService.getToday().then(setPlanHoy).catch(() => setPlanHoy(null))
   }, [])
@@ -84,11 +84,11 @@ export function DashboardPage() {
     studyService.getNotasSinTarjetas().then(setSinTarjetas).catch(() => setSinTarjetas(null))
   }, [])
 
-  const [nombre, setNombre] = useState('')
-  const [descripcion, setDescripcion] = useState('')
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
   const [color, setColor] = useState('#7c3aed')
   // Fase 8.1: qué se crea — una materia (estudio) o un proyecto (trabajo).
-  const [tipo, setTipo] = useState<TipoMateria>('Estudio')
+  const [type, setType] = useState<SubjectType>('Estudio')
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -97,9 +97,9 @@ export function DashboardPage() {
     setFormError(null)
     setSaving(true)
     try {
-      await create({ nombre, descripcion: descripcion || null, color, tipo })
-      setNombre('')
-      setDescripcion('')
+      await create({ name, description: description || null, color, type })
+      setName('')
+      setDescription('')
     } catch (err) {
       setFormError(getApiErrorMessage(err))
     } finally {
@@ -107,10 +107,10 @@ export function DashboardPage() {
     }
   }
 
-  async function handleDelete(id: string, nombreMateria: string) {
+  async function handleDelete(id: string, subjectName: string) {
     // confirm nativo: suficiente para la Fase 0; se reemplazará por un
     // modal propio cuando exista el sistema de diseño.
-    if (!window.confirm(`¿Eliminar la materia "${nombreMateria}"?`)) return
+    if (!window.confirm(`¿Eliminar la materia "${subjectName}"?`)) return
     try {
       await remove(id)
     } catch (err) {
@@ -145,7 +145,7 @@ export function DashboardPage() {
               🍅 Empezar a estudiar
             </Link>
             <Link to="/repaso" className="boton-link secundario">
-              🔁 Repasar{stats && stats.repasosPendientes > 0 && ` (${stats.repasosPendientes})`}
+              🔁 Repasar{stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
             </Link>
             <Link to="/intercalar" className="boton-link secundario">
               🔀 Intercalar
@@ -201,11 +201,11 @@ export function DashboardPage() {
                     // Ítem anclado a un tema → acceso directo a ese tema en la
                     // Biblioteca vía query params (?subject=&topic=).
                     <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
-                      📌 {item.texto}
-                      <span className="muted"> · {item.subjectNombre} / {item.topicNombre}</span>
+                      📌 {item.text}
+                      <span className="muted"> · {item.subjectName} / {item.topicName}</span>
                     </Link>
                   ) : (
-                    <span>📌 {item.texto}</span>
+                    <span>📌 {item.text}</span>
                   )}
                 </li>
               ))}
@@ -225,13 +225,13 @@ export function DashboardPage() {
             <ul className="plan-hoy-lista">
               {/* Hasta 3: el mismo tope que el planner. Una lista larga se
                   lee como una deuda y se deja de mirar. */}
-              {sinTarjetas.notas.slice(0, 3).map((n) => (
+              {sinTarjetas.notes.slice(0, 3).map((n) => (
                 <li key={n.id}>
-                  <Link to={`/biblioteca?subject=${n.subjectId}&topic=${n.temaId}`}>
-                    📄 {n.titulo}
+                  <Link to={`/biblioteca?subject=${n.subjectId}&topic=${n.topicId}`}>
+                    📄 {n.title}
                     <span className="muted">
-                      {' '}· {n.materiaNombre} / {n.temaNombre} · hace{' '}
-                      {n.diasDesdeCreacion === 1 ? '1 día' : `${n.diasDesdeCreacion} días`}
+                      {' '}· {n.subjectName} / {n.topicName} · hace{' '}
+                      {n.daysSinceCreation === 1 ? '1 día' : `${n.daysSinceCreation} días`}
                     </span>
                   </Link>
                 </li>
@@ -242,7 +242,7 @@ export function DashboardPage() {
             )}
             <p className="microtexto-pedagogico">
               Ábrelas y crea sus tarjetas.{' '}
-              <WhyBox titulo="¿por qué no basta con haberla escrito?">
+              <WhyBox title="¿por qué no basta con haberla escrito?">
                 Escribir la nota es <strong>elaboración</strong>: te obliga a poner el material
                 en tus palabras, y por eso funciona. Pero lo que fija el recuerdo a largo plazo
                 es <strong>recuperarlo</strong> después, cuando ya se estaba borrando — y para
@@ -260,34 +260,34 @@ export function DashboardPage() {
           <section className="card stats-card">
             <div className="stats-fila">
               <div className="stat">
-                <span className="stat-numero">🔥 {stats.rachaDias}</span>
-                <span className="muted">{stats.rachaDias === 1 ? 'día de racha' : 'días de racha'}</span>
+                <span className="stat-numero">🔥 {stats.streakDays}</span>
+                <span className="muted">{stats.streakDays === 1 ? 'día de racha' : 'días de racha'}</span>
               </div>
               <div className="stat">
-                <span className="stat-numero">🍅 {stats.pomodorosHoy}</span>
-                <span className="muted">pomodoros hoy ({stats.pomodorosSemana} en 7 días)</span>
+                <span className="stat-numero">🍅 {stats.pomodorosToday}</span>
+                <span className="muted">pomodoros hoy ({stats.pomodorosThisWeek} en 7 días)</span>
               </div>
               <div className="stat">
-                <span className="stat-numero">🔁 {stats.repasosPendientes}</span>
-                <span className="muted">repasos pendientes ({stats.repasosHechosHoy} hechos hoy)</span>
+                <span className="stat-numero">🔁 {stats.pendingReviews}</span>
+                <span className="muted">repasos pendientes ({stats.reviewsDoneToday} hechos hoy)</span>
               </div>
               <div className="stat">
-                <span className="stat-numero">✍️ {stats.totalNotas}</span>
-                <span className="muted">notas · {stats.totalTarjetas} tarjetas</span>
+                <span className="stat-numero">✍️ {stats.totalNotes}</span>
+                <span className="muted">notas · {stats.totalCards} tarjetas</span>
               </div>
             </div>
-            {stats.porMateria.length > 0 && (
+            {stats.bySubject.length > 0 && (
               <p className="muted stats-materias">
-                {stats.porMateria.map((m) => `${m.materia}: ${m.pomodoros} 🍅`).join(' · ')}
+                {stats.bySubject.map((m) => `${m.subject}: ${m.pomodoros} 🍅`).join(' · ')}
               </p>
             )}
           </section>
         )}
 
         <section className="card">
-          <h2>{tipo === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
+          <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
           <p className="muted">
-            {tipo === 'Trabajo' ? (
+            {type === 'Trabajo' ? (
               <>
                 Un <strong>proyecto</strong> usa el mismo ciclo, pero cada bloque abre
                 declarando un objetivo y cierra con bitácora y pendientes:
@@ -306,18 +306,18 @@ export function DashboardPage() {
           <div className="modo-sesion">
             <button
               type="button"
-              className={`modo-opcion ${tipo === 'Estudio' ? 'activo' : ''}`}
-              aria-pressed={tipo === 'Estudio'}
-              onClick={() => setTipo('Estudio')}
+              className={`modo-opcion ${type === 'Estudio' ? 'activo' : ''}`}
+              aria-pressed={type === 'Estudio'}
+              onClick={() => setType('Estudio')}
             >
               📚 Materia
               <span className="muted">Estudiar (notas y repaso)</span>
             </button>
             <button
               type="button"
-              className={`modo-opcion ${tipo === 'Trabajo' ? 'activo' : ''}`}
-              aria-pressed={tipo === 'Trabajo'}
-              onClick={() => setTipo('Trabajo')}
+              className={`modo-opcion ${type === 'Trabajo' ? 'activo' : ''}`}
+              aria-pressed={type === 'Trabajo'}
+              onClick={() => setType('Trabajo')}
             >
               💼 Proyecto
               <span className="muted">Trabajar (objetivo y bitácora)</span>
@@ -326,15 +326,15 @@ export function DashboardPage() {
 
           <form className="row-form" onSubmit={handleCreate}>
             <input
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Ej. React, Álgebra, Inglés…"
               required
               maxLength={100}
             />
             <input
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
               placeholder="Descripción (opcional)"
               maxLength={500}
             />
@@ -367,12 +367,12 @@ export function DashboardPage() {
 
         <ListaSubjects
           titulo="📚 Mis materias"
-          items={subjects.filter((s) => s.tipo !== 'Trabajo')}
+          items={subjects.filter((s) => s.type !== 'Trabajo')}
           onDelete={handleDelete}
         />
         <ListaSubjects
           titulo="💼 Mis proyectos"
-          items={subjects.filter((s) => s.tipo === 'Trabajo')}
+          items={subjects.filter((s) => s.type === 'Trabajo')}
           onDelete={handleDelete}
         />
       </main>

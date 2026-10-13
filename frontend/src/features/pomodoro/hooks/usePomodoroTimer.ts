@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { EstadoPomodoro, Fase } from '../types'
+import type { PomodoroState, Phase } from '../types'
 
 /**
  * CONCEPTO: Timer robusto basado en TIMESTAMPS, no en contadores (PRD §8).
@@ -34,18 +34,18 @@ import type { EstadoPomodoro, Fase } from '../types'
 
 const STORAGE_KEY = 'chunker_pomodoro'
 
-function leerEstado(): EstadoPomodoro | null {
+function leerEstado(): PomodoroState | null {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw) as EstadoPomodoro
+    const parsed = JSON.parse(raw) as PomodoroState
     // Compatibilidad con ciclos ya guardados: los de antes de la Fase 7 no
     // traen `modo` y los de antes de la Fase 8 no traen `esTrabajo`. Sin estos
     // defaults, un ciclo a medias en localStorage se leería roto tras el deploy.
     return {
       ...parsed,
-      modo: parsed.modo ?? 'Temporizador',
-      esTrabajo: parsed.esTrabajo ?? false,
+      mode: parsed.mode ?? 'Temporizador',
+      isWork: parsed.isWork ?? false,
     }
   } catch {
     return null
@@ -53,42 +53,42 @@ function leerEstado(): EstadoPomodoro | null {
 }
 
 /** ¿Esta fase es cuenta ATRÁS? (si no, es cronómetro ascendente o sin reloj). */
-export function esCuentaAtras(estado: EstadoPomodoro): boolean {
-  if (estado.fase === 'sinPantalla') return true
-  if (estado.fase === 'foco') return estado.modo === 'Temporizador'
+export function esCuentaAtras(estado: PomodoroState): boolean {
+  if (estado.phase === 'sinPantalla') return true
+  if (estado.phase === 'foco') return estado.mode === 'Temporizador'
   return false // esperandoNota, notas, cierre, terminado
 }
 
 /** Duración de la fase actual, solo para las de cuenta atrás. */
-function duracionFaseMs(estado: EstadoPomodoro): number {
-  if (estado.fase === 'sinPantalla') {
+function duracionFaseMs(estado: PomodoroState): number {
+  if (estado.phase === 'sinPantalla') {
     // En cronómetro manda el descanso calculado (tabla Flowtime del backend);
     // si por lo que sea no llegó, se cae al valor configurado.
-    const min = estado.modo === 'Cronometro'
-      ? estado.descansoMin ?? estado.sinPantallaMin
-      : estado.sinPantallaMin
+    const min = estado.mode === 'Cronometro'
+      ? estado.breakMin ?? estado.offScreenMin
+      : estado.offScreenMin
     return min * 60_000
   }
-  if (estado.fase === 'foco' && estado.modo === 'Temporizador') {
-    return estado.focoMin * 60_000
+  if (estado.phase === 'foco' && estado.mode === 'Temporizador') {
+    return estado.focusMin * 60_000
   }
   return 0
 }
 
 export function usePomodoroTimer() {
-  const [estado, setEstado] = useState<EstadoPomodoro | null>(leerEstado)
+  const [estado, setEstado] = useState<PomodoroState | null>(leerEstado)
   const [ahora, setAhora] = useState(() => Date.now())
 
   // El intervalo SOLO repinta (setAhora): el tiempo real vive en los timestamps.
   // `esperandoNota` no tiene reloj, pero repintar es inofensivo y evita casos
   // borde al volver de un F5.
   useEffect(() => {
-    if (!estado || estado.fase === 'terminado') return
+    if (!estado || estado.phase === 'terminado') return
     const id = setInterval(() => setAhora(Date.now()), 500)
     return () => clearInterval(id)
   }, [estado])
 
-  const persistir = useCallback((nuevo: EstadoPomodoro | null) => {
+  const persistir = useCallback((nuevo: PomodoroState | null) => {
     if (nuevo) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
     } else {
@@ -98,13 +98,13 @@ export function usePomodoroTimer() {
   }, [])
 
   const iniciar = useCallback(
-    (config: Omit<EstadoPomodoro, 'fase' | 'faseInicioMs' | 'completados' | 'notasGuardadas'>) => {
+    (config: Omit<PomodoroState, 'phase' | 'phaseStartMs' | 'completed' | 'notesSaved'>) => {
       persistir({
         ...config,
-        fase: 'foco',
-        faseInicioMs: Date.now(),
-        completados: 0,
-        notasGuardadas: 0,
+        phase: 'foco',
+        phaseStartMs: Date.now(),
+        completed: 0,
+        notesSaved: 0,
       })
     },
     [persistir],
@@ -112,10 +112,10 @@ export function usePomodoroTimer() {
 
   /** Transición genérica interna: cambia de fase y reinicia el cronómetro de fase. */
   const cambiarFase = useCallback(
-    (fase: Fase, extra?: Partial<EstadoPomodoro>) => {
+    (phase: Phase, extra?: Partial<PomodoroState>) => {
       setEstado((actual) => {
         if (!actual) return actual
-        const nuevo = { ...actual, ...extra, fase, faseInicioMs: Date.now() }
+        const nuevo = { ...actual, ...extra, phase, phaseStartMs: Date.now() }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
         return nuevo
       })
@@ -132,14 +132,14 @@ export function usePomodoroTimer() {
   const terminarFoco = useCallback(() => {
     setEstado((actual) => {
       if (!actual) return actual
-      const focoRealSeg = Math.max(0, Math.round((Date.now() - actual.faseInicioMs) / 1000))
-      const nuevo: EstadoPomodoro = {
+      const actualFocusSec = Math.max(0, Math.round((Date.now() - actual.phaseStartMs) / 1000))
+      const nuevo: PomodoroState = {
         ...actual,
-        focoRealSeg,
+        actualFocusSec,
         // Fase 8: en trabajo el foco desemboca en el CIERRE (bitácora), no en
         // la nota de memoria. Misma idea, distinto contenido.
-        fase: actual.esTrabajo ? 'cierre' : 'esperandoNota',
-        faseInicioMs: Date.now(),
+        phase: actual.isWork ? 'cierre' : 'esperandoNota',
+        phaseStartMs: Date.now(),
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
@@ -154,16 +154,16 @@ export function usePomodoroTimer() {
    * quien llama (lo pide al backend en modo cronómetro); si no viene, se usa la
    * duración configurada.
    */
-  const irASinPantalla = useCallback((descansoMin?: number) => {
+  const irASinPantalla = useCallback((breakMin?: number) => {
     setEstado((actual) => {
       if (!actual) return actual
-      const notasRealSeg = Math.max(0, Math.round((Date.now() - actual.faseInicioMs) / 1000))
-      const nuevo: EstadoPomodoro = {
+      const actualNotesSec = Math.max(0, Math.round((Date.now() - actual.phaseStartMs) / 1000))
+      const nuevo: PomodoroState = {
         ...actual,
-        notasRealSeg,
-        descansoMin: descansoMin ?? actual.descansoMin,
-        fase: 'sinPantalla',
-        faseInicioMs: Date.now(),
+        actualNotesSec,
+        breakMin: breakMin ?? actual.breakMin,
+        phase: 'sinPantalla',
+        phaseStartMs: Date.now(),
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
@@ -175,10 +175,10 @@ export function usePomodoroTimer() {
    * manda al backend todavía: el POST /complete ocurre al final del descanso
    * (cuando el ciclo está completo de verdad), así que se conserva aquí.
    */
-  const registrarCierre = useCallback((logrado: boolean, bitacora: string) => {
+  const registrarCierre = useCallback((achieved: boolean, journal: string) => {
     setEstado((actual) => {
       if (!actual) return actual
-      const nuevo: EstadoPomodoro = { ...actual, logrado, bitacora: bitacora.trim() || undefined }
+      const nuevo: PomodoroState = { ...actual, achieved, journal: journal.trim() || undefined }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
     })
@@ -196,10 +196,10 @@ export function usePomodoroTimer() {
    * NO toca `logrado`: ese campo es del modo Trabajo y debe quedar null, que es
    * lo que permite distinguir los dos tipos de bitácora sin una etiqueta nueva.
    */
-  const registrarBitacora = useCallback((bitacora: string) => {
+  const registrarBitacora = useCallback((journal: string) => {
     setEstado((actual) => {
       if (!actual) return actual
-      const nuevo: EstadoPomodoro = { ...actual, bitacora: bitacora.trim() || undefined }
+      const nuevo: PomodoroState = { ...actual, journal: journal.trim() || undefined }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
     })
@@ -208,7 +208,7 @@ export function usePomodoroTimer() {
   const marcarNotaGuardada = useCallback(() => {
     setEstado((actual) => {
       if (!actual) return actual
-      const nuevo = { ...actual, notasGuardadas: actual.notasGuardadas + 1 }
+      const nuevo = { ...actual, notesSaved: actual.notesSaved + 1 }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
     })
@@ -218,11 +218,11 @@ export function usePomodoroTimer() {
   const terminarCiclo = useCallback(() => {
     setEstado((actual) => {
       if (!actual) return actual
-      const nuevo: EstadoPomodoro = {
+      const nuevo: PomodoroState = {
         ...actual,
-        fase: 'terminado',
-        faseInicioMs: Date.now(),
-        completados: actual.completados + 1,
+        phase: 'terminado',
+        phaseStartMs: Date.now(),
+        completed: actual.completed + 1,
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
@@ -235,16 +235,16 @@ export function usePomodoroTimer() {
       cambiarFase('foco', {
         sessionId: nuevoSessionId,
         // Los tiempos del ciclo anterior no deben arrastrarse al nuevo.
-        focoRealSeg: undefined,
-        notasRealSeg: undefined,
-        descansoMin: undefined,
+        actualFocusSec: undefined,
+        actualNotesSec: undefined,
+        breakMin: undefined,
         // Fase 8: el CIERRE del bloque anterior no debe arrastrarse (cada
         // bloque se juzga solo). El objetivo y la estimación SÍ se conservan:
         // la sesión nueva se creó con ellos en el backend, así que el estado
         // local debe coincidir. Para declarar otro objetivo, "Terminar por hoy"
         // y volver a abrir.
-        logrado: undefined,
-        bitacora: undefined,
+        achieved: undefined,
+        journal: undefined,
       }),
     [cambiarFase],
   )
@@ -252,7 +252,7 @@ export function usePomodoroTimer() {
   /** Abandona (cancelar a medias) o cierra la sesión de estudio. */
   const salir = useCallback(() => persistir(null), [persistir])
 
-  const msTranscurridos = estado ? Math.max(0, ahora - estado.faseInicioMs) : 0
+  const msTranscurridos = estado ? Math.max(0, ahora - estado.phaseStartMs) : 0
 
   const msRestantes = estado && esCuentaAtras(estado)
     ? Math.max(0, duracionFaseMs(estado) - msTranscurridos)

@@ -34,11 +34,11 @@ public class BreakCalculatorTests
     [InlineData(1499, 5)] // 1499s / 60 = 24 (floor) -> tramo < 25 -> 5
     [InlineData(1500, 8)] // 1500s / 60 = 25 (exacto) -> tramo 25-50 -> 8
     // caracteriza: un negativo no es un caso de error, se trata como 0
-    // (Math.Max(0, trabajadoSeg)) y cae en el tramo más bajo.
+    // (Math.Max(0, workedSec)) y cae en el tramo más bajo.
     [InlineData(-10, 5)]
     public void BreakMinFromSeconds_Redondea_Hacia_Abajo_Y_Trata_Negativos_Como_Cero(
-        int trabajadoSeg, int esperadoMin)
+        int workedSec, int esperadoMin)
     {
-        Assert.Equal(esperadoMin, BreakCalculator.BreakMinFromSeconds(trabajadoSeg));
+        Assert.Equal(esperadoMin, BreakCalculator.BreakMinFromSeconds(workedSec));
     }
 }

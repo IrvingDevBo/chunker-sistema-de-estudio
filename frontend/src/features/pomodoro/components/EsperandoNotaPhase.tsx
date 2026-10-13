@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
-import type { EstadoPomodoro } from '../types'
+import type { PomodoroState } from '../types'
 
 /** Fase 12.1: el tope real del campo `Bitacora` (validado también en el backend). */
 const MAX_BITACORA = 8000
 
 interface Props {
-  estado: EstadoPomodoro
+  estado: PomodoroState
   onCrearNota: () => void
   /** Fase 12.1: cerrar la sesión como bitácora, sin crear ninguna nota. */
-  onGuardarBitacora: (texto: string) => void
+  onGuardarBitacora: (text: string) => void
 }
 
 /**
@@ -30,15 +30,15 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
   // El área de texto no está desde el principio: la salida por defecto sigue
   // siendo crear la nota. La bitácora es la excepción, y se pide explícitamente.
   const [escribiendoBitacora, setEscribiendoBitacora] = useState(false)
-  const [bitacora, setBitacora] = useState('')
+  const [journal, setBitacora] = useState('')
 
   return (
     <div className="fase fase-esperando-nota">
-      <p className="fase-etiqueta">✅ Foco terminado — {estado.subjectNombre} · {estado.topicNombre}</p>
+      <p className="fase-etiqueta">✅ Foco terminado — {estado.subjectName} · {estado.topicName}</p>
 
-      {estado.focoRealSeg !== undefined && (
+      {estado.actualFocusSec !== undefined && (
         <p className="timer-grande" role="timer">
-          {formatearTranscurrido(estado.focoRealSeg * 1000)}
+          {formatearTranscurrido(estado.actualFocusSec * 1000)}
         </p>
       )}
       <p className="muted">de foco real. El reloj de notas no corre todavía.</p>
@@ -80,7 +80,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
         <div className="card bitacora-estudio">
           <p className="microtexto-pedagogico">
             Pega aquí lo que hiciste o la guía que seguiste.{' '}
-            <WhyBox titulo="¿por qué no crear una tarjeta de esto?">
+            <WhyBox title="¿por qué no crear una tarjeta de esto?">
               Un procedimiento no se aprende recordándolo de memoria: se consulta cuando
               hace falta y se aprende repitiéndolo. Convertirlo en tarjetas llenaría tu cola
               de repaso de pasos que en tres meses estarán desactualizados. Aun así el
@@ -88,16 +88,16 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
             </WhyBox>
           </p>
           <textarea
-            value={bitacora}
+            value={journal}
             onChange={(e) => setBitacora(e.target.value)}
             rows={10}
             maxLength={MAX_BITACORA}
             autoFocus
             placeholder="Pasos que seguí, comandos, configuración…"
           />
-          <p className="muted">{bitacora.length} / {MAX_BITACORA}</p>
+          <p className="muted">{journal.length} / {MAX_BITACORA}</p>
           <div className="acciones-nota">
-            <button onClick={() => onGuardarBitacora(bitacora)} disabled={!bitacora.trim()}>
+            <button onClick={() => onGuardarBitacora(journal)} disabled={!journal.trim()}>
               📋 Guardar y descansar
             </button>
             <button className="ghost pequeno" onClick={() => setEscribiendoBitacora(false)}>

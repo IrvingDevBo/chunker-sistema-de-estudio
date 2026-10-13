@@ -2,18 +2,18 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
-import { RepasoPage } from './features/cards/pages/RepasoPage'
-import { ImportarPage } from './features/importar/pages/ImportarPage'
-import { BancosPage } from './features/bancos/pages/BancosPage'
-import { MetodologiaPage } from './features/metodologia/pages/MetodologiaPage'
-import { PuentePage } from './features/puente/pages/PuentePage'
-import { MetricasPage } from './features/metricas/pages/MetricasPage'
-import { BibliotecaPage } from './features/notes/pages/BibliotecaPage'
-import { PlanificarPage } from './features/plans/pages/PlanificarPage'
-import { RondasPage } from './features/rondas/pages/RondasPage'
-import { EstudiarPage } from './features/pomodoro/pages/EstudiarPage'
-import { AjustesPage } from './features/reminders/pages/AjustesPage'
-import { IntercalarPage } from './features/study/pages/IntercalarPage'
+import { ReviewPage } from './features/cards/pages/ReviewPage'
+import { ImportPage } from './features/import/pages/ImportPage'
+import { BanksPage } from './features/banks/pages/BanksPage'
+import { MethodologyPage } from './features/methodology/pages/MethodologyPage'
+import { BridgePage } from './features/bridge/pages/BridgePage'
+import { MetricsPage } from './features/metrics/pages/MetricsPage'
+import { LibraryPage } from './features/notes/pages/LibraryPage'
+import { PlanPage } from './features/plans/pages/PlanPage'
+import { RoundsPage } from './features/rounds/pages/RoundsPage'
+import { StudyPage } from './features/pomodoro/pages/StudyPage'
+import { SettingsPage } from './features/reminders/pages/SettingsPage'
+import { InterleavePage } from './features/study/pages/InterleavePage'
 import { VideosPage } from './features/videos/pages/VideosPage'
 import { DashboardPage } from './features/subjects/pages/DashboardPage'
 
@@ -29,19 +29,19 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/estudiar" element={<EstudiarPage />} />
-        <Route path="/biblioteca" element={<BibliotecaPage />} />
-        <Route path="/repaso" element={<RepasoPage />} />
+        <Route path="/estudiar" element={<StudyPage />} />
+        <Route path="/biblioteca" element={<LibraryPage />} />
+        <Route path="/repaso" element={<ReviewPage />} />
         <Route path="/videos" element={<VideosPage />} />
-        <Route path="/importar" element={<ImportarPage />} />
-        <Route path="/planificar" element={<PlanificarPage />} />
-        <Route path="/ajustes" element={<AjustesPage />} />
-        <Route path="/intercalar" element={<IntercalarPage />} />
-        <Route path="/rondas" element={<RondasPage />} />
-        <Route path="/bancos" element={<BancosPage />} />
-        <Route path="/metricas" element={<MetricasPage />} />
-        <Route path="/metodologia" element={<MetodologiaPage />} />
-        <Route path="/puente" element={<PuentePage />} />
+        <Route path="/importar" element={<ImportPage />} />
+        <Route path="/planificar" element={<PlanPage />} />
+        <Route path="/ajustes" element={<SettingsPage />} />
+        <Route path="/intercalar" element={<InterleavePage />} />
+        <Route path="/rondas" element={<RoundsPage />} />
+        <Route path="/bancos" element={<BanksPage />} />
+        <Route path="/metricas" element={<MetricsPage />} />
+        <Route path="/metodologia" element={<MethodologyPage />} />
+        <Route path="/puente" element={<BridgePage />} />
       </Route>
 
       {/* Cualquier ruta desconocida vuelve al inicio. */}

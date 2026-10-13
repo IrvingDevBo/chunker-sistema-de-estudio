@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { RecordatoriosWatcher } from '../../reminders/components/RecordatoriosWatcher'
+import { RemindersWatcher } from '../../reminders/components/RemindersWatcher'
 import { ServerStatusIndicator } from '../../system/components/ServerStatusIndicator'
 import { useAuth } from '../hooks/useAuth'
 
@@ -10,7 +10,7 @@ import { useAuth } from '../hooks/useAuth'
  * hija cuando la guardia pasa. Nota: esto es UX, no seguridad — la seguridad
  * real la impone el backend rechazando requests sin JWT válido.
  *
- * Fase 5.2: aquí se monta el <RecordatoriosWatcher> — así el vigilante de
+ * Fase 5.2: aquí se monta el <RemindersWatcher> — así el vigilante de
  * recordatorios está activo en TODA la app con sesión (sea cual sea la ruta),
  * y su banner puede aparecer sobre cualquier pantalla.
  */
@@ -19,7 +19,7 @@ export function ProtectedRoute() {
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return (
     <>
-      <RecordatoriosWatcher />
+      <RemindersWatcher />
       <ServerStatusIndicator />
       <Outlet />
     </>

@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { CreateSubject, Subject, TipoMateria } from '../types'
+import type { CreateSubject, Subject, SubjectType } from '../types'
 
 /**
  * Servicio de la feature "subjects". Nótese que aquí no hay NADA de auth:
@@ -24,7 +24,7 @@ export const subjectsService = {
    */
   update: async (
     id: string,
-    data: { nombre: string; descripcion?: string | null; color?: string | null; tipo?: TipoMateria },
+    data: { name: string; description?: string | null; color?: string | null; type?: SubjectType },
   ): Promise<Subject> => {
     const res = await axiosClient.put<Subject>(`/subjects/${id}`, data)
     return res.data

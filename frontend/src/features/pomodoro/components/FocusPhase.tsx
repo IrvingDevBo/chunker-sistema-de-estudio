@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { formatearTiempo, formatearTranscurrido } from '../hooks/usePomodoroTimer'
 import { pomodoroService } from '../services/pomodoroService'
-import type { Distraction, EstadoPomodoro } from '../types'
+import type { Distraction, PomodoroState } from '../types'
 
 interface Props {
-  estado: EstadoPomodoro
+  estado: PomodoroState
   msRestantes: number
   /** Fase 7.1: tiempo transcurrido (el que manda en modo cronómetro). */
   msTranscurridos: number
@@ -22,17 +22,17 @@ interface Props {
  * working memory (~4 huecos, técnica 11 del curso) sin romper el foco.
  */
 export function FocusPhase({ estado, msRestantes, msTranscurridos, onCancelar, onTerminarFoco }: Props) {
-  const esCronometro = estado.modo === 'Cronometro'
-  const [texto, setTexto] = useState('')
+  const esCronometro = estado.mode === 'Cronometro'
+  const [text, setTexto] = useState('')
   const [distracciones, setDistracciones] = useState<Distraction[]>([])
   const [error, setError] = useState<string | null>(null)
 
   async function anotarDistraccion(e: FormEvent) {
     e.preventDefault()
-    if (!texto.trim()) return
+    if (!text.trim()) return
     setError(null)
     try {
-      const d = await pomodoroService.addDistraction(estado.sessionId, texto.trim())
+      const d = await pomodoroService.addDistraction(estado.sessionId, text.trim())
       setDistracciones((prev) => [...prev, d])
       setTexto('') // input limpio al instante: la mente ya lo soltó
     } catch (err) {
@@ -48,7 +48,7 @@ export function FocusPhase({ estado, msRestantes, msTranscurridos, onCancelar, o
 
   return (
     <div className="fase fase-foco">
-      <p className="fase-etiqueta">🎯 FOCO — {estado.subjectNombre} · {estado.topicNombre}</p>
+      <p className="fase-etiqueta">🎯 FOCO — {estado.subjectName} · {estado.topicName}</p>
 
       {/* Fase 7.1: en cronómetro el reloj SUBE y no termina solo. */}
       <p className="timer-grande" role="timer" aria-live="off">
@@ -66,12 +66,12 @@ export function FocusPhase({ estado, msRestantes, msTranscurridos, onCancelar, o
 
       <form className="bandeja" onSubmit={anotarDistraccion}>
         <input
-          value={texto}
+          value={text}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Anota el pensamiento intruso y suéltalo…"
           maxLength={300}
         />
-        <button type="submit" className="ghost" disabled={!texto.trim()}>
+        <button type="submit" className="ghost" disabled={!text.trim()}>
           Soltar
         </button>
       </form>
@@ -81,7 +81,7 @@ export function FocusPhase({ estado, msRestantes, msTranscurridos, onCancelar, o
         <ul className="lista-distracciones">
           {distracciones.map((d) => (
             <li key={d.id} className="muted">
-              💭 {d.texto}
+              💭 {d.text}
             </li>
           ))}
         </ul>

@@ -1,28 +1,28 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { CreatePlanItem, PlanDiario } from '../types'
+import type { CreatePlanItem, DailyPlan } from '../types'
 
 /**
  * Servicio del planner. Los GET devuelven 204 (sin cuerpo) cuando no hay plan;
  * axios entrega `data` vacío, así que se normaliza a `null`.
  */
 export const plansService = {
-  getToday: async (): Promise<PlanDiario | null> => {
-    const res = await axiosClient.get<PlanDiario | ''>('/plans/today')
-    return res.status === 204 || !res.data ? null : (res.data as PlanDiario)
+  getToday: async (): Promise<DailyPlan | null> => {
+    const res = await axiosClient.get<DailyPlan | ''>('/plans/today')
+    return res.status === 204 || !res.data ? null : (res.data as DailyPlan)
   },
 
-  getByFecha: async (fecha: string): Promise<PlanDiario | null> => {
-    const res = await axiosClient.get<PlanDiario | ''>('/plans', { params: { fecha } })
-    return res.status === 204 || !res.data ? null : (res.data as PlanDiario)
+  getByDate: async (date: string): Promise<DailyPlan | null> => {
+    const res = await axiosClient.get<DailyPlan | ''>('/plans', { params: { date } })
+    return res.status === 204 || !res.data ? null : (res.data as DailyPlan)
   },
 
-  create: async (fecha: string, items: CreatePlanItem[]): Promise<PlanDiario> => {
-    const res = await axiosClient.post<PlanDiario>('/plans', { fecha, items })
+  create: async (date: string, items: CreatePlanItem[]): Promise<DailyPlan> => {
+    const res = await axiosClient.post<DailyPlan>('/plans', { date, items })
     return res.data
   },
 
-  update: async (id: string, items: CreatePlanItem[]): Promise<PlanDiario> => {
-    const res = await axiosClient.put<PlanDiario>(`/plans/${id}`, { items })
+  update: async (id: string, items: CreatePlanItem[]): Promise<DailyPlan> => {
+    const res = await axiosClient.put<DailyPlan>(`/plans/${id}`, { items })
     return res.data
   },
 
@@ -32,7 +32,7 @@ export const plansService = {
 }
 
 /** Fecha local "YYYY-MM-DD" desplazada `dias` (0 = hoy, 1 = mañana). */
-export function fechaLocal(dias = 0): string {
+export function localDate(dias = 0): string {
   const d = new Date()
   d.setDate(d.getDate() + dias)
   // toLocaleDateString con formato ISO manual para evitar el corrimiento de

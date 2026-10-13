@@ -24,14 +24,14 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   // --- Fase 11.3: edición en línea de una tarjeta existente.
   const [editandoId, setEditandoId] = useState<string | null>(null)
-  const [edPregunta, setEdPregunta] = useState('')
-  const [edRespuesta, setEdRespuesta] = useState('')
-  const [edMetafora, setEdMetafora] = useState('')
+  const [edQuestion, setEdQuestion] = useState('')
+  const [edAnswer, setEdAnswer] = useState('')
+  const [edMetaphor, setEdMetaphor] = useState('')
   const [resaltada, setResaltada] = useState<string | null>(null)
-  const [pregunta, setPregunta] = useState('')
-  const [respuesta, setRespuesta] = useState('')
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
   // Fase 7.5: metáfora opcional (se muestra al repasar, tras revelar).
-  const [metafora, setMetafora] = useState('')
+  const [metaphor, setMetaphor] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
@@ -48,14 +48,14 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
     setGuardando(true)
     try {
       const nueva = await cardsService.create(
-        noteId, pregunta.trim(), respuesta.trim(), metafora.trim() || null,
+        noteId, question.trim(), answer.trim(), metaphor.trim() || null,
       )
       const lista = [...cards, nueva]
       setCards(lista)
       onTotalCambio(lista.length)
-      setPregunta('')
-      setRespuesta('')
-      setMetafora('')
+      setQuestion('')
+      setAnswer('')
+      setMetaphor('')
     } catch (err) {
       setError(getApiErrorMessage(err))
     } finally {
@@ -93,11 +93,11 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
 
   function empezarEdicion(card: Card) {
     setEditandoId(card.id)
-    setEdPregunta(card.pregunta)
-    setEdRespuesta(card.respuesta)
+    setEdQuestion(card.question)
+    setEdAnswer(card.answer)
     // La metáfora se reenvía SIEMPRE aunque no se toque: omitirla la borraría
     // en silencio (la trampa #13).
-    setEdMetafora(card.metafora ?? '')
+    setEdMetaphor(card.metaphor ?? '')
   }
 
   async function guardarEdicion(card: Card) {
@@ -105,7 +105,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
     setGuardando(true)
     try {
       const actualizada = await cardsService.update(
-        card.id, edPregunta.trim(), edRespuesta.trim(), edMetafora.trim() || null,
+        card.id, edQuestion.trim(), edAnswer.trim(), edMetaphor.trim() || null,
       )
       setCards((prev) => prev.map((c) => (c.id === card.id ? actualizada : c)))
       setEditandoId(null)
@@ -130,10 +130,10 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   }
 
   function proximoTexto(card: Card): string {
-    const fecha = new Date(card.proximoRepaso)
+    const fecha = new Date(card.nextReview)
     return fecha.getTime() <= Date.now()
       ? 'toca HOY'
-      : `próximo: ${fecha.toLocaleDateString()} (${card.intervalo} d)`
+      : `próximo: ${fecha.toLocaleDateString()} (${card.interval} d)`
   }
 
   return (
@@ -153,21 +153,21 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                  costarte el historial de repaso que ya llevas. */
               <div className="card-editando">
                 <input
-                  value={edPregunta}
-                  onChange={(e) => setEdPregunta(e.target.value)}
+                  value={edQuestion}
+                  onChange={(e) => setEdQuestion(e.target.value)}
                   maxLength={500}
                   placeholder="Pregunta (sin '::')"
                 />
                 <textarea
-                  value={edRespuesta}
-                  onChange={(e) => setEdRespuesta(e.target.value)}
+                  value={edAnswer}
+                  onChange={(e) => setEdAnswer(e.target.value)}
                   maxLength={8000}
                   rows={3}
                   placeholder="Respuesta"
                 />
                 <input
-                  value={edMetafora}
-                  onChange={(e) => setEdMetafora(e.target.value)}
+                  value={edMetaphor}
+                  onChange={(e) => setEdMetaphor(e.target.value)}
                   maxLength={500}
                   placeholder="💡 Metáfora (opcional)"
                 />
@@ -183,10 +183,10 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
             ) : (
               <>
                 <div className="card-texto">
-                  <strong>{c.pregunta}</strong>
+                  <strong>{c.question}</strong>
                   {/* Fase 7.6: la respuesta puede traer bloques de código. */}
-                  <TextWithCode texto={c.respuesta} className="muted" />
-                  {c.metafora && <span className="muted">💡 {c.metafora}</span>}
+                  <TextWithCode texto={c.answer} className="muted" />
+                  {c.metaphor && <span className="muted">💡 {c.metaphor}</span>}
                   <span className="muted card-meta">{proximoTexto(c)}</span>
                 </div>
                 <button
@@ -208,15 +208,15 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
 
       <form className="agregar-card" onSubmit={crear}>
         <input
-          value={pregunta}
-          onChange={(e) => setPregunta(e.target.value)}
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
           placeholder="Pregunta (sin '::')"
           maxLength={500}
           required
         />
         <input
-          value={respuesta}
-          onChange={(e) => setRespuesta(e.target.value)}
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
           placeholder="Respuesta"
           maxLength={8000}
           required
@@ -224,12 +224,12 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
         {/* Fase 7.5: opcional. Se revela SOLO tras la respuesta al repasar —
             verla antes sería una pista gratis. */}
         <input
-          value={metafora}
-          onChange={(e) => setMetafora(e.target.value)}
+          value={metaphor}
+          onChange={(e) => setMetaphor(e.target.value)}
           placeholder="💡 Metáfora (opcional)"
           maxLength={2000}
         />
-        <button type="submit" className="ghost" disabled={guardando || !pregunta.trim() || !respuesta.trim()}>
+        <button type="submit" className="ghost" disabled={guardando || !question.trim() || !answer.trim()}>
           + Tarjeta
         </button>
       </form>

@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 
 interface Props {
   /** Etiqueta corta del disparador (por defecto "¿por qué?"). */
-  titulo?: string
+  title?: string
   /** La explicación pedagógica que se despliega. */
   children: ReactNode
 }
@@ -24,7 +24,7 @@ interface Props {
  * estable para enlazar el botón con su panel vía aria-controls/aria-expanded,
  * de modo que lectores de pantalla anuncien "expandido/contraído".
  */
-export function WhyBox({ titulo = '¿por qué?', children }: Props) {
+export function WhyBox({ title = '¿por qué?', children }: Props) {
   const [abierto, setAbierto] = useState(false)
   const panelId = useId()
 
@@ -37,7 +37,7 @@ export function WhyBox({ titulo = '¿por qué?', children }: Props) {
         aria-controls={panelId}
         onClick={() => setAbierto((v) => !v)}
       >
-        <span className="porque-icono" aria-hidden="true">?</span> {titulo}
+        <span className="porque-icono" aria-hidden="true">?</span> {title}
       </button>
       {abierto && (
         <span id={panelId} className="porque-panel" role="note">
