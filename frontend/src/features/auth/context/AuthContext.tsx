@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (data: LoginRequest) => {
       const res = await authService.login(data)
-      applySession(res.token, { userId: res.userId, email: res.email, nombre: res.nombre })
+      applySession(res.token, { userId: res.userId, email: res.email, name: res.name })
     },
     [applySession],
   )
@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (data: RegisterRequest) => {
       const res = await authService.register(data)
-      applySession(res.token, { userId: res.userId, email: res.email, nombre: res.nombre })
+      applySession(res.token, { userId: res.userId, email: res.email, name: res.name })
     },
     [applySession],
   )

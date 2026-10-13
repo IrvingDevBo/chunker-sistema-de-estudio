@@ -123,7 +123,7 @@ export function DashboardPage() {
       <header className="topbar">
         <span className="brand">🧠 Chunker</span>
         <div className="topbar-right">
-          <span className="muted">Hola, {user?.nombre}</span>
+          <span className="muted">Hola, {user?.name}</span>
           <button className="ghost" onClick={logout}>
             Cerrar sesión
           </button>

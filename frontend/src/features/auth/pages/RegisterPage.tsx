@@ -8,7 +8,7 @@ export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
 
-  const [nombre, setNombre] = useState('')
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -19,7 +19,7 @@ export function RegisterPage() {
     setError(null)
     setLoading(true)
     try {
-      await register({ nombre, email, password })
+      await register({ name, email, password })
       navigate('/')
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -37,8 +37,8 @@ export function RegisterPage() {
         <label>
           Nombre
           <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             placeholder="¿Cómo te llamas?"
             autoComplete="name"
             required

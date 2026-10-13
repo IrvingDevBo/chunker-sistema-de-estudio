@@ -48,7 +48,7 @@
 > y las fronteras congeladas no se tocan.** Criterio de "listo" por tarea: build
 > OK + 11 tests verdes.
 
-- [ ] 4.1 **auth**: `AuthController`/DTOs + `authService.ts`/`types.ts` (`Nombre→name` del usuario, etc.). Verificar: login/registro funcionan.
+- [x] 4.1 **auth**: `AuthController`/DTOs + `authService.ts`/`types.ts` (`Nombre→name` del usuario, etc.). Verificar: login/registro funcionan.
 - [ ] 4.2 **subjects**: `SubjectsController`/DTOs (`Nombre→Name, Descripcion→Description, Tipo→Type, TipoMateria`) + `subjectsService.ts`/`types.ts`/`DashboardPage`/`useSubjects`. Verificar: alta/edición de materia.
 - [ ] 4.3 **topics**: `TopicsController`/DTOs (`Nombre, Dificultad, TiempoEstimadoMin`) + `topicsService.ts`/`types.ts`. Verificar: alta/edición de tema.
 - [ ] 4.4 **notes**: `NotesController`/DTOs (`Titulo, Cuerpo, Metafora, Dificultad`) + `notesService.ts`/`types.ts`/`NoteDetail`/`BibliotecaPage→LibraryPage`. Verificar: biblioteca y detalle de nota.
