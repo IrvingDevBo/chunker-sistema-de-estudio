@@ -75,10 +75,10 @@ public class MarkdownParserTests
         Assert.Equal("Nota \"especial\" acá", r.Title);
     }
 
-    // ---------- Id inválido se ignora silenciosamente ----------
+    // ---------- Id inválido se marca con IdInvalido y el resto se parsea ----------
 
     [Fact]
-    public void Id_Invalido_Se_Ignora_Silenciosamente_Y_El_Resto_Del_Frontmatter_Se_Parsea()
+    public void Id_Invalido_Marca_IdInvalido_Y_El_Resto_Del_Frontmatter_Se_Parsea()
     {
         var md = """
             ---
@@ -90,11 +90,78 @@ public class MarkdownParserTests
 
         var r = MarkdownParser.Parse(md);
 
-        // caracteriza: el "case" de id requiere Guid.TryParse exitoso; si falla,
-        // la línea simplemente no entra en ningún case y no hay error ni excepción.
+        // contrato nuevo (change import-reject-invalid-id, decisión D1): la clave
+        // `id` está presente pero su valor no es un GUID, así que IdInvalido=true
+        // e Id queda null. El parser NO lanza excepción: sigue siendo texto ->
+        // estructura, y el resto del frontmatter (titulo) y el cuerpo se parsean igual.
+        Assert.True(r.IdInvalido);
         Assert.Null(r.Id);
         Assert.Equal("Nota X", r.Title);
         Assert.Equal("Cuerpo.", r.Body);
+    }
+
+    // ---------- Clave id presente pero vacía: también es IdInvalido ----------
+
+    [Fact]
+    public void Id_Vacio_Marca_IdInvalido_Y_Id_Null()
+    {
+        // Regular string a propósito: el espacio final de "id: " debe sobrevivir
+        // (un raw literal de editor lo puede recortar y cambiar el caso probado).
+        var md = "---\nid: \ntitulo: Nota Vacia\n---\nCuerpo.";
+
+        var r = MarkdownParser.Parse(md);
+
+        // contrato nuevo (D1): una clave `id` presente con valor vacío NO se trata
+        // como ausente. IdInvalido=true (el import lo reportará como id-invalido,
+        // no como sin-id), e Id queda null.
+        Assert.True(r.IdInvalido);
+        Assert.Null(r.Id);
+        Assert.Equal("Nota Vacia", r.Title);
+    }
+
+    // ---------- Clave id ausente: no es inválido, simplemente no hay id ----------
+
+    [Fact]
+    public void Frontmatter_Sin_Clave_Id_Deja_IdInvalido_False_E_Id_Null()
+    {
+        var md = """
+            ---
+            titulo: Sin Id
+            tags: [algo]
+            ---
+            Cuerpo.
+            """;
+
+        var r = MarkdownParser.Parse(md);
+
+        // contrato nuevo (D1): la clave `id` nunca aparece -> IdInvalido=false.
+        // Id null + IdInvalido false es el caso "sin-id" (el import puede aconsejar crear).
+        Assert.False(r.IdInvalido);
+        Assert.Null(r.Id);
+        Assert.Equal("Sin Id", r.Title);
+    }
+
+    // ---------- id GUID válido: Id con valor y IdInvalido false ----------
+
+    [Fact]
+    public void Id_Guid_Valido_Deja_Id_Con_Valor_E_IdInvalido_False()
+    {
+        var guid = Guid.Parse("33333333-4444-5555-6666-777777777777");
+        var md = $"""
+            ---
+            id: {guid}
+            titulo: Con Id
+            ---
+            Cuerpo.
+            """;
+
+        var r = MarkdownParser.Parse(md);
+
+        // contrato nuevo (D1): GUID válido -> Id != null e IdInvalido=false (caso
+        // "resolver nota" en el import).
+        Assert.NotNull(r.Id);
+        Assert.Equal(guid, r.Id);
+        Assert.False(r.IdInvalido);
     }
 
     // ---------- tituloFm ?? tituloH1 cuando no hay "titulo:" en frontmatter ----------

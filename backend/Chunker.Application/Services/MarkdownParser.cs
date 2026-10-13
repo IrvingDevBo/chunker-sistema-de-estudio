@@ -5,13 +5,22 @@ namespace Chunker.Application.Services;
 /// <summary>Resultado del parseo de un .md de Obsidian (lo que la app entiende).</summary>
 public record ParsedCard(string? Marker, string Question, string Answer);
 
+/// <summary>
+/// Resultado del parseo de una nota. <c>Id</c> es null si la clave <c>id</c>
+/// falta o es inválida; <c>IdInvalido</c> distingue esos dos casos.
+/// CONCEPTO: flag explícito en lugar de exception. El parser es una función
+/// pura (texto → estructura): reportar el problema como dato permite que el
+/// import decida qué hacer (rechazar, avisar) sin que el parser lance errores.
+/// Sin este flag, "id ausente" y "id corrupto" serían indistinguibles (ambos Id null).
+/// </summary>
 public record ParsedNote(
     Guid? Id,
     string? Title,
     List<string> Tags,
     string Body,
     string? Metaphor,
-    List<ParsedCard> Cards);
+    List<ParsedCard> Cards,
+    bool IdInvalido);
 
 /// <summary>
 /// CONCEPTO: Parser del round-trip (PRD §5.9) — la operación INVERSA de
@@ -41,6 +50,11 @@ public static partial class MarkdownParser
 
         // ---------- 1) Frontmatter YAML ----------
         Guid? id = null;
+        // CONCEPTO: flag de validación. Se activa solo si la clave `id` APARECE
+        // pero no es un GUID (incluido el valor vacío). Clave ausente -> false.
+        // POR QUÉ: un id corrupto no debe confundirse con "nota sin id"; el
+        // import necesita saber la diferencia para no crear duplicados en silencio.
+        bool idInvalido = false;
         string? titleFm = null;
         var tags = new List<string>();
 
@@ -57,8 +71,14 @@ public static partial class MarkdownParser
 
                 switch (key)
                 {
-                    case "id" when Guid.TryParse(value, out var g):
-                        id = g;
+                    case "id":
+                        // Parseo tolerante: TryParse no lanza excepción. Si falla
+                        // (valor no-GUID o vacío), Id queda null y se marca el flag,
+                        // en vez de dejar caer la clave en ningún case (silencio).
+                        if (Guid.TryParse(value, out var g))
+                            id = g;
+                        else
+                            idInvalido = true;
                         break;
                     case "titulo":
                         titleFm = value.Trim('"').Replace("\\\"", "\"");
@@ -140,6 +160,7 @@ public static partial class MarkdownParser
             tags,
             string.Join("\n", body).Trim(),
             metaphor,
-            cards);
+            cards,
+            idInvalido);
     }
 }
