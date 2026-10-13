@@ -133,30 +133,30 @@ erDiagram
         guid Id PK
         string Email UK
         string PasswordHash
-        string Nombre
+        string Name
         datetime CreatedAt
     }
     SUBJECT {
         guid Id PK
-        string Nombre
-        string Descripcion
+        string Name
+        string Description
         string Color
         datetime CreatedAt
     }
     TOPIC {
         guid Id PK
         guid SubjectId FK
-        string Nombre
-        int Dificultad
+        string Name
+        int Difficulty
         datetime CreatedAt
     }
     NOTE {
         guid Id PK
         guid TopicId FK
-        string Titulo
-        string Cuerpo
-        string Metafora
-        int Dificultad
+        string Title
+        string Body
+        string Metaphor
+        int Difficulty
         string ContentHash
         datetime CreatedAt
         datetime UpdatedAt
@@ -195,7 +195,7 @@ stateDiagram-v2
     Terminado --> [*]: "terminar por hoy"
 ```
 
-**Dónde vive cada cosa:** la mecánica del tiempo y las transiciones en `usePomodoroTimer` (hook); la orquestación (beeps, llamadas API, qué renderizar) en `EstudiarPage`; cada fase es su propio componente (`FocusPhase`, `NotesPhase`, `BreakPhase`). El backend NO tiene timer: solo registra hechos (`StartedAt`, `CompletedAt`, distracciones) — el tiempo es asunto de la UI.
+**Dónde vive cada cosa:** la mecánica del tiempo y las transiciones en `usePomodoroTimer` (hook); la orquestación (beeps, llamadas API, qué renderizar) en `StudyPage`; cada fase es su propio componente (`FocusPhase`, `NotesPhase`, `BreakPhase`). El backend NO tiene timer: solo registra hechos (`StartedAt`, `CompletedAt`, distracciones) — el tiempo es asunto de la UI.
 
 **Robustez:** el estado del ciclo (fase + timestamp de inicio) se persiste en localStorage; el tiempo restante es `duración − (Date.now() − inicio)`. F5, cambio de pestaña o suspensión no lo afectan (verificado en ejecución).
 
@@ -212,16 +212,16 @@ erDiagram
         guid Id PK
         guid SubjectId FK
         guid TopicId FK
-        int FaseFocoMin
-        int FaseNotasMin
-        int FaseSinPantallaMin
+        int FocusPhaseMin
+        int NotesPhaseMin
+        int OffScreenPhaseMin
         datetime StartedAt
         datetime CompletedAt "null = abandonada"
     }
     DISTRACTION {
         guid Id PK
         guid PomodoroSessionId FK
-        string Texto
+        string Text
         datetime CreatedAt
     }
 ```
@@ -246,7 +246,7 @@ erDiagram
     }
     TAG {
         guid Id PK
-        string Nombre UK "normalizado en minúsculas"
+        string Name UK "normalizado en minúsculas"
     }
 ```
 
@@ -290,24 +290,24 @@ erDiagram
     CARD {
         guid Id PK "^marker = 8 hex del Id"
         guid NoteId FK
-        string Pregunta
-        string Respuesta
+        string Question
+        string Answer
     }
     REVIEW_SCHEDULE {
         guid Id PK
         guid CardId FK "índice único = 1:1"
-        int Intervalo "días"
+        int Interval "días"
         double EaseFactor "2.5 inicial, mín 1.3"
-        int Repeticiones
-        datetime ProximoRepaso
+        int Repetitions
+        datetime NextReview
     }
     IMPORT_LOG {
         guid Id PK
-        string ArchivoNombre
+        string FileName
         datetime Fecha
-        int NotasActualizadas
-        int TarjetasAgregadas
-        int TarjetasActualizadas
+        int NotesUpdated
+        int CardsAdded
+        int CardsUpdated
     }
 ```
 
@@ -339,7 +339,7 @@ flowchart LR
     P --> R[Mostrar respuesta]
     R --> C{Autoevaluación}
     C -->|otra vez| Q
-    C -->|difícil ×1.2| S[SM-2 recalcula<br/>ProximoRepaso]
+    C -->|difícil ×1.2| S[SM-2 recalcula<br/>NextReview]
     C -->|bien 1d→6d→×ease| S
     C -->|fácil ×ease×1.3| S
     S --> L[(ReviewLog<br/>historial p/ FSRS v2)]
@@ -372,11 +372,11 @@ En ambos casos el código del frontend pide a `/api` (ruta relativa): en desarro
 
 ### 15. Dónde vive el refuerzo pedagógico (frontend puro)
 
-No hay endpoints ni entidades nuevas. El componente `<PorQue>` (shared) y los microtextos viven en los componentes de presentación existentes:
+No hay endpoints ni entidades nuevas. El componente `<WhyBox>` (shared) y los microtextos viven en los componentes de presentación existentes:
 
 ```mermaid
 flowchart LR
-    PQ["&lt;PorQue&gt;<br/>(shared/components)"] --> NP[NotesPhase<br/>recuerdo activo]
+    PQ["&lt;WhyBox&gt;<br/>(shared/components)"] --> NP[NotesPhase<br/>recuerdo activo]
     PQ --> ND[NoteDetail<br/>metáfora]
     NP -.microtexto + prompt Feynman.- Fey[consigna en pantalla<br/>sin persistir · D-27]
     BP[BreakPhase<br/>modo difuso] -.microtexto estático.- BP
@@ -402,8 +402,8 @@ erDiagram
     }
     PLAN_ITEM {
         guid Id PK
-        guid PlanDiarioId FK
-        string Texto "obligatorio"
+        guid DailyPlanId FK
+        string Text "obligatorio"
         guid SubjectId FK "nullable"
         guid TopicId FK "nullable"
     }
@@ -442,8 +442,8 @@ Regla de oro respetada: la lógica (1 por día, coherencia de anclas, "hoy" loca
 ```mermaid
 flowchart TB
     subgraph now["Fase 5.2 — disparo CLIENTE (requiere pestaña abierta)"]
-        AJ["/ajustes"] -->|POST/PUT /reminders| DB[(Recordatorio en SQLite)]
-        W["useRecordatoriosWatcher<br/>(montado en ProtectedRoute)"] -->|cada 20s: ¿hora coincide?| DB
+        AJ["/ajustes"] -->|POST/PUT /reminders| DB[(Reminder en SQLite)]
+        W["useRemindersWatcher<br/>(montado en ProtectedRoute)"] -->|cada 20s: ¿hora coincide?| DB
         W -->|permiso| N[Notificación del sistema]
         W -->|siempre| B[Banner in-app]
     end
@@ -457,7 +457,7 @@ flowchart TB
 
 ### 19. Dónde se monta el vigilante
 
-`<RecordatoriosWatcher>` se monta en `ProtectedRoute` (junto al `<Outlet>`), así está activo en **toda ruta con sesión** y su banner puede aparecer sobre cualquier pantalla. Es la misma idea del interceptor global de axios: una preocupación transversal resuelta en un solo punto.
+`<RemindersWatcher>` se monta en `ProtectedRoute` (junto al `<Outlet>`), así está activo en **toda ruta con sesión** y su banner puede aparecer sobre cualquier pantalla. Es la misma idea del interceptor global de axios: una preocupación transversal resuelta en un solo punto.
 
 ---
 
@@ -475,7 +475,7 @@ flowchart TB
         BN2[Navegador] --> BE2[Backend :5225]
         BE2 -->|wwwroot: build de Vite + fallback SPA| BN2
         BE2 -->|API + /health + /admin| BN2
-        BG[RecordatorioBackgroundService] -->|cada min → toast WinRT| WIN[Windows]
+        BG[ReminderBackgroundService] -->|cada min → toast WinRT| WIN[Windows]
         BE2 -.aloja.- BG
     end
 ```
@@ -485,7 +485,7 @@ flowchart TB
 ```mermaid
 flowchart LR
     H[builder.Host.UseWindowsService] --> APP[WebApplication]
-    HS[AddHostedService&lt;RecordatorioBackgroundService&gt;] --> APP
+    HS[AddHostedService&lt;ReminderBackgroundService&gt;] --> APP
     HC[AddHealthChecks] --> APP
     APP --> MW[ExceptionMiddleware]
     MW --> SW[Swagger dev]
@@ -508,12 +508,12 @@ El orden importa: excepciones primero (envuelve todo), estáticos antes de auth 
 ```mermaid
 flowchart LR
     RL[(ReviewLog<br/>historial de calificaciones)] --> SR[StudyRepository<br/>GROUP BY / agregación]
-    DIF[(Topic.Dificultad<br/>ya existente)] --> SR
+    DIF[(Topic.Difficulty<br/>ya existente)] --> SR
     SR --> SS[StudyService<br/>políticas de estudio]
     SS -->|orden por tasa de fallo| DEL["/reviews/deliberate"]
     SS -->|orden por dificultad| HS["/study/hard-start"]
     SS -->|round-robin 2-3 temas| INT["/study/interleaved"]
-    ID[IlusionDetector<br/>función pura] --> CS[CardService.GetDueAsync]
+    ID[IllusionDetector<br/>función pura] --> CS[CardService.GetDueAsync]
     ID --> SS
     RL -.calificaciones recientes.-> ID
 ```
@@ -526,31 +526,31 @@ Ninguna entidad ni migración nueva: la Fase 5.4 es **política** (cómo selecci
 
 ```mermaid
 erDiagram
-    RondaPractica  ||--o{ RondaTema      : "alcance (1..3)"
-    RondaPractica  ||--o{ RespuestaRonda : "tarjetas + mis respuestas"
-    Topic          ||--o{ RondaTema      : "SetNull al borrar"
-    Card           ||--o{ RespuestaRonda : "SetNull al borrar"
+    PracticeRound  ||--o{ RoundTopic      : "alcance (1..3)"
+    PracticeRound  ||--o{ RoundAnswer : "tarjetas + mis respuestas"
+    Topic          ||--o{ RoundTopic      : "SetNull al borrar"
+    Card           ||--o{ RoundAnswer : "SetNull al borrar"
 
-    RondaPractica {
+    PracticeRound {
         guid Id
-        DateOnly Fecha
-        string Modo "PorTema|Intercalada|Turbo"
-        datetime CerradaAt "null = abierta/retomable"
+        DateOnly Date
+        string Mode "PorTema|Intercalada|Turbo"
+        datetime ClosedAt "null = abierta/retomable"
     }
-    RondaTema {
-        guid RondaPracticaId
+    RoundTopic {
+        guid PracticeRoundId
         guid TopicId "nullable (SetNull)"
     }
-    RespuestaRonda {
-        guid RondaPracticaId
+    RoundAnswer {
+        guid PracticeRoundId
         guid CardId "nullable (SetNull)"
-        int Orden
-        string MiRespuesta "null = pendiente"
-        string Resultado "Saque|Falle (opcional)"
+        int Order
+        string MyAnswer "null = pendiente"
+        string Result "Saque|Falle (opcional)"
     }
 ```
 
-**Sin entidad de "pregunta de entrevista"**: las preguntas son `Card` de la jerarquía existente (D-43). Lo nuevo es la ronda. Las tarjetas elegidas se materializan como filas `RespuestaRonda` pendientes al crear la ronda (D-48), lo que permite retomarla y exportarla. La **selección** (cola SM-2 con vencidas primero, round-robin en intercaladas, todo el alcance en Turbo) es política pura en `RondaService`; el markdown lo genera la función pura `RondaMarkdownExporter`. La señal de dominio (6.4) es otra función pura (`DominioDetector`) sobre `ReviewLog`, hermana de `IlusionDetector`. `Card`, `ReviewSchedule` y `ReviewLog` no cambian: las rondas NO califican SM-2.
+**Sin entidad de "pregunta de entrevista"**: las preguntas son `Card` de la jerarquía existente (D-43). Lo nuevo es la ronda. Las tarjetas elegidas se materializan como filas `RoundAnswer` pendientes al crear la ronda (D-48), lo que permite retomarla y exportarla. La **selección** (cola SM-2 con vencidas primero, round-robin en intercaladas, todo el alcance en Turbo) es política pura en `RoundService`; el markdown lo genera la función pura `RoundMarkdownExporter`. La señal de dominio (6.4) es otra función pura (`MasteryDetector`) sobre `ReviewLog`, hermana de `IllusionDetector`. `Card`, `ReviewSchedule` y `ReviewLog` no cambian: las rondas NO califican SM-2.
 
 ## Novedades v0.7 — Fase 7 (cronómetro, metáfora y código)
 
@@ -565,7 +565,7 @@ stateDiagram-v2
     note right of foco
         Temporizador: cuenta ATRAS
         Cronometro: cuenta ADELANTE (no termina solo)
-        Al salir se guarda FocoRealSeg
+        Al salir se guarda ActualFocusSec
     end note
 
     esperandoNota --> notas: boton "Crear nota"
@@ -577,7 +577,7 @@ stateDiagram-v2
     notas --> sinPantalla: guardar nota | descansar
     note right of notas
         Cuenta ADELANTE en ambos modos, nunca corta.
-        Al salir se guarda NotasRealSeg.
+        Al salir se guarda ActualNotesSec.
         En Cronometro se pide aqui el descanso al backend.
     end note
 
@@ -593,11 +593,11 @@ stateDiagram-v2
 
 **Dónde vive cada cosa:** la máquina de estados y los timestamps siguen en el frontend
 (`usePomodoroTimer` + localStorage, como desde la Fase 1); el backend solo registra hechos
-(`Modo`, `FocoRealSeg`, `NotasRealSeg`). La **tabla Flowtime** es política de dominio y vive
-en `Application/CalculadoraDescanso` (función pura, hermana de `Sm2Scheduler`): el frontend
+(`Mode`, `ActualFocusSec`, `ActualNotesSec`). La **tabla Flowtime** es política de dominio y vive
+en `Application/BreakCalculator` (función pura, hermana de `Sm2Scheduler`): el frontend
 la consulta por `GET /api/pomodoros/descanso` en vez de duplicarla (D-52).
 
-`Card` gana `Metafora` (nullable). No aparece en el exportador a Obsidian: el contrato
+`Card` gana `Metaphor` (nullable). No aparece en el exportador a Obsidian: el contrato
 `Pregunta :: Respuesta ^marker` no cambia (D-54), y la reimportación la **conserva**
 explícitamente (ver bug #12 en CONCEPTOS).
 
@@ -647,31 +647,31 @@ Fase 7, heredado sin cambios.
 ```mermaid
 erDiagram
     Subject ||--o{ Topic : "tiene"
-    Topic ||--o{ Pendiente : "cascada"
-    PomodoroSession ||--o{ Pendiente : "traza (SetNull)"
+    Topic ||--o{ ActionItem : "cascada"
+    PomodoroSession ||--o{ ActionItem : "traza (SetNull)"
 
     Subject {
-        string Tipo "Estudio|Trabajo (default Estudio)"
+        string Type "Estudio|Trabajo (default Estudio)"
     }
     Topic {
-        int TiempoEstimadoMin "nullable: la hipotesis"
+        int EstimatedTimeMin "nullable: la hipotesis"
     }
     PomodoroSession {
-        string Objetivo "nullable: solo trabajo"
-        int EstimadoMin "nullable"
-        bool Logrado "nullable: anti-ilusion de ejecucion"
-        string Bitacora "nullable"
-        int FocoRealSeg "de la Fase 7: el tiempo REAL"
+        string Goal "nullable: solo trabajo"
+        int EstimatedMin "nullable"
+        bool Achieved "nullable: anti-ilusion de ejecucion"
+        string Journal "nullable"
+        int ActualFocusSec "de la Fase 7: el tiempo REAL"
     }
-    Pendiente {
-        string Texto
-        datetime ResueltoAt "null = abierto"
+    ActionItem {
+        string Text
+        datetime ResolvedAt "null = abierto"
     }
 ```
 
 **Sin entidades paralelas**: el modo trabajo reutiliza `Subject`/`Topic`/`PomodoroSession`
-en vez de duplicarlas (D-56, D-60). El **tiempo real se deriva** — `MetricasRepository`
-suma `FocoRealSeg` en SQL con subconsultas correlacionadas por tema (estilo
+en vez de duplicarlas (D-56, D-60). El **tiempo real se deriva** — `MetricsRepository`
+suma `ActualFocusSec` en SQL con subconsultas correlacionadas por tema (estilo
 `StatsRepository`), y la **estimación total del proyecto no se almacena**: es la suma de
 sus temas (D-62).
 
@@ -683,19 +683,19 @@ sus temas (D-62).
 flowchart TB
     subgraph API["Api"]
         GC["GoogleController<br/>estado / conectar / callback<br/>desconectar / sincronizar"]
-        BG["RecordatorioBackgroundService<br/>envio nocturno (opcional)"]
+        BG["ReminderBackgroundService<br/>envio nocturno (opcional)"]
     end
 
     subgraph APP["Application (SIN tipos de Google)"]
-        SINC["SincronizadorCalendario<br/>ventana 14 dias · idempotencia<br/>recibe 'ahora' como parametro"]
-        P1["IProveedorCalendario<br/>(puerto)"]
-        P2["IConexionGoogle<br/>(puerto)"]
+        SINC["CalendarSynchronizer<br/>ventana 14 dias · idempotencia<br/>recibe 'ahora' como parametro"]
+        P1["ICalendarProvider<br/>(puerto)"]
+        P2["IGoogleConnection<br/>(puerto)"]
     end
 
     subgraph INFRA["Infrastructure (TODA la dependencia de Google)"]
         PROV["GoogleCalendarProvider"]
-        CONX["ConexionGoogle (OAuth)"]
-        ALM["AlmacenEstadoGoogle<br/>Data Protection"]
+        CONX["GoogleConnection (OAuth)"]
+        ALM["GoogleStateStore<br/>Data Protection"]
     end
 
     GC --> SINC
@@ -711,8 +711,8 @@ flowchart TB
     ALM --> FILE[("C:/chunker/google-estado.dat<br/>CIFRADO, fuera de la BD")]
 ```
 
-**Por qué importa esta frontera:** gracias a que `SincronizadorCalendario` solo conoce el
-puerto `IProveedorCalendario`, su lógica (crear / mover / borrar / no-tocar-nada) se
+**Por qué importa esta frontera:** gracias a que `CalendarSynchronizer` solo conoce el
+puerto `ICalendarProvider`, su lógica (crear / mover / borrar / no-tocar-nada) se
 verificó **ejecutándola contra un doble de prueba**, sin cuenta de Google ni internet:
 16 aserciones, incluida la idempotencia (segunda pasada = 0/0/0).
 
@@ -747,11 +747,11 @@ Fase **sin migración**: no añade entidades ni columnas. Todo son consultas de 
 ```mermaid
 sequenceDiagram
     participant P as Planificador (o /puente)
-    participant C as PuenteController
-    participant E as EvidenciaService
-    participant S as SugerenciaService
-    participant V as VelocidadRepasoService
-    participant R as PuenteRepository
+    participant C as BridgeController
+    participant E as EvidenceService
+    participant S as SuggestionService
+    participant V as ReviewSpeedService
+    participant R as BridgeRepository
     participant DB as SQLite
 
     P->>C: GET /api/puente (JWT)
@@ -763,7 +763,7 @@ sequenceDiagram
     DB-->>R: filas
     R-->>E: proyecciones
     C->>S: SugerenciasPara(mañana local)
-    S->>V: Calcular(fechas de ReviewLog)
+    S->>V: Calculate(fechas de ReviewLog)
     V-->>S: segundosPorTarjeta + origen (derivado|respaldo)
     S->>R: pendientes por tema / estimaciones de trabajo
     S->>S: agrupa repasos por TEMA, calcula urgencia y redacta motivo
@@ -775,13 +775,13 @@ sequenceDiagram
 
 | Pieza | Capa | Por qué ahí |
 |---|---|---|
-| `TipoSugerencia`, `UrgenciaSugerencia`, `NombresContrato` | **Domain** | Vocabulario del contrato. No se persiste: son enums para que el cálculo sea type-safe por dentro. |
-| `VelocidadRepasoService.Calcular` | **Application** (estático puro) | Mediana de huecos entre repasos: entra una lista de fechas, sale un número. Sin BD, testeable a mano. |
-| `EvidenciaService.RangoUtcDelDiaLocal` | **Application** (estático puro) | La traducción día local → UTC ocurre UNA vez y arriba. |
-| `SugerenciaService` | **Application** | Reúne señales de la 5.4/6/8 (hard-start, dominio, anti-ilusión, pendientes, estimaciones), ordena y redacta el `motivo`. |
-| `MotivosSugerencia` | **Application** | Los textos, separados de la lógica que decide cuándo aplicarlos. |
-| `PuenteRepository` | **Infrastructure** | Solo consultas. Recibe rangos **ya en UTC**: no decide fechas. |
-| `PuenteController` | **API** | Valida el rango pedido y compone las dos mitades. |
+| `SuggestionType`, `SuggestionUrgency`, `ContractNames` | **Domain** | Vocabulario del contrato. No se persiste: son enums para que el cálculo sea type-safe por dentro. |
+| `ReviewSpeedService.Calculate` | **Application** (estático puro) | Mediana de huecos entre repasos: entra una lista de fechas, sale un número. Sin BD, testeable a mano. |
+| `EvidenceService.RangoUtcDelDiaLocal` | **Application** (estático puro) | La traducción día local → UTC ocurre UNA vez y arriba. |
+| `SuggestionService` | **Application** | Reúne señales de la 5.4/6/8 (hard-start, dominio, anti-ilusión, pendientes, estimaciones), ordena y redacta el `motivo`. |
+| `SuggestionReasons` | **Application** | Los textos, separados de la lógica que decide cuándo aplicarlos. |
+| `BridgeRepository` | **Infrastructure** | Solo consultas. Recibe rangos **ya en UTC**: no decide fechas. |
+| `BridgeController` | **API** | Valida el rango pedido y compone las dos mitades. |
 
 ### La regla del `motivo`
 
@@ -795,7 +795,7 @@ Las sugerencias salen siempre en el mismo orden para la misma entrada: primero l
 
 ## Novedades v0.11 — Fase 11 (cerrar el ciclo)
 
-**Una migración** (`Fase11MarcasDeRonda`) y **ninguna entidad nueva**: cuatro columnas en `RespuestaRonda`. Todo lo demás es derivación sobre datos existentes.
+**Una migración** (`Fase11MarcasDeRonda`) y **ninguna entidad nueva**: cuatro columnas en `RoundAnswer`. Todo lo demás es derivación sobre datos existentes.
 
 ### Las dos señales, y de dónde sale cada una
 
@@ -804,16 +804,16 @@ flowchart LR
     subgraph Datos["Datos que YA existían"]
         N[Note]
         C[Card]
-        S[Subject.Tipo]
-        RR[RespuestaRonda]
+        S[Subject.Type]
+        RR[RoundAnswer]
     end
 
-    N -- "sin ninguna Card<br/>+ 1..14 días<br/>+ Subject.Tipo = Estudio" --> N1["GET /study/notas-sin-tarjetas"]
+    N -- "sin ninguna Card<br/>+ 1..14 días<br/>+ Subject.Type = Estudio" --> N1["GET /study/notas-sin-tarjetas"]
     S --> N1
     C --> N1
 
-    RR -- "PreguntaConProblema OR MetaforaConProblema" --> M[marcas]
-    C -- "UpdatedAt" --> D{"UpdatedAt &gt; MarcadaEn ?"}
+    RR -- "QuestionFlagged OR MetaphorFlagged" --> M[marcas]
+    C -- "UpdatedAt" --> D{"UpdatedAt &gt; FlaggedAt ?"}
     M --> D
     D -- "sí: ya la arreglaste" --> X["se cae del panel"]
     D -- "no" --> R["GET /study/tarjetas-reportadas"]
@@ -838,7 +838,7 @@ sequenceDiagram
     Note over RO: las casillas SOLO existen tras revelar
     U->>RO: ☑ la pregunta está mal + observación
     RO->>API: POST /rondas/{id}/respuestas (estado COMPLETO)
-    API->>API: sella MarcadaEn = ahora
+    API->>API: sella FlaggedAt = ahora
     U->>RO: 👎 La fallé
     RO->>API: POST … (reenvía las marcas, no las borra)
     U->>BA: abre /bancos
@@ -849,18 +849,18 @@ sequenceDiagram
     U->>API: PUT /cards/{id} → sella UpdatedAt
     U->>BA: vuelve a /bancos
     BA->>API: GET /study/tarjetas-reportadas
-    API-->>BA: la tarjeta ya NO está (UpdatedAt > MarcadaEn)
+    API-->>BA: la tarjeta ya NO está (UpdatedAt > FlaggedAt)
 ```
 
 ### Dónde vive cada pieza
 
 | Pieza | Capa | Por qué ahí |
 |---|---|---|
-| `RespuestaRonda.{PreguntaConProblema, MetaforaConProblema, Observacion, MarcadaEn}` | **Domain** | La marca es el juicio de UNA práctica concreta, con su fecha; no un atributo de la tarjeta. |
-| Ventana 1–14 días y filtro por `Subject.Tipo` | **Application** (`StudyService`) | Son juicios sobre el hábito, no sobre el almacenamiento. Constantes con nombre, no números sueltos. |
-| `Card.UpdatedAt > MarcadaEn` | **Application** | Es la política que define "reporte abierto". El repositorio devuelve TODAS las marcas y no decide nada. |
-| `PromptEvaluacionRonda` | **Application** (estático puro) | Texto compartido con el evaluador externo: una sola copia, como la tabla Flowtime (D-51). |
-| `^marker` en el markdown | **Application** (`RondaMarkdownExporter`) | El formato de exportación tiene una sola fuente de verdad. |
+| `RoundAnswer.{QuestionFlagged, MetaphorFlagged, Remark, FlaggedAt}` | **Domain** | La marca es el juicio de UNA práctica concreta, con su fecha; no un atributo de la tarjeta. |
+| Ventana 1–14 días y filtro por `Subject.Type` | **Application** (`StudyService`) | Son juicios sobre el hábito, no sobre el almacenamiento. Constantes con nombre, no números sueltos. |
+| `Card.UpdatedAt > FlaggedAt` | **Application** | Es la política que define "reporte abierto". El repositorio devuelve TODAS las marcas y no decide nada. |
+| `RoundEvaluationPrompt` | **Application** (estático puro) | Texto compartido con el evaluador externo: una sola copia, como la tabla Flowtime (D-51). |
+| `^marker` en el markdown | **Application** (`RoundMarkdownExporter`) | El formato de exportación tiene una sola fuente de verdad. |
 | `?note=&card=` | **Frontend** | Se extiende la convención de query params que ya existía (`?subject=&topic=`) en vez de inventar una ruta. |
 
 ### La convención de enlace profundo
@@ -908,10 +908,10 @@ Es el mismo camino que la fase `cierre` del modo Trabajo desde la Fase 8: **un s
 
 ```
 PomodoroSession
-├── Bitacora ≠ null ────────────► hay entrada de bitácora   (los DOS modos)
-│   ├── Logrado / Objetivo != null ──► vino del cierre de TRABAJO
-│   └── Logrado / Objetivo == null ──► vino del botón de ESTUDIO (12.1)
-└── Subject.Tipo ───────────────► de qué modo es la materia
+├── Journal ≠ null ────────────► hay entrada de bitácora   (los DOS modos)
+│   ├── Achieved / Goal != null ──► vino del cierre de TRABAJO
+│   └── Achieved / Goal == null ──► vino del botón de ESTUDIO (12.1)
+└── Subject.Type ───────────────► de qué modo es la materia
 ```
 
 El desglose "tiempo de estudio vs. tiempo de procedimiento" se **deriva** de esa combinación cuando haga falta; no se almacena (D-97). Y como la consulta filtra por `SubjectId`, las dos clases de bitácora no pueden mezclarse: viven en materias distintas.
@@ -921,9 +921,9 @@ El desglose "tiempo de estudio vs. tiempo de procedimiento" se **deriva** de esa
 | Pieza | Capa | Por qué ahí |
 |---|---|---|
 | Tope de 8000 + validador de `CompletePomodoroDto` | **Application** | El límite real lo impone el validador; el `HasMaxLength` de SQLite es solo documentación. |
-| `IBitacoraRepository` / `BitacoraRepository` | **Interfaces + Infrastructure** | Es una PROYECCIÓN con contexto (tema, minutos), no una entidad — mismo patrón que `IStatsRepository` y `IPuenteRepository`. |
-| `BitacoraMarkdownExporter` | **Application** (función pura) | El formato de exportación vive en el backend una sola vez, como `NoteMarkdownExporter` y `RondaMarkdownExporter`. |
-| `BitacoraController` | **API** | Controlador propio porque las rutas cuelgan de la **materia**, no de una sesión, aunque el dato viva en `PomodoroSession`. |
+| `IJournalRepository` / `JournalRepository` | **Interfaces + Infrastructure** | Es una PROYECCIÓN con contexto (tema, minutos), no una entidad — mismo patrón que `IStatsRepository` y `IBridgeRepository`. |
+| `JournalMarkdownExporter` | **Application** (función pura) | El formato de exportación vive en el backend una sola vez, como `NoteMarkdownExporter` y `RoundMarkdownExporter`. |
+| `JournalController` | **API** | Controlador propio porque las rutas cuelgan de la **materia**, no de una sesión, aunque el dato viva en `PomodoroSession`. |
 | `registrarBitacora` | **Frontend** (hook del timer) | Gemela de `registrarCierre`: captura en local, no llama al backend. |
 
 ### Las dos exportaciones no se parecen, y está bien

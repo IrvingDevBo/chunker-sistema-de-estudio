@@ -38,7 +38,7 @@
 
 ## Orden de trabajo (NO alterar sin consultar)
 
-1. **Sub-fase 5.1** — Refuerzo pedagógico visible (microtextos, componente `<PorQue>`, prompt Feynman en variante MÍNIMA sin migración).
+1. **Sub-fase 5.1** — Refuerzo pedagógico visible (microtextos, componente `<WhyBox>`, prompt Feynman en variante MÍNIMA sin migración).
 2. **Sub-fase 5.3** — Planner nocturno.
 3. **Sub-fases 5.2 + 5.6 juntas** — Recordatorios + modo "siempre encendido". Son dos mitades del mismo objetivo.
 4. **Sub-fase 5.4** — Práctica inteligente (deliberada, interleaving, hard-start, anti-ilusión).

@@ -71,8 +71,8 @@
 
 ## 5. Fase E — Documentación + glosario
 
-- [ ] 5.1 Actualizar el **contenido** de los `.md` de la raíz (`ARQUITECTURA, CONCEPTOS, ESTADO-DEL-SISTEMA, COMANDOS, README, INVENTARIO-DOCUMENTOS`, etc.) con los identificadores nuevos en inglés; **no renombrar los archivos**; la prosa sigue en español, solo cambian los nombres citados. Verificar: `grep` de los nombres viejos (`Pendiente`, `RondaPractica`, `CalculadoraDescanso`, `Bitacora`...) no devuelve menciones de código en los `.md` (salvo dentro del propio `GLOSARIO.md`).
-- [ ] 5.2 El **tutor** genera `GLOSARIO.md` en la raíz: tabla español ↔ inglés de todos los términos de dominio renombrados (`Materia=Subject, Tema=Topic, Nota=Note, Tarjeta=Card, Pendiente=ActionItem, Ronda=Round, Bitacora=Journal, Dominio=Mastery`...). Verificar: cada término renombrado en este change aparece en la tabla.
+- [x] 5.1 Actualizar el **contenido** de los `.md` de la raíz (`ARQUITECTURA, CONCEPTOS, ESTADO-DEL-SISTEMA, COMANDOS, README, INVENTARIO-DOCUMENTOS`, etc.) con los identificadores nuevos en inglés; **no renombrar los archivos**; la prosa sigue en español, solo cambian los nombres citados. Verificar: `grep` de los nombres viejos (`Pendiente`, `RondaPractica`, `CalculadoraDescanso`, `Bitacora`...) no devuelve menciones de código en los `.md` (salvo dentro del propio `GLOSARIO.md`).
+- [x] 5.2 El **tutor** genera `GLOSARIO.md` en la raíz: tabla español ↔ inglés de todos los términos de dominio renombrados (`Materia=Subject, Tema=Topic, Nota=Note, Tarjeta=Card, Pendiente=ActionItem, Ronda=Round, Bitacora=Journal, Dominio=Mastery`...). Verificar: cada término renombrado en este change aparece en la tabla.
 
 ## Workflow follow-up
 

@@ -44,7 +44,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 | 7 | Intercalado (interleaving) | 🟡 | Cola de repaso barajada (falta multi-tema real) |
 | 8 | Práctica deliberada | ⛔ | Futuro: ponderar chunks fallados (`ReviewLog`) |
 | 9 | Einstellung / flexibilidad | ⛔ | Se cubriría con interleaving real |
-| 10 | Metáfora y analogía | ✅ | Campo `Note.Metafora` |
+| 10 | Metáfora y analogía | ✅ | Campo `Note.Metaphor` |
 | 11 | Conexiones / palacio de memoria | 🟡 | `NoteLink` (enlaces nota→nota) |
 | 12 | Procrastinación / Pomodoro | ✅ | Ciclo Pomodoro completo |
 | 13 | Hábitos (cue-rutina-recompensa-creencia) | 🟡 | Rachas = recompensa; falta el resto del modelo |
@@ -53,7 +53,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 | 16 | Ejercicio físico | ➖ | Fuera del núcleo; recordatorio opcional |
 | 17 | Enseñar a otros / elaboración | ⛔ | Prompt "explícalo con tus palabras" (candidato) |
 | 18 | Lista de tareas la noche anterior | ⛔ | Planner nocturno (candidato) |
-| 19 | Hard-start / técnicas de examen | ➖ | App no es de exámenes; `Topic.Dificultad` reutilizable |
+| 19 | Hard-start / técnicas de examen | ➖ | App no es de exámenes; `Topic.Difficulty` reutilizable |
 | 20 | Ley de la serendipia / empezar pequeño | ✅ | Pomodoro baja la barrera de entrada |
 
 ---
@@ -64,7 +64,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Qué es la herramienta.** El cerebro alterna entre dos modos: el **foco** (concentración intensa sobre un problema, patrones neuronales muy juntos) y el **difuso** (relajado, big-picture, conexiones amplias). No se puede estar en ambos a la vez, como las dos caras de una moneda. El aprendizaje profundo requiere *alternar*: estudiar concentrado, luego soltar el problema para que el difuso "seque el mortero" y consolide.
 
-**Cómo se aplica en Chunker.** ✅ **Aplicado.** El ciclo Pomodoro tiene tres fases (`FaseFocoMin`, `FaseNotasMin`, `FaseSinPantallaMin`). La **fase "sin pantalla"** es exactamente el disparador del modo difuso: obliga a apartar la vista del material. Esto es más fiel al curso que un Pomodoro genérico, que solo tiene "trabajo/descanso".
+**Cómo se aplica en Chunker.** ✅ **Aplicado.** El ciclo Pomodoro tiene tres fases (`FocusPhaseMin`, `NotesPhaseMin`, `OffScreenPhaseMin`). La **fase "sin pantalla"** es exactamente el disparador del modo difuso: obliga a apartar la vista del material. Esto es más fiel al curso que un Pomodoro genérico, que solo tiene "trabajo/descanso".
 
 **Corrección / refuerzo recomendado.**
 - Hacer *explícito* el propósito de la fase sin pantalla en la UI: un microtexto tipo "camina, mira por la ventana, no revises notas — deja trabajar al modo difuso". Hoy el usuario cumple la mecánica sin saber por qué.
@@ -76,10 +76,10 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Qué es la herramienta.** Un *chunk* es una red de neuronas que disparan juntas, de modo que una idea compleja ocupe **un solo hueco** de la memoria de trabajo. Se construye con práctica enfocada + repetición, uniendo información dispersa **a través del significado**. Los chunks pequeños se combinan en mayores; ese es el camino a la maestría.
 
-**Cómo se aplica en Chunker.** ✅ **Aplicado — es el corazón de la app.** La jerarquía **Materia → Tema → Nota → Tarjetas** es una máquina de chunking: cada `Note` es un chunk atómico con `Titulo`, `Cuerpo` y `Metafora`; los temas agrupan chunks relacionados. El nombre del producto no es casual.
+**Cómo se aplica en Chunker.** ✅ **Aplicado — es el corazón de la app.** La jerarquía **Materia → Tema → Nota → Tarjetas** es una máquina de chunking: cada `Note` es un chunk atómico con `Title`, `Body` y `Metaphor`; los temas agrupan chunks relacionados. El nombre del producto no es casual.
 
 **Corrección / refuerzo recomendado.**
-- El curso insiste en que el chunk debe **unirse por significado**, no ser una lista suelta. Se podría añadir en la nota un campo/prompt "idea principal en una frase" para forzar la síntesis (hoy `Cuerpo` es libre y puede degenerar en apuntes tipo copia-pega, que el curso desaconseja).
+- El curso insiste en que el chunk debe **unirse por significado**, no ser una lista suelta. Se podría añadir en la nota un campo/prompt "idea principal en una frase" para forzar la síntesis (hoy `Body` es libre y puede degenerar en apuntes tipo copia-pega, que el curso desaconseja).
 
 ---
 
@@ -111,7 +111,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Qué es la herramienta.** Espaciar los repasos a lo largo de **varios días** en vez de amontonarlos ("cramming"). El mortero necesita tiempo para secar entre ladrillos. Un algoritmo de repetición espaciada programa cada tarjeta justo antes de que la olvides ("dificultad deseable"), y tu calificación alimenta al algoritmo.
 
-**Cómo se aplica en Chunker.** ✅ **Aplicado plenamente.** SM-2 sobre `ReviewSchedule` (`Intervalo`, `EaseFactor`, `Repeticiones`, `ProximoRepaso`); la cola `/reviews/due` entrega solo lo que toca hoy; `POST /cards/{id}/review` con calificación (`otraVez`/`dificil`/`bien`/`facil`) es exactamente el rating que el curso describe. Además `ReviewLog` guarda el historial → base para FSRS.
+**Cómo se aplica en Chunker.** ✅ **Aplicado plenamente.** SM-2 sobre `ReviewSchedule` (`Interval`, `EaseFactor`, `Repetitions`, `NextReview`); la cola `/reviews/due` entrega solo lo que toca hoy; `POST /cards/{id}/review` con calificación (`otraVez`/`dificil`/`bien`/`facil`) es exactamente el rating que el curso describe. Además `ReviewLog` guarda el historial → base para FSRS.
 
 **Corrección / refuerzo recomendado.**
 - Ninguna a nivel de principio: está correcto. La migración SM-2 → **FSRS** (v2) es una *mejora de precisión*, no una corrección de alineación. El curso no exige un algoritmo concreto, solo que exista y programe por olvido.
@@ -150,7 +150,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Corrección / refuerzo recomendado.** (candidato Fase 5)
 - Modo "práctica deliberada": ponderar/priorizar los chunks con más `otraVez`/`dificil` en `ReviewLog`, ofreciendo una sesión centrada en lo que más se falla.
-- Reutilizar `Topic.Dificultad` y `Note.Dificultad` (campos que **ya existen**) para el "hard start".
+- Reutilizar `Topic.Difficulty` y `Note.Difficulty` (campos que **ya existen**) para el "hard start".
 
 ---
 
@@ -169,7 +169,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Qué es la herramienta.** Convertir lo que aprendes en algo **memorable y visual** (el kilogramo "acechando" en una maleta de un metro). Las metáforas crean ganchos que aceleran el recuerdo y ayudan a transferir chunks entre áreas.
 
-**Cómo se aplica en Chunker.** ✅ **Aplicado.** `Note.Metafora` es un campo de primera clase en el modelo y viaja en el frontmatter exportado (`**Metáfora:** ...`). El sistema *invita* a crear una metáfora por chunk — muy fiel al curso.
+**Cómo se aplica en Chunker.** ✅ **Aplicado.** `Note.Metaphor` es un campo de primera clase en el modelo y viaja en el frontmatter exportado (`**Metáfora:** ...`). El sistema *invita* a crear una metáfora por chunk — muy fiel al curso.
 
 **Corrección / refuerzo recomendado.**
 - Hacer el campo más visible/prominente en el editor de nota para que no se perciba como opcional. Podría mostrarse un recordatorio: "una buena metáfora se recuerda mejor que una definición".
@@ -273,7 +273,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 **Cómo se aplica en Chunker.** ➖ **Fuera del núcleo actual.** Chunker es una app de *estudio continuo*, no un simulador de exámenes.
 
 **Corrección / refuerzo recomendado.**
-- El "hard-start" **sí** tiene una traducción útil fuera del examen: **empezar la sesión por el tema/nota más difícil** (`Topic.Dificultad` / `Note.Dificultad`, campos que ya existen). Eso ya está en tus candidatos de Fase 5 y es la forma correcta de honrar este principio sin construir un módulo de exámenes.
+- El "hard-start" **sí** tiene una traducción útil fuera del examen: **empezar la sesión por el tema/nota más difícil** (`Topic.Difficulty` / `Note.Difficulty`, campos que ya existen). Eso ya está en tus candidatos de Fase 5 y es la forma correcta de honrar este principio sin construir un módulo de exámenes.
 
 ---
 
@@ -299,7 +299,7 @@ Ordenadas por **retorno pedagógico / costo técnico** (aprovechando datos y cam
 4. **Prompt Feynman "explícalo con tus palabras"** (ficha 17) — se apoya en la fase de notas por voz.
 
 **Media prioridad — datos ya se acumulan:**
-5. **Práctica deliberada** ponderando `ReviewLog` (ficha 8) + **hard-start** con `*.Dificultad` (ficha 19).
+5. **Práctica deliberada** ponderando `ReviewLog` (ficha 8) + **hard-start** con `*.Difficulty` (ficha 19).
 6. **Interleaving real** de 2–3 temas dirigido (ficha 7), no solo baraja de cola.
 7. **Planner nocturno** (ficha 18) — cruza memoria de trabajo + subconsciente.
 
@@ -329,7 +329,7 @@ Ordenadas por **retorno pedagógico / costo técnico** (aprovechando datos y cam
 | 7 | Intercalado (interleaving) | 🟡 | ✅ | **`/intercalar`**: 2–3 temas alternados round-robin (5.4c) |
 | 8 | Práctica deliberada | ⛔ | ✅ | **Toggle en `/repaso`**: orden por tasa de fallo desde `ReviewLog` (5.4a) |
 | 9 | Einstellung / flexibilidad | ⛔ | ✅ (indirecto) | Cubierto por el interleaving real, como se previó |
-| 10 | Metáfora y analogía | ✅ | ✅ **+microtexto** | Campo `Metafora` + `<PorQue>` explicando su valor (5.1b) |
+| 10 | Metáfora y analogía | ✅ | ✅ **+microtexto** | Campo `Metaphor` + `<WhyBox>` explicando su valor (5.1b) |
 | 11 | Conexiones / palacio de memoria | 🟡 | 🟡 | `NoteLink` sigue; la **vista de grafo es 5.5** (bloqueada) |
 | 12 | Procrastinación / Pomodoro | ✅ | ✅ | Ciclo completo |
 | 13 | Hábitos (cue-rutina-recompensa) | 🟡 | ✅ | **Señal**: recordatorios por hora (5.2a/b) · **Recompensa ampliada**: mensajes de logro (5.2c) · Rutina: el ciclo |
@@ -338,7 +338,7 @@ Ordenadas por **retorno pedagógico / costo técnico** (aprovechando datos y cam
 | 16 | Ejercicio físico | ➖ | ➖ | Solo mención en el microtexto del descanso |
 | 17 | Enseñar a otros / elaboración | ⛔ | ✅ | **Prompt Feynman** en la fase de notas (5.1c, sin persistir por D-27) |
 | 18 | Lista de la noche anterior | ⛔ | ✅ | **Planner nocturno `/planificar`** (5.3) |
-| 19 | Hard-start | ➖ | ✅ | **Panel "⛰️ Empezar por lo difícil"** con `Topic.Dificultad` (5.4b) |
+| 19 | Hard-start | ➖ | ✅ | **Panel "⛰️ Empezar por lo difícil"** con `Topic.Difficulty` (5.4b) |
 | 20 | Ley de la serendipia | ✅ | ✅ | Sin cambios |
 
 ## Veredicto por bloques (actualizado)

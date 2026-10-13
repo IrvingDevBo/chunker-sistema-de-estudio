@@ -54,7 +54,7 @@ te mandare el prd como un archivo aparte
 ## 3. Lo que mejor funcionó en Chunker (replicar)
 
 ### 3.1 Funciones puras para la "política"
-Aislar el algoritmo/regla de negocio en una función pura, sin I/O, y dejar el servicio solo para cargar/persistir. En Chunker: `Sm2Scheduler` (repaso espaciado), `NoteMarkdownExporter` (exportación), `MarkdownParser` (importación), `IlusionDetector` (señal). Ventajas: se lee como material de estudio, se prueba sin base de datos, y se cambia sin tocar el resto.
+Aislar el algoritmo/regla de negocio en una función pura, sin I/O, y dejar el servicio solo para cargar/persistir. En Chunker: `Sm2Scheduler` (repaso espaciado), `NoteMarkdownExporter` (exportación), `MarkdownParser` (importación), `IllusionDetector` (señal). Ventajas: se lee como material de estudio, se prueba sin base de datos, y se cambia sin tocar el resto.
 
 ### 3.2 Comentarios educativos con doble capa
 Cada concepto importante lleva un comentario que explica **QUÉ concepto es** (técnico) y **POR QUÉ está ahí** (del dominio). Ejemplo real:

@@ -70,14 +70,14 @@ Las dependencias siguen apuntando hacia adentro: `API → Infrastructure → App
 **Qué es.** Un pequeño componente de UI (acordeón/tooltip) que explica el fundamento neurocientífico de cada mecánica. Corrige el hallazgo central de la evaluación: *el usuario cumple la mecánica sin saber por qué*.
 
 **Alcance técnico (frontend puro).**
-- Nuevo componente compartido: `src/components/PorQue.tsx` (o dentro de `src/features/shared/`).
+- Nuevo componente compartido: `src/components/WhyBox.tsx` (o dentro de `src/features/shared/`).
 - Props: `titulo: string`, `children: ReactNode`. Renderiza un ícono "?" que despliega el texto.
 - Sin estado global, sin backend, sin librería nueva (usar solo React + CSS existente).
 - Comentario en el código: explicar que este componente materializa la meta pedagógica "producto vs. proceso del aprendizaje: entender el proceso".
 
 ## 5.1b — Microtextos en las fases clave
 
-**Qué es.** Insertar el componente `<PorQue>` (o microcopy fijo) en tres lugares donde hoy la mecánica está muda:
+**Qué es.** Insertar el componente `<WhyBox>` (o microcopy fijo) en tres lugares donde hoy la mecánica está muda:
 
 | Ubicación (ruta) | Texto sugerido (editable) | Principio |
 |---|---|---|
@@ -99,7 +99,7 @@ Las dependencias siguen apuntando hacia adentro: `API → Infrastructure → App
 ## Checkpoint 5.1 (verificación)
 
 - [ ] Los tres microtextos aparecen en navegador sin romper el layout (probar en Chrome y en móvil estrecho).
-- [ ] El componente `<PorQue>` es reutilizable (se usa en ≥2 sitios).
+- [ ] El componente `<WhyBox>` es reutilizable (se usa en ≥2 sitios).
 - [ ] (Si se elige variante persistente) migración aplicada al arrancar; el campo se exporta y se reimporta sin resetear la agenda SM-2.
 - [ ] Documentación: agregar "Novedades v0.5.1" a README y CONCEPTOS explicando el porqué pedagógico.
 
@@ -118,7 +118,7 @@ Las dependencias siguen apuntando hacia adentro: `API → Infrastructure → App
 **Modelo de datos (nueva entidad):**
 
 ```
-Recordatorio (Id, Tipo, Hora, Activo, CreatedAt)
+Reminder (Id, Type, Time, IsActive, CreatedAt)
    Tipo ∈ { RepasoNocturno, SesionDiaria }   ← enum en Domain
    Hora: TimeOnly (hora local del usuario)
    Activo: bool
@@ -139,7 +139,7 @@ Recordatorio (Id, Tipo, Hora, Activo, CreatedAt)
 
 **Alcance técnico (sin librería externa):**
 - Usar la **Web Notifications API** del navegador (nativa, igual que ya se usa Web Speech API para dictado). Pedir permiso una vez.
-- Un hook `useRecordatorios()` que, con la app abierta, compara la hora actual con las horas configuradas y dispara la notificación + un **banner in-app** (fallback si el permiso fue denegado).
+- Un hook `useRemindersWatcher()` que, con la app abierta, compara la hora actual con las horas configuradas y dispara la notificación + un **banner in-app** (fallback si el permiso fue denegado).
 - Comentario en código: explicar que esto implementa el componente "señal (cue)" del modelo de hábitos de LHTL.
 
 **⚠️ Limitación conocida (documentar, no ocultar):** las notificaciones del navegador solo disparan con la pestaña/navegador abierto. Notificaciones con app cerrada requerirían **convertir Chunker en PWA con service worker** → eso es un cambio de alcance mayor. **Propuesta:** MVP con banner in-app + Notification API; PWA queda como 🔐 decisión aparte a autorizar (D-28).
@@ -171,8 +171,8 @@ Recordatorio (Id, Tipo, Hora, Activo, CreatedAt)
 ## 5.3a — Modelo del plan diario
 
 ```
-PlanDiario (Id, Fecha, CreatedAt)                          ← 1 por día
-PlanItem   (Id, PlanDiarioId, SubjectId?, TopicId?, Texto) ← 1–3 ítems para mañana
+DailyPlan (Id, Fecha, CreatedAt)                          ← 1 por día
+PlanItem   (Id, DailyPlanId, SubjectId?, TopicId?, Texto) ← 1–3 ítems para mañana
 ```
 
 - `Texto` permite ítems libres; `SubjectId?`/`TopicId?` permiten anclar a materia/tema real (borrado en cascada respeta la jerarquía, como el resto).
@@ -198,13 +198,13 @@ PlanItem   (Id, PlanDiarioId, SubjectId?, TopicId?, Texto) ← 1–3 ítems para
 
 ---
 
-# FASE 5.4 — Práctica inteligente (aprovecha `ReviewLog` + `*.Dificultad`)
+# FASE 5.4 — Práctica inteligente (aprovecha `ReviewLog` + `*.Difficulty`)
 
 **Principios del curso:** práctica deliberada (esforzarse en lo difícil) · interleaving (mezclar temas para ganar flexibilidad y transferencia) · ilusiones de competencia (no practicar solo lo fácil) · hard-start (empezar por lo difícil).
 **Cubre las fichas:** 6, 7, 8, 9, 19 de la evaluación.
 **Riesgo:** medio. **Migración:** no (usa entidades existentes). **Librería nueva:** no.
 
-> **Clave:** toda esta sub-fase se apoya en datos que **ya se están acumulando** (`ReviewLog`) y campos que **ya existen** (`Topic.Dificultad`, `Note.Dificultad`). Es lógica de selección/ponderación en la capa **Application**, no nuevo modelo de datos.
+> **Clave:** toda esta sub-fase se apoya en datos que **ya se están acumulando** (`ReviewLog`) y campos que **ya existen** (`Topic.Difficulty`, `Note.Difficulty`). Es lógica de selección/ponderación en la capa **Application**, no nuevo modelo de datos.
 
 ## 5.4a — Práctica deliberada
 
@@ -221,7 +221,7 @@ PlanItem   (Id, PlanDiarioId, SubjectId?, TopicId?, Texto) ← 1–3 ítems para
 **Qué es.** Reinterpretación no-examen del "hard-start-jump-to-easy": iniciar la sesión de estudio por el tema/nota más difícil, para que el modo difuso trabaje lo duro en segundo plano.
 
 **Alcance técnico:**
-- Nuevo endpoint: `GET /study/hard-start` → temas/notas ordenados por `Dificultad` desc (usa el campo existente).
+- Nuevo endpoint: `GET /study/hard-start` → temas/notas ordenados por `Difficulty` desc (usa el campo existente).
 - Frontend: opción en `/estudiar` "empezar por lo más difícil".
 
 ## 5.4c — Interleaving real
@@ -245,7 +245,7 @@ PlanItem   (Id, PlanDiarioId, SubjectId?, TopicId?, Texto) ← 1–3 ítems para
 
 - [ ] `/reviews/deliberate` devuelve tarjetas priorizadas correctamente contra un `ReviewLog` de prueba.
 - [ ] `/study/interleaved` alterna entre 2–3 temas y la UI lo comunica.
-- [ ] Hard-start ordena por `Dificultad` existente (sin campo nuevo).
+- [ ] Hard-start ordena por `Difficulty` existente (sin campo nuevo).
 - [ ] La señal anti-ilusión aparece solo cuando se cumple la condición (probar con datos `[TEST]`).
 - [ ] **Ningún cambio de esquema** en esta sub-fase (verificar que no se generaron migraciones).
 - [ ] Documentación "Novedades v0.5.4" + registrar en CONCEPTOS cómo `ReviewLog` pasa de bitácora a insumo activo.
@@ -350,7 +350,7 @@ builder.Host.UseWindowsService();   // Microsoft.Extensions.Hosting.WindowsServi
 **Qué es.** Con el backend corriendo 24/7 como servicio, mover la programación del recordatorio del navegador al servidor.
 
 **Alcance técnico:**
-- `BackgroundService` (`IHostedService`) en el backend con un `PeriodicTimer` que cada minuto revisa la tabla `Recordatorio` (de 5.2a) y, a la hora configurada, dispara la notificación.
+- `BackgroundService` (`IHostedService`) en el backend con un `PeriodicTimer` que cada minuto revisa la tabla `Reminder` (de 5.2a) y, a la hora configurada, dispara la notificación.
 - Mostrar un *toast* nativo de Windows: 🔐 requiere librería (`CommunityToolkit.WinUI.Notifications`) o invocación WinRT vía PowerShell — **es la misma decisión D-28**, aquí se resuelve.
 - Comentario en código: explicar que este `BackgroundService` es el que hace que la "señal (cue)" del hábito funcione sin navegador.
 
@@ -396,8 +396,8 @@ builder.Host.UseWindowsService();   // Microsoft.Extensions.Hosting.WindowsServi
 
 | Capa | 5.1 | 5.2 | 5.3 | 5.4 | 5.5 | 5.6 |
 |---|---|---|---|---|---|---|
-| **Domain** (entidades) | (opc.) `Note.ExplicacionFeynman?` | `Recordatorio` | `PlanDiario`, `PlanItem` | — | campos FSRS en `ReviewSchedule` | — |
-| **Application** (servicios) | — | — | — | `PracticaDeliberada`, `Interleaving`, señal anti-ilusión | `FsrsScheduler` | `RecordatorioBackgroundService` |
+| **Domain** (entidades) | (opc.) `Note.ExplicacionFeynman?` | `Reminder` | `DailyPlan`, `PlanItem` | — | campos FSRS en `ReviewSchedule` | — |
+| **Application** (servicios) | — | — | — | `PracticaDeliberada`, `Interleaving`, señal anti-ilusión | `FsrsScheduler` | `ReminderBackgroundService` |
 | **Infrastructure** (EF) | (opc.) 1 migración | 1 migración | 1 migración | — | 1 migración + backfill | — |
 | **API** (endpoints) | — | `/reminders` CRUD | `/plans` CRUD | `/reviews/deliberate`, `/study/hard-start`, `/study/interleaved` | `/notes/graph` | `/health`, `/admin/shutdown` |
 | **Frontend** (rutas) | microtextos en `/estudiar`,`/biblioteca` | Ajustes + banner | `/planificar` | toggles en `/repaso`,`/estudiar` | `/grafo` | indicador de estado + botón apagar |

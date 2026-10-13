@@ -302,7 +302,7 @@ CALIF INVALIDA → 400
 
 ### 🐞 Bug instructivo #6 — records en proyecciones de GroupBy
 
-`GET /api/stats` devolvía **500**: EF Core no puede traducir `new MateriaStatsDto(...)` (constructor posicional de un record) dentro de la proyección de un `GroupBy`. **Corrección:** proyectar a **tipo anónimo** (`new { g.Key.Nombre, Cantidad = g.Count() }`, eso sí es SQL) y mapear al DTO en memoria sobre las pocas filas ya agregadas. Tercer bug de la serie "compila perfecto, explota en runtime" — por eso cada endpoint se prueba ejecutando.
+`GET /api/stats` devolvía **500**: EF Core no puede traducir `new MateriaStatsDto(...)` (constructor posicional de un record) dentro de la proyección de un `GroupBy`. **Corrección:** proyectar a **tipo anónimo** (`new { g.Key.Name, Cantidad = g.Count() }`, eso sí es SQL) y mapear al DTO en memoria sobre las pocas filas ya agregadas. Tercer bug de la serie "compila perfecto, explota en runtime" — por eso cada endpoint se prueba ejecutando.
 
 ### Limpieza de las Fases 3-4
 
@@ -325,7 +325,7 @@ Se levanta **igual que siempre** (backend `:5225` + `npm run dev`). La verificac
 
 Los `computer{screenshot}` daban timeout (el repintado del timer del pomodoro cada 500 ms interfiere con la captura). **Lección:** en páginas con un intervalo activo, la verificación por `get_page_text` / `read_page` / `javascript_tool` es más fiable que la captura de imagen — y de hecho es la preferida para verificar texto y estructura. Se confirmó:
 - Los 3 microtextos presentes en sus fases (notas, sin pantalla, metáfora).
-- El acordeón `<PorQue>` despliega (`aria-expanded=true`, panel visible) y se reutiliza en 2 sitios.
+- El acordeón `<WhyBox>` despliega (`aria-expanded=true`, panel visible) y se reutiliza en 2 sitios.
 - Sin overflow horizontal en viewport móvil (375px): `document.documentElement.scrollWidth === window.innerWidth`.
 - Consola sin errores.
 
@@ -445,7 +445,7 @@ Al registrar el servicio, `sc create ...` en PowerShell da `Set-Content: No se e
 
 ### Toast de Windows (WinRT vía PowerShell, D-28)
 
-Verificado un toast de prueba: `powershell.exe` carga `Windows.UI.Notifications` (WinRT) y muestra un `ToastNotification` bajo el AppId de PowerShell. Sin librería NuGet. El `RecordatorioBackgroundService` lo invoca a la hora fijada.
+Verificado un toast de prueba: `powershell.exe` carga `Windows.UI.Notifications` (WinRT) y muestra un `ToastNotification` bajo el AppId de PowerShell. Sin librería NuGet. El `ReminderBackgroundService` lo invoca a la hora fijada.
 
 ---
 
@@ -494,7 +494,7 @@ Para probar la priorización hubo que crear tarjetas **que quedaran due** con hi
 
 ## Novedades v0.6 — Comandos de la Fase 6 (bancos y rondas)
 
-**Migración** (2 entidades nuevas: `RondaPractica`, `RespuestaRonda` + la tabla de unión `RondaTema`; el cambio de `Card.Respuesta` a 8000 NO reescribe la tabla en SQLite):
+**Migración** (2 entidades nuevas: `PracticeRound`, `RoundAnswer` + la tabla de unión `RoundTopic`; el cambio de `Card.Answer` a 8000 NO reescribe la tabla en SQLite):
 ```powershell
 cd backend
 dotnet ef migrations add Fase6Rondas -p Chunker.Infrastructure -s Chunker.Api
@@ -521,7 +521,7 @@ dotnet ef migrations add Fase7CronometroYMetafora -p Chunker.Infrastructure -s C
 ```
 
 ### ⚠️ Nota #10 — el default que genera EF para un enum nuevo NO sirve
-Al añadir `PomodoroSession.Modo` (enum guardado como texto), EF generó la columna con
+Al añadir `PomodoroSession.Mode` (enum guardado como texto), EF generó la columna con
 `defaultValue: ""` para las filas existentes. Una cadena vacía **no convierte** al enum:
 al leer cualquier sesión histórica, EF Core lanzaría una excepción de conversión.
 
@@ -555,8 +555,8 @@ dotnet ef migrations add Fase8ModoTrabajo -p Chunker.Infrastructure -s Chunker.A
 ```
 
 ### ⚠️ La trampa del default del enum, otra vez (ver nota #10)
-`Subject.Tipo` volvió a generarse con `defaultValue: ""`, cadena que **no convierte** al
-enum `TipoMateria` y haría fallar la lectura de todas las materias existentes. Corregido
+`Subject.Type` volvió a generarse con `defaultValue: ""`, cadena que **no convierte** al
+enum `SubjectType` y haría fallar la lectura de todas las materias existentes. Corregido
 a mano a `defaultValue: "Estudio"`. Ya van dos fases seguidas con el mismo tropiezo:
 **al añadir una columna NOT NULL con conversión de tipo, revisa siempre el `Up()`.**
 
@@ -789,7 +789,7 @@ En móvil, una tabla ancha debe scrollear **dentro de su caja**; la página nunc
 La comprobación que decidió si esta fase era segura. Antes de dejar que el modo Estudio escribiera en un campo del modo Trabajo, hay que saber si alguna consulta asume implícitamente de quién es:
 
 ```bash
-grep -rn "Bitacora\|bitacora" backend --include=*.cs | grep -v "Migrations/"
+grep -rn "Journal\|bitacora" backend --include=*.cs | grep -v "Migrations/"
 ```
 
 Resultado: solo el DTO, el mapeo y la escritura. **Nadie lo lee**, así que ninguna consulta podía romperse. Un `grep` de diez segundos convierte "creo que no rompe nada" en "sé que no rompe nada".
@@ -816,7 +816,7 @@ Para ver el error real hay que compilar a mano:
 npx vite build
 ```
 
-> `✗ Build failed — Unterminated string  src/features/notes/pages/BibliotecaPage.tsx:200`
+> `✗ Build failed — Unterminated string  src/features/notes/pages/LibraryPage.tsx:200`
 
 Y ojo: **`tsc --noEmit` pasaba sin quejarse** mientras esto fallaba. No son el mismo chequeo.
 

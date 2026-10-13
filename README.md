@@ -178,7 +178,7 @@ La Fase 2 completa el pilar del **chunking** (PRD §5.1) y abre el puente al *se
 
 Primera sub-fase de la Fase 5. **No agrega capacidades nuevas: hace visible el *por qué* de las mecánicas** que ya existían, cerrando la brecha "cumplo el paso sin saber para qué" que detectó la evaluación contra *Learning How to Learn*.
 
-- **Componente `<PorQue>`** (`src/shared/components/PorQue.tsx`): un "?" desplegable que explica el fundamento neurocientífico de cada mecánica. Reutilizable; hoy se usa en la fase de notas y en el campo metáfora.
+- **Componente `<WhyBox>`** (`src/shared/components/WhyBox.tsx`): un "?" desplegable que explica el fundamento neurocientífico de cada mecánica. Reutilizable; hoy se usa en la fase de notas y en el campo metáfora.
 - **Tres microtextos pedagógicos:**
   - Fase de **notas por voz** → recuerdo activo ("sin mirar el material, di en voz alta lo que recuerdas…").
   - Fase **sin pantalla** → modo difuso ("camina, no revises apuntes…"), texto estático a propósito (no interactivo, para no invitar a mirar la pantalla).
@@ -198,7 +198,7 @@ Escribir la noche anterior lo que estudiarás mañana cumple dos principios del 
 - **Nueva ruta `/planificar`** (botón "🌙 Planificar mañana" en el tablero y enlace al cerrar el estudio): eliges **1–3 temas** para mañana. Cada ítem es texto libre con ancla opcional a una materia/tema real.
 - **Límite de 1–3 aplicado en la UI** (no solo en el backend): el botón "+ tema" se deshabilita al llegar a 3, con el texto "Máximo 3 temas".
 - **El tablero muestra "🌙 Tu plan para hoy"**: los ítems anclados a un tema son **accesos directos** que abren ese tema en la Biblioteca (`/biblioteca?subject=…&topic=…`).
-- **Backend nuevo**: entidades `PlanDiario` (1 por día, índice único) y `PlanItem`; endpoints `GET /plans/today`, `GET /plans?fecha=`, `POST/PUT/DELETE /plans`. Migración `Fase53Planner`.
+- **Backend nuevo**: entidades `DailyPlan` (1 por día, índice único) y `PlanItem`; endpoints `GET /plans/today`, `GET /plans?fecha=`, `POST/PUT/DELETE /plans`. Migración `Fase53Planner`.
 - **Robustez de datos**: si borras la materia/tema al que apunta un ítem, el ítem **conserva su texto** y solo pierde el ancla (SetNull) — reorganizar el conocimiento no destruye planificación.
 
 ### Cómo probarlo
@@ -217,7 +217,7 @@ El curso enseña que un hábito tiene 4 partes: **señal → rutina → recompen
   - 🌙 **Repaso antes de dormir** (consolida durante el sueño).
 - **Aviso a la hora fijada**: con la app abierta, aparece un **banner in-app**; si diste permiso, también una **notificación del sistema** (Web Notifications API nativa, sin librería). Botón para pedir el permiso.
 - **Recompensa ampliada**: al cerrar un pomodoro, un mensaje de logro calculado desde `/stats` (racha, pomodoros del día) — más allá del contador de racha.
-- **Backend nuevo**: entidad `Recordatorio` (tipo + hora + activo, uno por tipo); endpoints `GET/POST/PUT/DELETE /reminders`. Migración `Fase52Recordatorios`.
+- **Backend nuevo**: entidad `Reminder` (type + time + isActive, uno por tipo); endpoints `GET/POST/PUT/DELETE /reminders`. Migración `Fase52Recordatorios`.
 
 > ⚠️ **Limitación conocida (no oculta):** los recordatorios solo disparan con **Chunker abierto en el navegador** (el aviso lo lanza JavaScript en el cliente). El modo "siempre encendido" — avisar aunque la app esté cerrada, vía un servicio en segundo plano — es la sub-fase 5.6, aún **no implementada**.
 
@@ -234,7 +234,7 @@ El curso enseña que un hábito tiene 4 partes: **señal → rutina → recompen
 Infraestructura para que Chunker corra 24/7 como **Servicio de Windows**: los recordatorios suenan aunque la app esté cerrada (solo con la PC encendida), y todo vive en un proceso/puerto.
 
 - **Un solo proceso**: el backend ahora sirve el frontend compilado desde `wwwroot`. `http://localhost:5225` entrega **API + web** con fallback SPA para react-router. **Desarrollo sigue igual** (Vite en `:5173` con proxy).
-- **Recordatorios server-side** (`RecordatorioBackgroundService`): un servicio en segundo plano revisa la tabla cada minuto y dispara un **toast de Windows** (WinRT vía PowerShell, sin librería — decisión D-28). Es la otra mitad de la Fase 5.2.
+- **Recordatorios server-side** (`ReminderBackgroundService`): un servicio en segundo plano revisa la tabla cada minuto y dispara un **toast de Windows** (WinRT vía PowerShell, sin librería — decisión D-28). Es la otra mitad de la Fase 5.2.
 - **Hosting como servicio**: `UseWindowsService()` (no-op en consola de desarrollo).
 - **Estado y apagado** (5.6d): `GET /health` (anónimo) + indicador verde/rojo en la esquina; `POST /admin/shutdown` (autenticado) + botón en Ajustes con confirmación.
 - **Scripts** en `scripts/`: `build-web.ps1`, `deploy.ps1`, `iniciar/detener-chunker.bat`.

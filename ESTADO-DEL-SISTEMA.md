@@ -28,7 +28,7 @@
 | 2 | Chunking (temas, notas, enlaces, tags) + exportación Obsidian | ✅ |
 | 3 | Repaso espaciado con tarjetas (SM-2) | ✅ |
 | 4 | Round-trip Obsidian + videos + rachas/estadísticas | ✅ |
-| 5.1 | Refuerzo pedagógico visible (`<PorQue>`, microtextos, prompt Feynman) | ✅ |
+| 5.1 | Refuerzo pedagógico visible (`<WhyBox>`, microtextos, prompt Feynman) | ✅ |
 | 5.2 | Señales de hábito y recordatorios | ✅ |
 | 5.3 | Planner nocturno | ✅ |
 | 5.4 | Práctica inteligente (deliberada, hard-start, interleaving, anti-ilusión) | ✅ |
@@ -52,7 +52,7 @@
 - Clean Architecture en 4 capas: `Domain` → `Application` → `Infrastructure` → `API`.
 - EF Core 10 + **SQLite** (Code First, migraciones que se aplican solas al arrancar).
 - **JWT** (hash PBKDF2), **FluentValidation**, middleware global de excepciones, **Swagger** con Authorize.
-- **BackgroundService** (`RecordatorioBackgroundService`) + **health checks** + `UseWindowsService()`.
+- **BackgroundService** (`ReminderBackgroundService`) + **health checks** + `UseWindowsService()`.
 - Patrones: Repository (genérico + específicos), Unit of Work, DTOs con mapeo manual, Options.
 
 **Frontend** — React 19 + Vite + TypeScript:
@@ -65,58 +65,58 @@
 
 ## 4. Arquitectura y regla de oro
 
-Dependencias **siempre hacia adentro**: `API → Infrastructure → Application → Domain`. `Domain` sin dependencias externas. Toda lógica de selección/ponderación/agenda vive en **Application** (servicios de dominio, varios como funciones puras: `Sm2Scheduler`, `NoteMarkdownExporter`, `MarkdownParser`, `IlusionDetector`). `Program.cs` es el único composition root.
+Dependencias **siempre hacia adentro**: `API → Infrastructure → Application → Domain`. `Domain` sin dependencias externas. Toda lógica de selección/ponderación/agenda vive en **Application** (servicios de dominio, varios como funciones puras: `Sm2Scheduler`, `NoteMarkdownExporter`, `MarkdownParser`, `IllusionDetector`). `Program.cs` es el único composition root.
 
 ---
 
 ## 5. Modelo de datos (entidades actuales)
 
 ```
-User            (Id, Email, PasswordHash, Nombre, CreatedAt)
-Subject         (Id, Nombre, Descripcion?, Color?, CreatedAt, Tipo)              — Materia. Fase 8: Tipo ∈ {Estudio, Trabajo}
+User            (Id, Email, PasswordHash, Name, CreatedAt)
+Subject         (Id, Name, Description?, Color?, CreatedAt, Type)              — Materia. Fase 8: Type ∈ {Estudio, Trabajo}
                                                                                   (Trabajo ⇒ la UI dice Proyecto/Tarea y cambia el ciclo)
-Topic           (Id, SubjectId, Nombre, Dificultad?, CreatedAt,                 — Tema/Tarea. Dificultad alimenta hard-start;
-                 TiempoEstimadoMin?)                                              TiempoEstimadoMin (Fase 8.4) alimenta /metricas
-Note            (Id, TopicId, Titulo, Cuerpo, Metafora?, Dificultad?,            — Nota/chunk
+Topic           (Id, SubjectId, Name, Difficulty?, CreatedAt,                  — Tema/Tarea. Difficulty alimenta hard-start;
+                 EstimatedTimeMin?)                                              EstimatedTimeMin (Fase 8.4) alimenta /metricas
+Note            (Id, TopicId, Title, Body, Metaphor?, Difficulty?,            — Nota/chunk
                  CreatedAt, UpdatedAt?, ContentHash)
-Tag             (Id, Nombre)                          — N:N con Note (tabla NoteTags, skip navigation)
+Tag             (Id, Name)                            — N:N con Note (tabla NoteTags, skip navigation)
 NoteLink        (Id, FromNoteId, ToNoteId)            — enlace dirigido nota→nota (self-ref)
-PomodoroSession (Id, SubjectId, TopicId, FaseFocoMin, FaseNotasMin,           — CompletedAt null = abandonada
-                 FaseSinPantallaMin, StartedAt, CompletedAt?,                    Fase 7: Modo ∈ {Temporizador, Cronometro};
-                 Modo, FocoRealSeg?, NotasRealSeg?,                               Fase*Min = lo PLANEADO (0 en cronómetro),
-                 Objetivo?, EstimadoMin?, Logrado?, Bitacora?)                     *RealSeg = lo que realmente duró.
-                                                                                  Fase 8: Objetivo/EstimadoMin/Logrado solo en Trabajo.
-                                                                                  Fase 12: Bitacora la escriben AMBOS modos (≤8000):
+PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,           — CompletedAt null = abandonada
+                 OffScreenPhaseMin, StartedAt, CompletedAt?,                    Fase 7: Mode ∈ {Temporizador, Cronometro};
+                 Mode, ActualFocusSec?, ActualNotesSec?,                               Fase*PhaseMin = lo PLANEADO (0 en cronómetro),
+                 Goal?, EstimatedMin?, Achieved?, Journal?)                         ActualFocusSec/ActualNotesSec = lo que realmente duró.
+                                                                                  Fase 8: Goal/EstimatedMin/Achieved solo en Trabajo.
+                                                                                  Fase 12: Journal la escriben AMBOS modos (≤8000):
                                                                                   bitácora NO implica Trabajo (enmienda a D-56)
-Distraction     (Id, PomodoroSessionId, Texto, CreatedAt)
-Card            (Id, NoteId, Pregunta, Respuesta, Metafora?,                     — Marker = 8 hex del Id (calculado)
-                 CreatedAt, UpdatedAt?)                                            Metafora (Fase 7.5) NO se exporta al .md
-ReviewSchedule  (Id, CardId, Intervalo, EaseFactor, Repeticiones,                — agenda SM-2 (1:1 con Card)
-                 ProximoRepaso, UltimoResultado?)
-ReviewLog       (Id, CardId, Fecha, Calificacion)                                — historial; INSUMO de la Fase 5.4
-VideoReference  (Id, Url, Titulo, Plataforma?, Transcripcion?, CreatedAt)        — N:N con Note
-ImportLog       (Id, ArchivoNombre, Fecha, NotasActualizadas, …)                 — bitácora de reimportaciones
-Recordatorio    (Id, Tipo, Hora, Activo, CreatedAt)          — Fase 5.2. Tipo ∈ {RepasoNocturno, SesionDiaria}, único por tipo
-PlanDiario      (Id, Fecha, CreatedAt)                       — Fase 5.3. Único por fecha
-PlanItem        (Id, PlanDiarioId, Texto, SubjectId?, TopicId?)  — 1–3 por plan; anclas con SetNull
-RondaPractica   (Id, Fecha, Modo, CreatedAt, CerradaAt?)         — Fase 6. Modo ∈ {PorTema, Intercalada, Turbo}; CerradaAt null = abierta/retomable
-RondaTema       (Id, RondaPracticaId, TopicId?)                  — Fase 6. Ancla de alcance (1..3); SetNull al borrar el tema
-RespuestaRonda  (Id, RondaPracticaId, CardId?, Orden,            — Fase 6. Fila pendiente (MiRespuesta null) hasta responder;
-                 MiRespuesta?, Resultado?, CreatedAt,               Resultado ∈ {Saque, Falle} opcional; CardId con SetNull.
-                 PreguntaConProblema, MetaforaConProblema,          Fase 11: marcas de que la TARJETA está mal + Observacion
-                 Observacion?, MarcadaEn?)                          (≤500) + CUÁNDO se marcó (CreatedAt es cuándo se ARMÓ
+Distraction     (Id, PomodoroSessionId, Text, CreatedAt)
+Card            (Id, NoteId, Question, Answer, Metaphor?,                        — Marker = 8 hex del Id (calculado)
+                 CreatedAt, UpdatedAt?)                                            Metaphor (Fase 7.5) NO se exporta al .md
+ReviewSchedule  (Id, CardId, Interval, EaseFactor, Repetitions,                — agenda SM-2 (1:1 con Card)
+                 NextReview, LastResult?)
+ReviewLog       (Id, CardId, Date, Grade)                                     — historial; INSUMO de la Fase 5.4
+VideoReference  (Id, Url, Title, Platform?, Transcript?, CreatedAt)           — N:N con Note
+ImportLog       (Id, FileName, Date, NotesUpdated, …)                         — bitácora de reimportaciones
+Reminder        (Id, Type, Time, IsActive, CreatedAt)     — Fase 5.2. Type ∈ {RepasoNocturno, SesionDiaria}, único por tipo
+DailyPlan       (Id, Date, CreatedAt)                     — Fase 5.3. Único por fecha
+PlanItem        (Id, DailyPlanId, Text, SubjectId?, TopicId?)  — 1–3 por plan; anclas con SetNull
+PracticeRound   (Id, Date, Mode, CreatedAt, ClosedAt?)        — Fase 6. Mode ∈ {PorTema, Intercalada, Turbo}; ClosedAt null = abierta/retomable
+RoundTopic      (Id, PracticeRoundId, TopicId?)               — Fase 6. Ancla de alcance (1..3); SetNull al borrar el tema
+RoundAnswer     (Id, PracticeRoundId, CardId?, Order,         — Fase 6. Fila pendiente (MyAnswer null) hasta responder;
+                 MyAnswer?, Result?, CreatedAt,                  Result ∈ {Saque, Falle} opcional; CardId con SetNull.
+                 QuestionFlagged, MetaphorFlagged,             Fase 11: marcas de que la TARJETA está mal + Remark
+                 Remark?, FlaggedAt?)                          (≤500) + CUÁNDO se marcó (CreatedAt es cuándo se ARMÓ
                                                                     la ronda, que puede ser días antes — ver D-93)
-EventoCalendario(Id, CardId, GoogleEventId, FechaObjetivo,       — Fase 9. Mapea 1:1 una Card que vence ↔ su evento en Google.
-                 ActualizadoAt)                                    Índice ÚNICO en CardId (imposible duplicar); CASCADA con Card.
+CalendarEvent   (Id, CardId, GoogleEventId, TargetDate,       — Fase 9. Mapea 1:1 una Card que vence ↔ su evento en Google.
+                 UpdatedAt)                                    Índice ÚNICO en CardId (imposible duplicar); CASCADA con Card.
                                                                    Es la MEMORIA que hace idempotente la sincronización
-Pendiente       (Id, TopicId, Texto, CreadoEnSesionId?,          — Fase 8.3. Cabo suelto de un tema/tarea. CASCADA con el
-                 CreatedAt, ResueltoAt?)                           tema (le pertenece); SetNull con la sesión (solo traza).
-                                                                   ResueltoAt null = abierto. Disponible en AMBOS tipos
+ActionItem      (Id, TopicId, Text, CreatedInSessionId?,      — Fase 8.3. Cabo suelto de un tema/tarea. CASCADA con el
+                 CreatedAt, ResolvedAt?)                           tema (le pertenece); SetNull con la sesión (solo traza).
+                                                                   ResolvedAt null = abierto. Disponible en AMBOS tipos
 ```
 
-**21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RondaTema` y `RespuestaRonda`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
+**21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RoundTopic` y `RoundAnswer`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
 
-**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Respuesta` subió a 8000 pero SQLite no reescribe la tabla.)
+**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla.)
 
 ---
 
@@ -128,7 +128,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 
 **Materias / Temas / Notas**
 - `GET/POST /subjects` · `GET/PUT/DELETE /subjects/{id}`
-- `GET/POST /subjects/{subjectId}/topics` · `PUT/DELETE /topics/{id}` *(el PUT fija `Dificultad`)*
+- `GET/POST /subjects/{subjectId}/topics` · `PUT/DELETE /topics/{id}` *(el PUT fija `Difficulty`)*
 - `GET /topics/{topicId}/notes` · `GET /notes/{id}` · `POST /notes` · `PUT/DELETE /notes/{id}`
 - `PUT /notes/{id}/tags` · `POST/DELETE /notes/{id}/links[/{toNoteId}]`
 
@@ -140,7 +140,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 
 **Práctica inteligente (5.4)**
 - `GET /reviews/deliberate` — cola due ordenada por tasa de fallo
-- `GET /study/hard-start` — temas por `Dificultad` desc
+- `GET /study/hard-start` — temas por `Difficulty` desc
 - `GET /study/interleaved?temas=id1,id2,id3` — 2–3 temas alternados (auto-sugiere si se omite)
 - *(la señal `ilusionCompetencia` viaja como flag calculado en `DueCardDto`)*
 
@@ -172,7 +172,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 
 **Cierre de ciclo (Fase 11)** — ambos derivados, sin estado propio
 - `GET /study/notas-sin-tarjetas` → `{ total, notas[] }`. Notas con CERO tarjetas, de días anteriores a hoy, dentro de 14 días y **solo de materias de tipo Estudio**
-- `GET /study/tarjetas-reportadas` → tarjetas marcadas en alguna ronda y **aún no editadas**. Una tarjeta marcada en varias rondas sale UNA vez (booleanos con OR, observaciones apiladas). El reporte se cierra solo cuando `Card.UpdatedAt > RespuestaRonda.MarcadaEn`
+- `GET /study/tarjetas-reportadas` → tarjetas marcadas en alguna ronda y **aún no editadas**. Una tarjeta marcada en varias rondas sale UNA vez (booleanos con OR, observaciones apiladas). El reporte se cierra solo cuando `Card.UpdatedAt > RoundAnswer.FlaggedAt`
 - `POST /rondas` (crea con alcance+turbo+tamaño) · `GET /rondas` · `GET /rondas/{id}` · `GET /rondas/abierta` (204 si no hay)
 - `POST /rondas/{id}/respuestas` (guarda mi respuesta + auto-marcado; **Fase 11**: acepta `preguntaConProblema`, `metaforaConProblema`, `observacion` ≤500) · `POST /rondas/{id}/cerrar`
 - `GET /rondas/{id}/markdown[?conPrompt=true]` — **Fase 11**: cada pregunta lleva su `^marker`, las marcas salen como `⚠️`/`📌`, y con `conPrompt` el texto viene precedido por el prompt de evaluación (que vive SOLO en el backend)
@@ -218,7 +218,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `/ajustes` — recordatorios + apagar servidor
 - `/videos`, `/importar`
 
-Componentes transversales montados en `ProtectedRoute`: `<RecordatoriosWatcher>` (banner) y `<ServerStatusIndicator>`.
+Componentes transversales montados en `ProtectedRoute`: `<RemindersWatcher>` (banner) y `<ServerStatusIndicator>`.
 
 ---
 
@@ -253,7 +253,7 @@ titulo: "..."
 materia: ... / tema: ... / tags: [a, b] / fecha: YYYY-MM-DD / tecnica: recuerdo-activo
 ---
 # Título
-Cuerpo...
+Body...
 **Metáfora:** ...
 ## Conecta con           ← wikilinks (NO se reimportan)
 - [[Otra nota]]
@@ -278,15 +278,15 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 - **D-31**: producción local unifica backend+frontend en un proceso/puerto; desarrollo sigue separado con proxy.
 - Recordatorios: **uno por tipo**; disparo cliente (app abierta) + server-side (servicio).
 - Planner: **1–3 ítems** (memoria de trabajo), planifica **mañana**, "hoy" en fecha local.
-- 5.4 **sin migración**: todo es política sobre `ReviewLog` y `Dificultad` existentes.
+- 5.4 **sin migración**: todo es política sobre `ReviewLog` y `Difficulty` existentes.
 - **Fase 9 (D-66…D-74):** puente **de una sola vía** a Google Calendar (Chunker escribe en SU calendario, NUNCA lee el tuyo); ventana de **14 días**; eventos de **día completo y tentativos** (Chunker sugiere el día, el usuario decide la hora); idempotencia garantizada por `EventoCalendario` + índice único; el refresh token vive **cifrado en un archivo, fuera de la BD**; cifrado con **ASP.NET Data Protection** (NO DPAPI directo: ese tipo exige un paquete NuGet en net10) y llavero a nivel de máquina; scopes `calendar.app.created` + `openid email`; OAuth publicado "en producción/no verificado" para que el token no caduque a los 7 días.
-- **Fase 12 (D-94…D-98):** una sesión de **Estudio** puede cerrarse como **bitácora** en vez de como nota — *enmienda explícita a D-56*, que asumía "bitácora ⟹ Trabajo". Motivo: en un curso mixto no sabes si un video es conceptual o procedimental hasta terminar el foco, y las dos salidas que había (inventar una nota falsa o abandonar y perder el tiempo) eran malas. **Sin entidad ni campo nuevo**: se reutiliza `PomodoroSession.Bitacora`, subida a 8000 (metadato + validación; **cero migraciones** — verificado con `has-pending-model-changes`). La exportación de bitácora es **por materia**, y eso es lo que impide por construcción que Estudio y Trabajo se mezclen; de paso cumple el candidato anotado en la Fase 8. **No se añade "tipo de tiempo"**: el desglose estudio-vs-procedimiento se deriva de `Subject.Tipo` + presencia de `Bitacora`. El botón se llama "📋 Guardar en bitácora" con subtítulo aclaratorio, emparejado con "📝 Crear nota".
-- ⏳ **Pendiente futuro (Fase 12, no hecho):** **renombrar "bitácora"** por una palabra más cotidiana. Es transversal (UI, campo `Bitacora`, fase `cierre`, rutas `/subjects/{id}/bitacora`, docs) y no se hace suelto: candidato a una fase de pulido.
-- **Fase 11 (D-83…D-93):** la conversión nota → tarjeta sigue siendo **manual y deliberada** (el sistema AVISA, nunca genera: decidir qué merece recuperarse es parte del estudio); la señal de notas sin tarjeta tiene ventana de **14 días** y **excluye las materias de Trabajo** (ahí la nota es bitácora, no material de repaso); las marcas de problema aparecen **solo después de revelar** la respuesta; el reporte se cierra **por derivación** (`Card.UpdatedAt` posterior a la marca), sin botón de resolver; las marcas manuales `[?]`/`[META]`/`[SUG]` quedan **derogadas** (las genera el exportador); un reportado se corrige **navegando a /biblioteca con enlace profundo** (`?note=&card=`), no con un editor propio en /bancos; la exportación lleva el **`^marker`** de cada tarjeta; el prompt de evaluación vive **una sola vez en el backend** y **no es editable**; los flujos se documentan dentro de `/metodologia#flujos`, sin ruta nueva. **D-93:** hizo falta una columna `MarcadaEn` que el PRD no previó — `RespuestaRonda.CreatedAt` es cuándo se ARMÓ la ronda, no cuándo se marcó, y usarla habría cerrado reportes que nunca llegaron a verse.
-- **Fase 10 (D-75…D-82):** el puente es **de una sola vía y SOLO LECTURA** (el planificador jamás escribe en Chunker); **sin migración** — todo se deriva de datos que ya existían; el `motivo` viaja **ya redactado en español** y el planificador lo muestra **tal cual, sin interpretarlo** (así el algoritmo puede cambiar por dentro —p. ej. FSRS en la 5.5— sin romper al otro lado); los minutos de repaso se derivan de la **mediana** de los huecos entre filas de `ReviewLog` (200 muestras, huecos de 2 s a 5 min, mínimo 20 muestras) con **respaldo de 30 s** declarado en `velocidadRepaso.origen`; la urgencia `vencido` es **proporcional**, no un umbral fijo de días: `atraso > max(1 día, 30 % del intervalo SM-2)` — un 2 días y un 60 días no se tratan igual; los timestamps de la BD **están en UTC** y el servicio traduce los bordes del **día local** a UTC antes de consultar (sin eso, todo lo estudiado después de las 20:00 contaría como del día siguiente); los valores de `tipo` y `urgencia` van en **camelCase** según `CONTRATO-PUENTE.md`, traducidos en un único sitio (`NombresContrato`) para que renombrar un enum de C# no rompa al otro proyecto en silencio.
+- **Fase 12 (D-94…D-98):** una sesión de **Estudio** puede cerrarse como **bitácora** en vez de como nota — *enmienda explícita a D-56*, que asumía "bitácora ⟹ Trabajo". Motivo: en un curso mixto no sabes si un video es conceptual o procedimental hasta terminar el foco, y las dos salidas que había (inventar una nota falsa o abandonar y perder el tiempo) eran malas. **Sin entidad ni campo nuevo**: se reutiliza `PomodoroSession.Journal`, subida a 8000 (metadato + validación; **cero migraciones** — verificado con `has-pending-model-changes`). La exportación de bitácora es **por materia**, y eso es lo que impide por construcción que Estudio y Trabajo se mezclen; de paso cumple el candidato anotado en la Fase 8. **No se añade "tipo de tiempo"**: el desglose estudio-vs-procedimiento se deriva de `Subject.Type` + presencia de `Journal`. El botón se llama "📋 Guardar en bitácora" con subtítulo aclaratorio, emparejado con "📝 Crear nota".
+- ⏳ **Pendiente futuro (Fase 12, no hecho):** **renombrar "bitácora"** por una palabra más cotidiana. Es transversal (UI, campo `Journal`, fase `cierre`, rutas `/subjects/{id}/bitacora`, docs) y no se hace suelto: candidato a una fase de pulido.
+- **Fase 11 (D-83…D-93):** la conversión nota → tarjeta sigue siendo **manual y deliberada** (el sistema AVISA, nunca genera: decidir qué merece recuperarse es parte del estudio); la señal de notas sin tarjeta tiene ventana de **14 días** y **excluye las materias de Trabajo** (ahí la nota es bitácora, no material de repaso); las marcas de problema aparecen **solo después de revelar** la respuesta; el reporte se cierra **por derivación** (`Card.UpdatedAt` posterior a la marca), sin botón de resolver; las marcas manuales `[?]`/`[META]`/`[SUG]` quedan **derogadas** (las genera el exportador); un reportado se corrige **navegando a /biblioteca con enlace profundo** (`?note=&card=`), no con un editor propio en /bancos; la exportación lleva el **`^marker`** de cada tarjeta; el prompt de evaluación vive **una sola vez en el backend** y **no es editable**; los flujos se documentan dentro de `/metodologia#flujos`, sin ruta nueva. **D-93:** hizo falta una columna `FlaggedAt` que el PRD no previó — `RoundAnswer.CreatedAt` es cuándo se ARMÓ la ronda, no cuándo se marcó, y usarla habría cerrado reportes que nunca llegaron a verse.
+- **Fase 10 (D-75…D-82):** el puente es **de una sola vía y SOLO LECTURA** (el planificador jamás escribe en Chunker); **sin migración** — todo se deriva de datos que ya existían; el `motivo` viaja **ya redactado en español** y el planificador lo muestra **tal cual, sin interpretarlo** (así el algoritmo puede cambiar por dentro —p. ej. FSRS en la 5.5— sin romper al otro lado); los minutos de repaso se derivan de la **mediana** de los huecos entre filas de `ReviewLog` (200 muestras, huecos de 2 s a 5 min, mínimo 20 muestras) con **respaldo de 30 s** declarado en `velocidadRepaso.origen`; la urgencia `vencido` es **proporcional**, no un umbral fijo de días: `atraso > max(1 día, 30 % del intervalo SM-2)` — un 2 días y un 60 días no se tratan igual; los timestamps de la BD **están en UTC** y el servicio traduce los bordes del **día local** a UTC antes de consultar (sin eso, todo lo estudiado después de las 20:00 contaría como del día siguiente); los valores de `tipo` y `urgencia` van en **camelCase** según `CONTRATO-PUENTE.md`, traducidos en un único sitio (`ContractNames`) para que renombrar un enum de C# no rompa al otro proyecto en silencio.
 - **Fase 8 (D-56…D-65):** el **TIPO de la materia decide el flujo** (Estudio/Trabajo) — sin ruta `/trabajar` ni entidades paralelas; el caso mixto se resuelve con DOS materias; `cierre` es la fase nueva (gemela de `esperandoNota`), la `apertura` es solo el formulario; objetivo/estimación obligatorios en Trabajo y validados en el SERVICIO (dependen del tipo); el **tiempo real se DERIVA** del foco (nunca se captura) y la estimación del proyecto tampoco se almacena; los pendientes CASCADEAN con su tema y están en AMBOS tipos; gráficos con divs y CSS, sin librería.
-- **Fase 7 (D-49…D-55):** los DOS modos de cronometraje conviven (el temporizador NO se reemplaza); paso intermedio `esperandoNota` (el reloj de notas no corre sin ti); notas ascendentes en ambos modos y se persisten `FocoRealSeg`/`NotasRealSeg` (los `Fase*Min` siguen siendo lo PLANEADO); la **tabla Flowtime existe una sola vez** en `CalculadoraDescanso` y el front la consulta por API; el tercer segmento del lote usa **`---`, no `::`**; `Card.Metafora` **no** se exporta a Obsidian (⏳ pendiente decidir cómo); render de código **sin librería** y sin `dangerouslySetInnerHTML`.
-- **Fase 6 (D-43…D-48):** los bancos de entrevista reutilizan `Card`+jerarquía (sin entidad nueva de pregunta); alcance de ronda como tabla `RondaTema` (SetNull); umbrales de dominio ≥3 repasos/≥90%; carga masiva en `/bancos`; `Card.Respuesta` a 8000; las rondas persisten su set como filas `RespuestaRonda` pendientes y **NUNCA califican SM-2**.
+- **Fase 7 (D-49…D-55):** los DOS modos de cronometraje conviven (el temporizador NO se reemplaza); paso intermedio `esperandoNota` (el reloj de notas no corre sin ti); notas ascendentes en ambos modos y se persisten `ActualFocusSec`/`ActualNotesSec` (los `Fase*Min` siguen siendo lo PLANEADO); la **tabla Flowtime existe una sola vez** en `BreakCalculator` y el front la consulta por API; el tercer segmento del lote usa **`---`, no `::`**; `Card.Metaphor` **no** se exporta a Obsidian (⏳ pendiente decidir cómo); render de código **sin librería** y sin `dangerouslySetInnerHTML`.
+- **Fase 6 (D-43…D-48):** los bancos de entrevista reutilizan `Card`+jerarquía (sin entidad nueva de pregunta); alcance de ronda como tabla `RoundTopic` (SetNull); umbrales de dominio ≥3 repasos/≥90%; carga masiva en `/bancos`; `Card.Answer` a 8000; las rondas persisten su set como filas `RoundAnswer` pendientes y **NUNCA califican SM-2**.
 
 ---
 
@@ -338,7 +338,7 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 **Ya cubierto por la Fase 8 (no volver a proponer):** modo trabajo/proyectos, objetivo y estimación por bloque, bitácora, pendientes persistentes por tarea, métricas estimado-vs-real con sus dos vistas, % de bloques logrados, página de metodología con el porqué de ambos modos.
 
-**⏳ Decisión pendiente registrada (Fase 7):** cómo **exportar `Card.Metafora` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition. Hoy la metáfora vive solo en la app (y la reimportación la conserva). Candidata a decidir si el uso real lo pide.
+**⏳ Decisión pendiente registrada (Fase 7):** cómo **exportar `Card.Metaphor` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition. Hoy la metáfora vive solo en la app (y la reimportación la conserva). Candidata a decidir si el uso real lo pide.
 
 **Ya cubierto por la Fase 7 (no volver a proponer):** modo cronómetro/Flowtime, botón manual para iniciar las notas, registro de tiempos reales, descanso proporcional a lo trabajado, metáfora en tarjetas (con su carga por lote y su desplegable en repaso), render de bloques de código.
 
@@ -350,7 +350,7 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 - **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) quedó fuera de la Fase 6 a propósito — candidato futuro.
 - **Candidatos anotados al cerrar la Fase 9:** empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las sesiones YA hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre sincronizaciones (el evento lleva el `cardId` en sus propiedades extendidas justo para eso).
 - **Candidatos anotados al cerrar la Fase 8:** ~~exportar la bitácora de un proyecto a markdown~~ **(hecho en la Fase 12.3)**; vista "diario del día" cruzando bitácoras de todos los proyectos; recordatorio del techo diario (~4 h de foco sumando estudio + trabajo); extender la apertura con objetivo también al modo Estudio.
-- `Note.Dificultad` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Dificultad`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
-- `ImportLog.Conflictos` siempre 0 (detección de conflictos bilaterales = futuro).
+- `Note.Difficulty` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Difficulty`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
+- `ImportLog.Conflicts` siempre 0 (detección de conflictos bilaterales = futuro).
 - Los datos no están scoped por usuario (si alguna vez fuera multi-usuario, es un cambio de modelo). *Confirmado al verificar la Fase 10: ninguna entidad tiene `UserId`, así que cualquier cuenta autenticada ve los mismos datos. Es coherente con "local-first, un solo usuario", pero conviene tenerlo presente antes de exponer el puerto fuera de la máquina.*
-- **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `FocoRealSeg`/`NotasRealSeg` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).
+- **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).
