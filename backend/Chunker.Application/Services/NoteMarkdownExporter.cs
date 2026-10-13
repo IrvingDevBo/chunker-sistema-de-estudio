@@ -16,7 +16,8 @@ namespace Chunker.Application.Services;
 ///   # Título + cuerpo
 ///   **Metáfora:** (si hay)
 ///   ## Conecta con → wikilinks [[...]] desde los NoteLink
-///   (el bloque #flashcards lo añadirá la Fase 3 cuando existan tarjetas)
+///   #flashcards → una línea "pregunta :: respuesta ^marker" por tarjeta,
+///   solo si la nota tiene tarjetas (sintaxis del plugin Spaced Repetition)
 /// </summary>
 public static class NoteMarkdownExporter
 {
