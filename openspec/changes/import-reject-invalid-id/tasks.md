@@ -17,7 +17,7 @@ navegador) es **una sola, al final** (tarea 5.1).
 
 ## 2. Import ramifica al status `id-invalido`
 
-- [ ] 2.1 En `ImportService.ImportFileAsync`, **antes** del check `parsed.Id is null`,
+- [x] 2.1 En `ImportService.ImportFileAsync`, **antes** del check `parsed.Id is null`,
   ramificar `parsed.IdInvalido` → devolver `ImportFileResultDto(archivo.Name,
   "id-invalido", <mensaje>, 0, 0)` sin tocar BD. El `<mensaje>` **encabeza** con el
   remedio sin inducir a duplicar (p. ej. "el id del frontmatter está vacío o
@@ -40,12 +40,12 @@ navegador) es **una sola, al final** (tarea 5.1).
 
 ## 4. Tests (tester)
 
-- [ ] 4.1 Actualizar `backend/Chunker.Tests/MarkdownParserTests.cs`: el caso
+- [x] 4.1 Actualizar `backend/Chunker.Tests/MarkdownParserTests.cs`: el caso
   `id: no-es-un-guid` pasa de caracterizar `Id==null` (contrato viejo) a esperar
   `IdInvalido==true && Id==null`; agregar casos de `id: ` vacío (`IdInvalido==true`),
   de clave `id` ausente (`IdInvalido==false`) y de `id` GUID válido. **Verificar:**
   `dotnet test` verde.
-- [ ] 4.2 Agregar tests de `ImportService` con **fakes escritos a mano** dentro de
+- [x] 4.2 Agregar tests de `ImportService` con **fakes escritos a mano** dentro de
   `Chunker.Tests` (sin paquete nuevo y sin base de datos: `ImportService` solo depende
   de interfaces —`INoteRepository`, `IRepository<T>`, `INoteService`, `ICardService`,
   `IUnitOfWork`, `IValidator<ImportRequestDto>`—, así que los datos `[TEST]` de la

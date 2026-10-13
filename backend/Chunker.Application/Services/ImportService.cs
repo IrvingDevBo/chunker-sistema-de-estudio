@@ -97,6 +97,15 @@ public class ImportService : IImportService
             return new ImportFileResultDto(archivo.Name, "error", $"No se pudo parsear: {ex.Message}", 0, 0);
         }
 
+        // QUÉ: un id PRESENTE pero corrupto o vacío (IdInvalido) se rechaza antes de
+        // cualquier lectura o escritura. POR QUÉ: distinguirlo de "sin id" evita
+        // que el usuario, al ver "crea la nota", duplique una nota que ya existe
+        // (LHTL: el mensaje guía a reexportar, no a rehacer el trabajo). Es un
+        // "fail fast": cero escrituras ante un identificador que no podemos confiar.
+        if (parsed.IdInvalido)
+            return new ImportFileResultDto(archivo.Name, "id-invalido",
+                "El id del frontmatter está corrupto o vacío; no se modificó nada. Si la nota ya existe en la app, reexportala desde ahí; creá una nueva solo si de verdad no existe.", 0, 0);
+
         if (parsed.Id is null)
             return new ImportFileResultDto(archivo.Name, "sin-id",
                 "El frontmatter no tiene 'id': crea la nota en la app y vuelve a exportarla.", 0, 0);

@@ -55,15 +55,15 @@ ausente, ni siquiera cuando su valor está vacío.
 Para no inducir a duplicar una nota que ya existe, únicamente el caso de clave `id`
 ausente (status `sin-id`) SHALL encabezar su detalle aconsejando crear la nota. El
 detalle del status `id-invalido` (clave presente pero vacía o corrupta) NO SHALL
-encabezar aconsejando crear la nota: SHALL encabezar indicando reexportar desde la
-app si la nota ya existe —o corregir el `id` del frontmatter—, y podrá mencionar
-crearla solo como último recurso si la nota es nueva.
+encabezar aconsejando crear la nota. SHALL nombrar el problema (el `id` está corrupto
+o vacío y no se modificó nada) y ofrecer reexportar desde la app como remedio cuando
+la nota ya existe; crear una nueva solo si de verdad no existe.
 
 #### Scenario: Detalle del archivo con status `id-invalido`
 
 - **WHEN** un archivo se reporta con status `id-invalido` (por `id` vacío o corrupto)
-- **THEN** su detalle encabeza indicando reexportar desde la app si la nota ya existe
-  o corregir el `id` del frontmatter
+- **THEN** su detalle nombra el problema (el `id` está corrupto o vacío) y ofrece
+  reexportar desde la app como remedio cuando la nota ya existe
 - **AND** su detalle no encabeza aconsejando crear la nota
 
 #### Scenario: Detalle del archivo con status `sin-id`
