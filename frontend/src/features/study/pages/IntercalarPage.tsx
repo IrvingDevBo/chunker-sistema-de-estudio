@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { Metafora } from '../../../shared/components/Metafora'
-import { PorQue } from '../../../shared/components/PorQue'
-import { TextoConCodigo } from '../../../shared/components/TextoConCodigo'
+import { Metaphor } from '../../../shared/components/Metaphor'
+import { WhyBox } from '../../../shared/components/WhyBox'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import type { DueCard } from '../../cards/types'
 import { studyService } from '../services/studyService'
 import type { HardStartTopic, InterleavedSession } from '../types'
@@ -85,8 +85,8 @@ export function IntercalarPage() {
               <button onClick={() => setRevelada(true)}>Mostrar respuesta</button>
             ) : (
               <>
-                <TextoConCodigo texto={cardActual.respuesta} className="respuesta" />
-                <Metafora texto={cardActual.metafora} />
+                <TextWithCode texto={cardActual.respuesta} className="respuesta" />
+                <Metaphor texto={cardActual.metafora} />
                 <button
                   onClick={() => {
                     if (idx + 1 >= sesion.tarjetas.length) {
@@ -119,12 +119,12 @@ export function IntercalarPage() {
           <h2>🔀 Sesión intercalada</h2>
           <p className="microtexto-pedagogico">
             Elige 2–3 temas para mezclarlos en una misma sesión.{' '}
-            <PorQue>
+            <WhyBox>
               Estudiar temas mezclados (<strong>interleaving</strong>) es más incómodo que
               hacerlos en bloques, pero te enseña a <strong>elegir qué estrategia</strong> usar,
               no solo a ejecutarla. Construye flexibilidad y transferencia, y evita quedarte
               fijado en un solo enfoque.
-            </PorQue>
+            </WhyBox>
           </p>
 
           <ul className="lista-temas-intercalar">

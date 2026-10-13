@@ -24,7 +24,7 @@ interface Props {
  * estable para enlazar el botón con su panel vía aria-controls/aria-expanded,
  * de modo que lectores de pantalla anuncien "expandido/contraído".
  */
-export function PorQue({ titulo = '¿por qué?', children }: Props) {
+export function WhyBox({ titulo = '¿por qué?', children }: Props) {
   const [abierto, setAbierto] = useState(false)
   const panelId = useId()
 

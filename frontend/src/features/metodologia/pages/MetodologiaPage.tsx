@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 
 /**
  * Página de metodología (PRD Fase 8.5).
@@ -256,11 +256,11 @@ export function MetodologiaPage() {
             Después del bloque de foco, el sistema te pide escribir o dictar lo que
             recuerdes <strong>sin mirar el material</strong>. El esfuerzo de recuperar es
             lo que consolida; releer, en cambio, se siente productivo y no lo es.{' '}
-            <PorQue titulo="¿por qué releer engaña?">
+            <WhyBox titulo="¿por qué releer engaña?">
               Al releer reconoces el texto y ese reconocimiento se confunde con saberlo.
               Es una trampa perceptual: reconocer algo es mucho más fácil que producirlo
               desde cero. Solo al intentar reproducirlo descubres qué falta de verdad.
-            </PorQue>
+            </WhyBox>
           </Mecanica>
 
           <Mecanica titulo="Espaciado: repasar justo antes de olvidar" donde={{ texto: 'Tu cola de repaso', a: '/repaso' }}>
@@ -318,11 +318,11 @@ export function MetodologiaPage() {
             el proyecto" no tiene final, así que el bloque se difumina y cualquier cosa
             cuenta como progreso. Un objetivo con final reconocible te permite responder
             sí o no al cerrar.{' '}
-            <PorQue titulo="¿por qué declararlo antes?">
+            <WhyBox titulo="¿por qué declararlo antes?">
               Decidir de antemano qué harás quita del medio la decisión en el momento, que
               es cuando estás más cansado y más expuesto a la deriva. La intención escrita
               funciona como un compromiso contigo mismo que ya no hay que renegociar.
-            </PorQue>
+            </WhyBox>
           </Mecanica>
 
           <Mecanica titulo="Estimar, medir, calibrar" donde={{ texto: 'Estimado vs. real', a: '/metricas' }}>
@@ -345,12 +345,12 @@ export function MetodologiaPage() {
             hiciste o encontraste. Sirve para dos cosas: mañana no reconstruyes el
             contexto desde cero, y hoy dejas el trabajo cerrado en vez de dándote vueltas.
             Progresar de verdad requiere saber cómo te fue, no solo repetir la rutina.{' '}
-            <PorQue titulo="¿por qué preguntar si lo lograste?">
+            <WhyBox titulo="¿por qué preguntar si lo lograste?">
               Haber estado ocupado no es haber avanzado. Sin esa pregunta, las horas
               acumuladas se leen como progreso aunque el objetivo siga donde estaba. Un
               "no" honesto no es un fracaso: es el dato que hace que la próxima estimación
               valga algo.
-            </PorQue>
+            </WhyBox>
           </Mecanica>
 
           <Mecanica titulo="Pendientes que sobreviven al bloque" donde={{ texto: 'En la biblioteca', a: '/biblioteca' }}>

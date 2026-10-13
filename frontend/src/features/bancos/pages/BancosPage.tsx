@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
@@ -108,11 +108,11 @@ export function BancosPage() {
           <h2>🏦 Pegar un banco de preguntas</h2>
           <p className="microtexto-pedagogico">
             Convierte la salida de Claude en tarjetas de golpe.{' '}
-            <PorQue>
+            <WhyBox>
               Cada pregunta se vuelve una <strong>tarjeta</strong> normal: hereda el repaso
               espaciado, la práctica deliberada y el interleaving. No es un tipo nuevo de dato:
               es el mismo chunking de siempre, cargado en masa.
-            </PorQue>
+            </WhyBox>
           </p>
 
           <div className="banco-destino">
@@ -196,12 +196,12 @@ export function BancosPage() {
             <h2>⚠️ Tarjetas reportadas <span className="chip">{reportadas.length}</span></h2>
             <p className="microtexto-pedagogico">
               Las marcaste durante una ronda. Ábrelas, arréglalas y desaparecen de aquí solas.{' '}
-              <PorQue titulo="¿por qué no hay botón de 'resuelto'?">
+              <WhyBox titulo="¿por qué no hay botón de 'resuelto'?">
                 Porque editar la tarjeta <strong>es</strong> resolverlo. Un botón aparte permite
                 marcar como hecho lo que no se hizo, y crea un estado más que mantener
                 sincronizado. El sistema compara la fecha de la marca con la de tu última
                 edición: si editaste después, el reporte se cierra solo.
-              </PorQue>
+              </WhyBox>
             </p>
             <ul className="senal-lista">
               {reportadas.map((t) => (
@@ -231,11 +231,11 @@ export function BancosPage() {
           <h2>📈 ¿Qué banco ya te queda chico?</h2>
           <p className="microtexto-pedagogico">
             El sistema solo sugiere; no borra ni rota nada.{' '}
-            <PorQue>
+            <WhyBox>
               Repasar un banco que ya dominas es practicar solo lo fácil (ilusión de competencia):
               toca pedir un set más difícil. Una tarjeta que se atasca no mejora repitiéndola igual:
               reescríbela más clara (Feynman).
-            </PorQue>
+            </WhyBox>
           </p>
 
           {!senales && <p className="muted">Cargando señales…</p>}

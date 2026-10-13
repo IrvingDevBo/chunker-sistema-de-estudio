@@ -882,7 +882,7 @@ input[type='file'] {
 
 /* ==================== Fase 5.1 — Refuerzo pedagógico visible ==================== */
 
-/* Componente <PorQue>: disparador inline + panel desplegable */
+/* Componente <WhyBox>: disparador inline + panel desplegable */
 .porque {
   display: inline;
 }

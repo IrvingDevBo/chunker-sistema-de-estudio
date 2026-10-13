@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { useSpeechToText } from '../../notes/hooks/useSpeechToText'
 import { notesService } from '../../notes/services/notesService'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
@@ -88,11 +88,11 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
           la memoria fija el aprendizaje; releer solo da ilusión de competencia. */}
       <p className="microtexto-pedagogico">
         🧠 Sin mirar el material, di en voz alta lo que recuerdas.{' '}
-        <PorQue>
+        <WhyBox>
           Recuperar una idea desde tu propia mente (<strong>recuerdo activo</strong>) fortalece
           los enlaces neuronales mucho más que releer o subrayar. Releer se siente productivo
           pero solo da <em>ilusión de competencia</em>: reconoces el texto sin poder reproducirlo.
-        </PorQue>
+        </WhyBox>
       </p>
 
       {/* PROMPT FEYNMAN (Fase 5.1c, variante mínima D-27) — enseñar a otros

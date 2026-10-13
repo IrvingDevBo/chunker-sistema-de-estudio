@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import { vocabulario, type Subject } from '../../subjects/types'
 import { metricasService } from '../services/metricasService'
@@ -166,12 +166,12 @@ export function MetricasPage() {
           <h2>📊 ¿Cuánto creías que tomaría?</h2>
           <p className="microtexto-pedagogico">
             Compara tu estimación con el tiempo de foco real.{' '}
-            <PorQue>
+            <WhyBox>
               Estimar mal no se corrige con experiencia sino con <strong>contraste</strong>:
               ver el desvío es lo que reajusta el criterio para la próxima. Pasarse no es
               un fallo — es información. El tiempo real se deriva de tus bloques, no lo
               anotas tú, así que el dato no se puede maquillar.
-            </PorQue>
+            </WhyBox>
           </p>
 
           <div className="metricas-controles">

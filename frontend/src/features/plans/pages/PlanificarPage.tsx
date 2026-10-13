@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
 import { topicsService } from '../../topics/services/topicsService'
@@ -122,11 +122,11 @@ export function PlanificarPage() {
           <h2>🌙 ¿Qué estudiarás mañana?</h2>
           <p className="microtexto-pedagogico">
             Elige 1–3 temas para mañana antes de dormir.{' '}
-            <PorQue>
+            <WhyBox>
               Escribir tu plan la noche anterior <strong>libera tu memoria de trabajo</strong> (deja
               de "acechar los 4 huecos") y deja que tu <strong>subconsciente</strong> prepare el
               material mientras duermes. Pocos temas a propósito: menos es más.
-            </PorQue>
+            </WhyBox>
           </p>
           <p className="muted">Plan para el {fecha}{planExistente && ' · editando el plan existente'}.</p>
 

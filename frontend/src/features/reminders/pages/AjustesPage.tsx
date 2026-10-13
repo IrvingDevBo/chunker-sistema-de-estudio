@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { googleService } from '../../google/services/googleService'
 import type { EstadoGoogle } from '../../google/types'
 import { systemService } from '../../system/services/systemService'
@@ -90,11 +90,11 @@ export function AjustesPage() {
           <h2>⏰ Recordatorios</h2>
           <p className="microtexto-pedagogico">
             Pon una hora fija para estudiar y para repasar.{' '}
-            <PorQue titulo="¿por qué una hora fija?">
+            <WhyBox titulo="¿por qué una hora fija?">
               Un hábito tiene 4 partes: <strong>señal → rutina → recompensa → creencia</strong>. Chunker
               ya te da la recompensa (rachas); una hora fija añade la <strong>señal</strong> que
               faltaba: el tiempo se vuelve el disparador de ponerte a estudiar.
-            </PorQue>
+            </WhyBox>
           </p>
 
           {/* Estado del permiso de notificaciones del sistema. */}
@@ -243,12 +243,12 @@ function GoogleCalendarSection() {
       <h2>📅 Google Calendar</h2>
       <p className="microtexto-pedagogico">
         Manda tus repasos al calendario como sugerencias de día.{' '}
-        <PorQue titulo="¿por qué solo la fecha?">
+        <WhyBox titulo="¿por qué solo la fecha?">
           Chunker sabe <strong>qué día</strong> toca repasar algo (lo calcula el espaciado), pero no
           sabe cómo es tu día. Por eso pone eventos de día completo y tentativos: la decisión de
           en qué bloque caben sigue siendo tuya, en tu planeación. Es una vía única —
           Chunker escribe en su propio calendario y <strong>nunca lee el tuyo</strong>.
-        </PorQue>
+        </WhyBox>
       </p>
 
       {!estado.configurado ? (

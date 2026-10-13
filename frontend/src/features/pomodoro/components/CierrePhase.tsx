@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { pendientesService } from '../../pendientes/services/pendientesService'
 import type { Pendiente } from '../../pendientes/types'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
@@ -92,12 +92,12 @@ export function CierrePhase({ estado, onCerrar }: Props) {
       <div className="card cierre-form">
         <p className="microtexto-pedagogico">
           ¿Lograste lo que te propusiste?{' '}
-          <PorQue>
+          <WhyBox>
             Responder esto <strong>antes</strong> de ver el reloj de mañana evita la{' '}
             <strong>ilusión de ejecución</strong>: sentir que avanzaste porque estuviste ocupado.
             Un "no" honesto no es un fracaso — es el dato que hace que tus estimaciones
             futuras dejen de ser optimismo.
-          </PorQue>
+          </WhyBox>
         </p>
 
         <div className="cierre-logrado">

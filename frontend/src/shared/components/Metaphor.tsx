@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { TextoConCodigo } from './TextoConCodigo'
+import { TextWithCode } from './TextWithCode'
 
 interface Props {
   /** Texto de la metáfora. Si viene vacío/null, el componente no renderiza nada. */
@@ -20,9 +20,9 @@ interface Props {
  * se monta (eso lo hace cada página, tras revelar): solo garantiza que, aun
  * entonces, siga cerrada hasta que la pidas.
  *
- * Mismo patrón de acordeón accesible que <PorQue> (useId + aria-expanded).
+ * Mismo patrón de acordeón accesible que <WhyBox> (useId + aria-expanded).
  */
-export function Metafora({ texto }: Props) {
+export function Metaphor({ texto }: Props) {
   const [abierta, setAbierta] = useState(false)
   const panelId = useId()
 
@@ -41,7 +41,7 @@ export function Metafora({ texto }: Props) {
       </button>
       {abierta && (
         <div id={panelId} className="metafora-panel" role="note">
-          <TextoConCodigo texto={texto} />
+          <TextWithCode texto={texto} />
         </div>
       )}
     </div>

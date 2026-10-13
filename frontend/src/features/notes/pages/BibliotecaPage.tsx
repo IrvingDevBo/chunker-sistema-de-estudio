@@ -8,7 +8,7 @@ import { vocabulario, type Subject, type TipoMateria } from '../../subjects/type
 import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { NoteDetail } from '../components/NoteDetail'
-import { TextoConCodigo } from '../../../shared/components/TextoConCodigo'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { bitacoraService, type BitacoraEntrada } from '../../pomodoro/services/bitacoraService'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
@@ -362,7 +362,7 @@ export function BibliotecaPage() {
                     </span>
                   </div>
                   {b.objetivo && <p className="muted">🎯 {b.objetivo}</p>}
-                  <TextoConCodigo texto={b.contenido} className="bitacora-contenido" />
+                  <TextWithCode texto={b.contenido} className="bitacora-contenido" />
                 </li>
               ))}
             </ul>

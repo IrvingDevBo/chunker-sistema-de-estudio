@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { Metafora } from '../../../shared/components/Metafora'
-import { PorQue } from '../../../shared/components/PorQue'
-import { TextoConCodigo } from '../../../shared/components/TextoConCodigo'
+import { Metaphor } from '../../../shared/components/Metaphor'
+import { WhyBox } from '../../../shared/components/WhyBox'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { useSpeechToText } from '../../notes/hooks/useSpeechToText'
 import { studyService } from '../../study/services/studyService'
@@ -279,15 +279,15 @@ export function RondasPage() {
                 <div className="ronda-comparacion">
                   <div>
                     <h4>✅ Oficial</h4>
-                    <TextoConCodigo texto={item.respuesta} className="respuesta" />
+                    <TextWithCode texto={item.respuesta} className="respuesta" />
                   </div>
                   <div>
                     <h4>✍️ La mía</h4>
-                    <TextoConCodigo texto={item.miRespuesta ?? ''} className="respuesta mia" />
+                    <TextWithCode texto={item.miRespuesta ?? ''} className="respuesta mia" />
                   </div>
                 </div>
                 {/* Fase 7.5: metáfora tras revelar, colapsada. */}
-                <Metafora texto={item.metafora} />
+                <Metaphor texto={item.metafora} />
                 <div className="ronda-automarcado">
                   <span className="muted">¿Cómo te fue? (opcional)</span>
                   <button className={`ghost pequeno ${item.resultado === 'Saque' ? 'activo' : ''}`} onClick={() => marcar('Saque')}>👍 La saqué</button>
@@ -385,11 +385,11 @@ export function RondasPage() {
                 <li key={it.respuestaId}>
                   <p className="pregunta-mini">{i + 1}. {it.pregunta}</p>
                   <p className="muted"><strong>Oficial:</strong></p>
-                  <TextoConCodigo texto={it.respuesta} className="respuesta" />
+                  <TextWithCode texto={it.respuesta} className="respuesta" />
                   <p className="respuesta mia"><strong>La mía:</strong> {it.miRespuesta ?? <em>(sin responder)</em>}
                     {it.resultado && <span className="chip"> {it.resultado === 'Saque' ? '👍' : '👎'} {it.resultado}</span>}
                   </p>
-                  <Metafora texto={it.metafora} />
+                  <Metaphor texto={it.metafora} />
                 </li>
               ))}
             </ol>
@@ -421,11 +421,11 @@ export function RondasPage() {
           <h2>🎤 Nueva ronda</h2>
           <p className="microtexto-pedagogico">
             Elige 1 tema (o 2–3 para mezclar) y responde de memoria antes de ver la oficial.{' '}
-            <PorQue>
+            <WhyBox>
               Escribir tu respuesta ANTES de verla es recuerdo activo (pilar 2): recuperar de memoria
               fija más que releer. Una ronda cabe en un Pomodoro; el juicio de si acertaste lo da
               Claude fuera, con el markdown que exportas.
-            </PorQue>
+            </WhyBox>
           </p>
 
           <ul className="lista-temas-intercalar">
@@ -462,10 +462,10 @@ export function RondasPage() {
 
           {turbo && (
             <p className="microtexto-pedagogico">
-              <PorQue titulo="⚡ ¿cuándo usar Turbo?">
+              <WhyBox titulo="⚡ ¿cuándo usar Turbo?">
                 El turbo sirve para un evento cercano; su efecto dura semanas, no meses. No reemplaza
                 el espaciado, y no lo uses la noche anterior: la consolidación ocurre durmiendo.
-              </PorQue>
+              </WhyBox>
             </p>
           )}
 

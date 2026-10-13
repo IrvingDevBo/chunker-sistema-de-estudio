@@ -38,7 +38,7 @@ export function BreakPhase({ msRestantes, estado }: Props) {
 
       {/* MICROTEXTO PEDAGÓGICO (Fase 5.1b) — modo difuso (ficha 1 de la
           evaluación). Decisión de UX: aquí el texto es ESTÁTICO y no el
-          acordeón <PorQue>, porque el objetivo de esta pantalla es que apartes
+          acordeón <WhyBox>, porque el objetivo de esta pantalla es que apartes
           la vista; un "clic para saber más" contradiría el modo difuso. El
           "no revises apuntes" es explícito: mirar el material aquí rompe la
           consolidación. Un paseo corto cuenta como difuso *y* ejercicio (ficha 16). */}

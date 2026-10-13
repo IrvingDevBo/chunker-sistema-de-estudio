@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { Metafora } from '../../../shared/components/Metafora'
-import { TextoConCodigo } from '../../../shared/components/TextoConCodigo'
+import { Metaphor } from '../../../shared/components/Metaphor'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { cardsService } from '../services/cardsService'
 import type { Calificacion, DueCard } from '../types'
 
@@ -127,10 +127,10 @@ export function RepasoPage() {
             ) : (
               <>
                 {/* Fase 7.6: la respuesta puede traer bloques de código. */}
-                <TextoConCodigo texto={actual.respuesta} className="respuesta" />
+                <TextWithCode texto={actual.respuesta} className="respuesta" />
                 {/* Fase 7.5: la metáfora aparece SOLO aquí (tras revelar) y
                     colapsada — verla antes sería una pista gratis. */}
-                <Metafora texto={actual.metafora} />
+                <Metaphor texto={actual.metafora} />
                 <p className="muted centrado-texto">¿Qué tal lo recordaste? Sé honesto: el algoritmo trabaja con tu respuesta.</p>
                 <div className="botones-calificacion">
                   <button className="calif otra-vez" disabled={enviando} onClick={() => calificar('otraVez')}>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { TextoConCodigo } from '../../../shared/components/TextoConCodigo'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { cardsService } from '../services/cardsService'
 import type { Card } from '../types'
 
@@ -185,7 +185,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                 <div className="card-texto">
                   <strong>{c.pregunta}</strong>
                   {/* Fase 7.6: la respuesta puede traer bloques de código. */}
-                  <TextoConCodigo texto={c.respuesta} className="muted" />
+                  <TextWithCode texto={c.respuesta} className="muted" />
                   {c.metafora && <span className="muted">💡 {c.metafora}</span>}
                   <span className="muted card-meta">{proximoTexto(c)}</span>
                 </div>

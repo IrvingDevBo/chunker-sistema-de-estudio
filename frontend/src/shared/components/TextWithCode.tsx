@@ -67,7 +67,7 @@ function conCodigoInline(texto: string): ReactNode[] {
   )
 }
 
-export function TextoConCodigo({ texto, className }: Props) {
+export function TextWithCode({ texto, className }: Props) {
   if (!texto) return null
   const bloques = partirEnBloques(texto)
 

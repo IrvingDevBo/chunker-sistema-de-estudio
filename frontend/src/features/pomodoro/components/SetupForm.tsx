@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { studyService } from '../../study/services/studyService'
 import type { ModoSesion } from '../types'
 import type { HardStartTopic } from '../../study/types'
@@ -206,12 +206,12 @@ export function SetupForm({ onEmpezar }: Props) {
         {modo === 'Temporizador'
           ? 'El foco termina solo a los ' + focoMin + ' min.'
           : 'Tú decides cuándo cortar el foco; el descanso se calcula según lo trabajado.'}{' '}
-        <PorQue>
+        <WhyBox>
           Los 25 minutos existen para <strong>arrancar</strong>: vencen la procrastinación cuando
           cuesta empezar. Pero si ya entraste en <strong>flow</strong>, cortar en seco es
           contraproducente — ahí sirve el cronómetro, que acumula menos fatiga en tareas largas
           y te da un descanso proporcional a lo que trabajaste.
-        </PorQue>
+        </WhyBox>
       </p>
 
       {/* Hard-start (5.4b): empezar por lo difícil deja que el modo difuso
@@ -323,14 +323,14 @@ export function SetupForm({ onEmpezar }: Props) {
             Un objetivo con final reconocible, no "avanzar".{' '}
             {/* Fase 8.5: el "por qué" corto vive aquí y remite a la página de
                 metodología, donde está el razonamiento completo del modo trabajo. */}
-            <PorQue titulo="¿por qué objetivo y estimación?">
+            <WhyBox titulo="¿por qué objetivo y estimación?">
               Declarar de antemano <strong>qué</strong> vas a terminar convierte una intención
               vaga en un compromiso verificable: al cerrar podrás responder sí o no. Sin ese
               corte, el bloque se difumina y "estuve ocupado" pasa por "avancé". La estimación
               no es una promesa: es la hipótesis que luego contrastas con el tiempo real, y
               ese contraste es lo que va corrigiendo tu criterio.{' '}
               <Link to="/metodologia#trabajo">Leer más sobre el modo trabajo →</Link>
-            </PorQue>
+            </WhyBox>
           </p>
 
           <label>

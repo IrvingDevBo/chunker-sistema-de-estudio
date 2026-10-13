@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { puenteService } from '../services/puenteService'
 import type { Puente, SugerenciaItem, UrgenciaSugerencia } from '../types'
@@ -67,13 +67,13 @@ export function PuentePage() {
           <h2>🔗 Puente al planificador</h2>
           <p className="microtexto-pedagogico">
             Lo que Chunker sugiere para mañana y lo que registró de hoy.{' '}
-            <PorQue titulo="¿por qué sugerir y no decidir?">
+            <WhyBox titulo="¿por qué sugerir y no decidir?">
               Chunker sabe qué material se te está venciendo, pero no conoce tus compromisos,
               tus eventos fijos ni cuántas horas te quedan de verdad. Por eso entrega
               <strong> candidatos con su porqué</strong> y el que decide eres tú (o tu
               planificador). Una sugerencia ignorada no genera deuda: si sigue haciendo falta,
               mañana reaparece con más urgencia.
-            </PorQue>
+            </WhyBox>
           </p>
 
           {cargando && <p className="muted">Cargando…</p>}

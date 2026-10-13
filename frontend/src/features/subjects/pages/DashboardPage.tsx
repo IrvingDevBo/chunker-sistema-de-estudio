@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { plansService } from '../../plans/services/plansService'
 import type { PlanDiario } from '../../plans/types'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { statsService, type Stats } from '../../stats/services/statsService'
 import { studyService } from '../../study/services/studyService'
 import type { NotasSinTarjetas } from '../../study/types'
@@ -242,14 +242,14 @@ export function DashboardPage() {
             )}
             <p className="microtexto-pedagogico">
               Ábrelas y crea sus tarjetas.{' '}
-              <PorQue titulo="¿por qué no basta con haberla escrito?">
+              <WhyBox titulo="¿por qué no basta con haberla escrito?">
                 Escribir la nota es <strong>elaboración</strong>: te obliga a poner el material
                 en tus palabras, y por eso funciona. Pero lo que fija el recuerdo a largo plazo
                 es <strong>recuperarlo</strong> después, cuando ya se estaba borrando — y para
                 eso hace falta una pregunta que lo pida. Sin tarjeta, la nota es un archivo que
                 puedes releer, no un recuerdo que puedas usar. Chunker no las genera por ti a
                 propósito: decidir qué merece recuperarse es la mitad del estudio.
-              </PorQue>
+              </WhyBox>
             </p>
           </section>
         )}

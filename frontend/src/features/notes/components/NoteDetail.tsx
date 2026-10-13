@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { CardsEditor } from '../../cards/components/CardsEditor'
 import type { Topic } from '../../topics/types'
 import { VideoLinker } from '../../videos/components/VideoLinker'
@@ -162,14 +162,14 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
           </label>
           <label>
             {/* MICROTEXTO PEDAGÓGICO (Fase 5.1b) — metáfora/analogía (ficha 10).
-                Segundo uso de <PorQue> (el componente es reutilizable): hace
+                Segundo uso de <WhyBox> (el componente es reutilizable): hace
                 visible por qué vale la pena molestarse en escribir una metáfora. */}
             Metáfora o analogía{' '}
-            <PorQue>
+            <WhyBox>
               Una buena metáfora se recuerda mejor que una definición: engancha el concepto
               nuevo a estructuras neuronales que ya tienes. Conviértelo en algo visual —
               y absurdo si hace falta; lo raro se recuerda más.
-            </PorQue>
+            </WhyBox>
             <input value={metafora} onChange={(e) => setMetafora(e.target.value)} maxLength={500} />
           </label>
           <div className="acciones-nota">

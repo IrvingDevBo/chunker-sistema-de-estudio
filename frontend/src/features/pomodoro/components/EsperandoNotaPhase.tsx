@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PorQue } from '../../../shared/components/PorQue'
+import { WhyBox } from '../../../shared/components/WhyBox'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
 import type { EstadoPomodoro } from '../types'
 
@@ -47,11 +47,11 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
         <p className="microtexto-pedagogico">
           🧠 Cuando pulses el botón, escribe <strong>de memoria</strong> lo que recuerdes,
           sin mirar el material.{' '}
-          <PorQue>
+          <WhyBox>
             Recuperar una idea desde tu propia mente (<strong>recuerdo activo</strong>) fortalece
             los enlaces neuronales mucho más que releer. Releer se siente productivo pero solo da
             <em> ilusión de competencia</em>: reconoces el texto sin poder reproducirlo.
-          </PorQue>
+          </WhyBox>
         </p>
 
         {/* Reto Feynman (D-27): la consigna vive en pantalla, no se persiste. */}
@@ -80,12 +80,12 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
         <div className="card bitacora-estudio">
           <p className="microtexto-pedagogico">
             Pega aquí lo que hiciste o la guía que seguiste.{' '}
-            <PorQue titulo="¿por qué no crear una tarjeta de esto?">
+            <WhyBox titulo="¿por qué no crear una tarjeta de esto?">
               Un procedimiento no se aprende recordándolo de memoria: se consulta cuando
               hace falta y se aprende repitiéndolo. Convertirlo en tarjetas llenaría tu cola
               de repaso de pasos que en tres meses estarán desactualizados. Aun así el
               tiempo <strong>cuenta</strong>: lo dedicaste a avanzar en el curso.
-            </PorQue>
+            </WhyBox>
           </p>
           <textarea
             value={bitacora}
