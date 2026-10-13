@@ -29,6 +29,7 @@
 | `ARQUITECTURA.md` | 📚 Aditivo | Diagramas Mermaid: capas, ER, flujos, despliegue, máquina de estados del ciclo (2 ramas), flujo del puente, ciclo de una marca de ronda, dos salidas del foco | ✅ v0.12 |
 | `COMANDOS.md` | 📚 Aditivo | Comandos en orden, **incluidos los que fallaron** y su corrección (16 notas) | ✅ v0.12 |
 | `ESTADO-DEL-SISTEMA.md` | 📸 Snapshot | **Contexto para generar PRDs.** Modelo de datos, API, rutas, decisiones, forma de trabajo | ✅ v0.12 |
+| `BACKLOG.md` | 📸 Snapshot | Ideas candidatas y huecos conocidos para próximos PRDs (separado de los guardrails "no volver a proponer", que se quedan en ESTADO §13) | ✅ nuevo |
 | `CONTRATO-PUENTE.md` | 🤝 Compartido | **Frontera Chunker ⇄ planificador** (Fase 10): quién es dueño de qué, qué viaja en `GET /api/puente`, reglas que el planificador debe respetar. Vive en AMBOS repos: si cambia, cambia en los dos | ✅ nuevo |
 | `INSTALACION.md` | 🛠️ Operativo | Instalar en otra PC, traslado de datos, 13 errores reales + **Parte 6: conectar Google Calendar** | ✅ v0.9 |
 | `METODOLOGIA-PROYECTOS.md` | 🛠️ Operativo | Cómo arrancar un proyecto NUEVO de otro tema con este método | ✅ nuevo |

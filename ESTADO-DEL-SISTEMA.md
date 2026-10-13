@@ -5,6 +5,8 @@
 > **Fecha de corte:** 2026-09-03 · **Versión:** v0.12 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12)
 >
 > ⚠️ **Mantener al día:** este documento es un SNAPSHOT (no es aditivo como README/CONCEPTOS). Al cerrar cada fase, actualízalo — si envejece, los PRDs nuevos propondrán reconstruir lo ya hecho.
+>
+> **Jerarquía con `specs/` (OpenSpec):** `specs/` es la fuente de verdad del comportamiento a medida que se puebla, capacidad por capacidad. Este documento es el MAPA — arquitectura, stack, estado por fases — y apunta a `specs/` para el detalle en vez de duplicarlo. Hoy `specs/` está vacío (los cambios archivados hasta ahora fueron refactors, `skip_specs: true`), así que §6 (Superficie de API), §7 (Rutas del frontend) y §9 (Formato de exportación) siguen siendo, por ahora, el registro del detalle. Cuando una propuesta nueva genere spec de una capacidad que ya esté descrita aquí, esa sección se reemplaza por un puntero a `specs/<capacidad>` en vez de mantener las dos copias.
 
 ---
 
@@ -314,11 +316,9 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 ---
 
-## 13. Ideas candidatas para próximos PRDs
+## 13. Ideas candidatas y huecos — ver BACKLOG.md
 
-**Pendiente del PRD actual:** Fase **5.5** — FSRS (entrenado con `ReviewLog`) y **vista de grafo** de `NoteLink`. Requiere D-29/D-30 y semanas de uso.
-
-**Del PRD original, aún fuera:** búsqueda en transcripciones (SQLite FTS5), heatmap de actividad, "materias que evito", sincronización automática del vault (plugin Local REST API), palacio de memoria.
+Las ideas candidatas y los huecos conocidos viven en `BACKLOG.md` (raíz del repo). Lo que queda acá son los **guardrails**: qué fase ya cubrió qué (para no volver a proponerlo) y qué dejó fuera **a propósito** (para no proponerlo como si faltara por descuido). Son contexto directo para el chat que escribe PRDs nuevos; por eso se quedan en este documento en vez de mudarse al backlog.
 
 **Ya cubierto por la Fase 12 (no volver a proponer):** cerrar una sesión de Estudio como bitácora sin crear nota, exportar la bitácora de una materia/proyecto a markdown, panel de bitácora, exportar todas las notas de una materia.
 
@@ -326,7 +326,7 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 **Ya cubierto por la Fase 11 (no volver a proponer):** aviso de notas sin tarjetas, marcar pregunta/metáfora como problemática durante la ronda, panel de tarjetas reportadas, cierre automático del reporte al editar, enlace profundo hasta una tarjeta concreta, edición de tarjetas en la Biblioteca, `^marker` en la exportación de rondas, prompt de evaluación copiable desde la app, documentación de los flujos y las señales.
 
-⚠️ **Y lo que la Fase 11 dejó FUERA a propósito:** generar tarjetas automáticamente desde una nota (ni con IA ni con heurística); re-importar la evaluación externa de una ronda; y el **puente ronda → repaso** (llevar a `/repaso` precargadas las tarjetas falladas en la ronda) — se discutió y se pospuso a propósito: primero conviene ver si el panel de reportadas ya genera suficiente tracción. **Sigue pendiente y es el candidato natural de la próxima fase.**
+⚠️ **Y lo que la Fase 11 dejó FUERA a propósito:** generar tarjetas automáticamente desde una nota (ni con IA ni con heurística); re-importar la evaluación externa de una ronda; y el **puente ronda → repaso** (llevar a `/repaso` precargadas las tarjetas falladas en la ronda) — se discutió y se pospuso a propósito: primero conviene ver si el panel de reportadas ya genera suficiente tracción. Candidato en `BACKLOG.md`. (Dato histórico: `PUT /cards/{id}` existía desde la Fase 3 pero ninguna pantalla lo usaba hasta que la 11.3 añadió la edición en línea en la Biblioteca — variante del bug #11: un endpoint que nada llamaba.)
 
 **Ya cubierto por la Fase 10 (no volver a proponer):** endpoint de puente con la evidencia del día y las sugerencias del siguiente, motivos redactados, velocidad de repaso derivada del historial, minutos totales del día sugerido, página `/puente` de vista previa con copiar JSON.
 
@@ -338,19 +338,6 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 **Ya cubierto por la Fase 8 (no volver a proponer):** modo trabajo/proyectos, objetivo y estimación por bloque, bitácora, pendientes persistentes por tarea, métricas estimado-vs-real con sus dos vistas, % de bloques logrados, página de metodología con el porqué de ambos modos.
 
-**⏳ Decisión pendiente registrada (Fase 7):** cómo **exportar `Card.Metaphor` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition. Hoy la metáfora vive solo en la app (y la reimportación la conserva). Candidata a decidir si el uso real lo pide.
-
 **Ya cubierto por la Fase 7 (no volver a proponer):** modo cronómetro/Flowtime, botón manual para iniciar las notas, registro de tiempos reales, descanso proporcional a lo trabajado, metáfora en tarjetas (con su carga por lote y su desplegable en repaso), render de bloques de código.
 
 **Ya cubierto por la Fase 6 (no volver a proponer):** bancos de preguntas de entrevista, carga masiva de tarjetas, rondas de práctica con mi respuesta, exportación de la ronda para evaluación externa, modo Turbo (cram pre-evento), señal de "banco dominado / tarjeta atascada".
-
-**Huecos conocidos (candidatos baratos):**
-- No hay UI para **borrar/renombrar temas** (solo crear y fijar dificultad).
-- **Hueco cerrado en la Fase 11:** `PUT /cards/{id}` existía desde la Fase 3 pero **ninguna pantalla lo usaba** — no se podía editar una tarjeta, solo crearla o borrarla. La 11.3 lo necesitaba y añadió la edición en línea en la Biblioteca. *Otra variante del bug #11: un endpoint que nada llamaba.*
-- **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) quedó fuera de la Fase 6 a propósito — candidato futuro.
-- **Candidatos anotados al cerrar la Fase 9:** empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las sesiones YA hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre sincronizaciones (el evento lleva el `cardId` en sus propiedades extendidas justo para eso).
-- **Candidatos anotados al cerrar la Fase 8:** ~~exportar la bitácora de un proyecto a markdown~~ **(hecho en la Fase 12.3)**; vista "diario del día" cruzando bitácoras de todos los proyectos; recordatorio del techo diario (~4 h de foco sumando estudio + trabajo); extender la apertura con objetivo también al modo Estudio.
-- `Note.Difficulty` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Difficulty`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
-- `ImportLog.Conflicts` siempre 0 (detección de conflictos bilaterales = futuro).
-- Los datos no están scoped por usuario (si alguna vez fuera multi-usuario, es un cambio de modelo). *Confirmado al verificar la Fase 10: ninguna entidad tiene `UserId`, así que cualquier cuenta autenticada ve los mismos datos. Es coherente con "local-first, un solo usuario", pero conviene tenerlo presente antes de exponer el puerto fuera de la máquina.*
-- **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).
