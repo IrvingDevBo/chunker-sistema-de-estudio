@@ -45,7 +45,7 @@ navegador en la tarea 3.1.
 
 ## 4. Verificación final (una sola, ejecutando)
 
-- [ ] 4.1 Contra un backend aislado (base nueva en el scratchpad, nunca `:5225` ni la base
+- [x] 4.1 Contra un backend aislado (base nueva en el scratchpad, nunca `:5225` ni la base
   real) y el frontend en un puerto de prueba: (a) cargar en `localStorage` un ciclo con la
   forma vieja (`fase`, `subjectNombre`…) y entrar a `/estudiar` → se ve el formulario de
   setup y la clave se borró; (b) crear un ciclo desde la app, recargar `/estudiar` → se
