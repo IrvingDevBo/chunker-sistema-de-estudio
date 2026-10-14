@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { PomodoroState, Phase } from '../types'
+import { parseSavedState } from '../savedState'
 
 /**
  * CONCEPTO: Timer robusto basado en TIMESTAMPS, no en contadores (PRD §8).
@@ -34,22 +35,14 @@ import type { PomodoroState, Phase } from '../types'
 
 const STORAGE_KEY = 'chunker_pomodoro'
 
-function leerEstado(): PomodoroState | null {
+function readSavedState(): PomodoroState | null {
   const raw = localStorage.getItem(STORAGE_KEY)
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(raw) as PomodoroState
-    // Compatibilidad con ciclos ya guardados: los de antes de la Fase 7 no
-    // traen `modo` y los de antes de la Fase 8 no traen `esTrabajo`. Sin estos
-    // defaults, un ciclo a medias en localStorage se leería roto tras el deploy.
-    return {
-      ...parsed,
-      mode: parsed.mode ?? 'Temporizador',
-      isWork: parsed.isWork ?? false,
-    }
-  } catch {
-    return null
-  }
+  const estado = parseSavedState(raw)
+  // Compatibilidad con ciclos ya guardados: un estado de versión anterior NO se
+  // rellena con defaults. Si no tiene la forma actual se descarta y se borra la clave,
+  // así la app arranca limpia en vez de leer un ciclo roto en cada recarga.
+  if (estado === null && raw !== null) localStorage.removeItem(STORAGE_KEY)
+  return estado
 }
 
 /** ¿Esta fase es cuenta ATRÁS? (si no, es cronómetro ascendente o sin reloj). */
@@ -76,7 +69,7 @@ function duracionFaseMs(estado: PomodoroState): number {
 }
 
 export function usePomodoroTimer() {
-  const [estado, setEstado] = useState<PomodoroState | null>(leerEstado)
+  const [estado, setEstado] = useState<PomodoroState | null>(readSavedState)
   const [ahora, setAhora] = useState(() => Date.now())
 
   // El intervalo SOLO repinta (setAhora): el tiempo real vive en los timestamps.

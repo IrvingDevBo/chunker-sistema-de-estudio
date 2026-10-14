@@ -16,23 +16,23 @@ navegador en la tarea 3.1.
 
 ## 1. Validación del estado guardado (slice: forma del ciclo)
 
-- [ ] 1.1 TEST ROJO: escribir tests de `esEstadoValido` y `parsearEstadoGuardado`
+- [x] 1.1 TEST ROJO: escribir tests de `isValidSavedState` y `parseSavedState`
   (funciones aún no existen, así que fallan). Casos: ciclo con forma actual y `phase`
   `foco` → válido; `phase` desconocida → inválido; nombres de la versión anterior
   (`fase`, `subjectNombre`, `focoMin`) sin `phase` → inválido; JSON no parseable → `null`.
   **Verificar:** `npm test` falla por esas funciones, no por error de sintaxis.
-- [ ] 1.2 Implementar `esEstadoValido` (chequea `phase` contra las fases conocidas y los
-  campos mínimos de esa fase) y `parsearEstadoGuardado(raw)` (D2b). Hacer que
-  `leerEstado` use `parsearEstadoGuardado` y borre la clave cuando devuelve `null`.
+- [x] 1.2 Implementar `isValidSavedState` (chequea `phase` contra las fases conocidas y los
+  campos mínimos de esa fase) y `parseSavedState(raw)` (D2b). Hacer que
+  `leerEstado` use `parseSavedState` y borre la clave cuando devuelve `null`.
   **Verificar:** los tests de 1.1 pasan; `npm run build` compila.
 
 ## 2. Validación de la modalidad guardada (slice: preferencia de modo)
 
-- [ ] 2.1 TEST ROJO: tests de `normalizarModo(raw)` (función aún no existe). Casos:
+- [ ] 2.1 TEST ROJO: tests de `normalizeMode(raw)` (función aún no existe). Casos:
   `'Cronometro'` → `'Cronometro'`; `'Temporizador'` → `'Temporizador'`; valor no
   reconocido → `'Temporizador'`; `null` → `'Temporizador'`. **Verificar:** `npm test`
   falla por esa función, no por error de sintaxis.
-- [ ] 2.2 Implementar `normalizarModo` (D4) y usarla en `SetupForm` en lugar del cast
+- [ ] 2.2 Implementar `normalizeMode` (D4) y usarla en `SetupForm` en lugar del cast
   `as SessionMode ?? 'Temporizador'`. **Verificar:** los tests de 2.1 pasan; `npm run build`
   compila.
 
