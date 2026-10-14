@@ -32,9 +32,12 @@ pantallas.
 - [x] 1.7 Reemplazar los literales de **color** (hex/rgba) por tokens de
   valor-actual, incluidos los fuera-de-paleta (dim del modo sin pantalla, colores
   del bloque de código). Verificación: colores idénticos al baseline.
-- [ ] 1.8 **Verificación VISUAL de la fase (una sola, al final):** recapturar las
+- [x] 1.8 **Verificación VISUAL de la fase (una sola, al final):** recapturar las
   pantallas y confirmar que son **indistinguibles** del baseline. Cualquier
   diferencia aquí es un bug de la tokenización, no un cambio deseado.
+  Resultado: 11/11 pantallas sin diferencias de render (A/B con el mismo DOM,
+  CSS viejo vs nuevo). Las únicas diferencias son el cursor del mouse y el
+  overlay de la extensión de Chrome, excluidos con máscara documentada.
 
 ## 2. Move (b) — colapsar a la escala final (cambio visual mínimo e intencional)
 
