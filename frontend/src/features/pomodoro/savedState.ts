@@ -37,7 +37,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * POR QUÉ Object.keys y no `in`: `in` también encuentra claves heredadas del prototipo
  * (como "toString"), y eso aceptaría un valor que no es una fase.
  */
-function isKnownPhase(value: unknown): boolean {
+export function isKnownPhase(value: unknown): boolean {
   return typeof value === 'string' && Object.keys(PHASES).includes(value)
 }
 

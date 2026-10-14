@@ -12,6 +12,7 @@ import { statsService } from '../../stats/services/statsService'
 import { usePomodoroTimer } from '../hooks/usePomodoroTimer'
 import { pomodoroService } from '../services/pomodoroService'
 import { beepTransicion } from '../utils/beep'
+import { isKnownPhase } from '../savedState'
 
 /**
  * CONCEPTO (Fase 5.2c): recompensa AMPLIADA del hábito.
@@ -181,18 +182,21 @@ export function StudyPage() {
 
   // --- Render por fase ---
 
-  if (!estado) {
-    return (
-      <div className="page">
-        <header className="topbar">
-          <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        </header>
-        <main className="content estrecho">
-          <SetupForm onEmpezar={empezar} />
-        </main>
-      </div>
-    )
-  }
+  // CONCEPTO (Fase 3.1, fallback de render): una pantalla nunca debe quedar en blanco.
+  // La página se extrae en una función local para usarla en dos casos: sin estado y
+  // fase desconocida. POR QUÉ: así no se duplica el JSX del formulario de inicio.
+  const renderSetup = () => (
+    <div className="page">
+      <header className="topbar">
+        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
+      </header>
+      <main className="content estrecho">
+        <SetupForm onEmpezar={empezar} />
+      </main>
+    </div>
+  )
+
+  if (!estado) return renderSetup()
 
   if (estado.phase === 'sinPantalla') {
     return <BreakPhase msRestantes={timer.msRestantes} estado={estado} />
@@ -255,6 +259,12 @@ export function StudyPage() {
       </div>
     )
   }
+
+  // CONCEPTO (Fase 3.1): fallback de render para fase desconocida. Si `phase` no es una
+  // de las ramas de abajo, el <main> quedaría vacío (pantalla en blanco sin salida).
+  // POR QUÉ SetupForm: el usuario puede arrancar una sesión nueva; empezar() reemplaza
+  // el estado corrupto con el nuevo ciclo.
+  if (!isKnownPhase(estado.phase)) return renderSetup()
 
   return (
     <div className="page">

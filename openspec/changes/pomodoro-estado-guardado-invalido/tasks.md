@@ -38,7 +38,7 @@ navegador en la tarea 3.1.
 
 ## 3. Fallback de la pantalla de estudio (slice: nunca vacía)
 
-- [ ] 3.1 Implementar en `StudyPage`: si `estado.phase` no coincide con ninguna rama de
+- [x] 3.1 Implementar en `StudyPage`: si `estado.phase` no coincide con ninguna rama de
   render, mostrar `SetupForm` en vez del `<main>` vacío. **Verificar:** `npm run build`
   compila y `npm run lint` no reporta errores nuevos; la verificación de comportamiento
   queda en 4.1.
