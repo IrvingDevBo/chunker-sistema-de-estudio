@@ -11,9 +11,14 @@ Learning How to Learn (ver EVALUACION-PRINCIPIOS-LHTL.md). Si tensiona o
 rompe un principio, decimelo y dame opciones; no la propongas sin discutir eso.
 
 ## Idioma
-Respeta la convencion existente: identificadores en espanol como ya estan
-(Topic.Dificultad, PlanDiario, Recordatorio, Pendiente, RespuestaRonda).
-NO renombrar a ingles. UI visible en espanol. Charla con Irving en espanol.
+- **Código e identificadores en INGLÉS** (clases, funciones, variables, constantes,
+  archivos nuevos). Mapeo de términos en GLOSARIO.md (ej.: Topic.Difficulty, SessionMode).
+- **Valores congelados** (JSON del puente, valores guardados en BD, rutas, frontmatter de
+  Obsidian, literales de exportación): NO se traducen. Lista en GLOSARIO.md, sección B.
+- **En español:** UI visible, comentarios, títulos de tests, documentación, specs y
+  artefactos de OpenSpec, y la charla con Irving.
+- **Código existente en español:** no se renombra de paso. Si el cambio no lo requiere, va
+  a BACKLOG.md como deuda cosmética (ya está anotado ahí).
 
 ## Cadencia
 Sub-fases agrupadas: una sola verificacion ejecutando (API + navegador) al
