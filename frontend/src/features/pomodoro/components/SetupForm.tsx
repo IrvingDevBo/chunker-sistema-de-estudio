@@ -4,6 +4,7 @@ import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { studyService } from '../../study/services/studyService'
 import type { SessionMode } from '../types'
+import { normalizeMode } from '../savedState'
 import type { HardStartTopic } from '../../study/types'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
@@ -51,9 +52,8 @@ export function SetupForm({ onEmpezar }: Props) {
   const [offScreenMin, setOffScreenMin] = useState(3)
   const [sound, setSonido] = useState(true)
   // Fase 7.1: modo de cronometraje, con el último usado preseleccionado.
-  const [mode, setMode] = useState<SessionMode>(
-    () => (localStorage.getItem(MODO_KEY) as SessionMode) ?? 'Temporizador',
-  )
+  // normalizeMode valida lo guardado: un valor basura cae en 'Temporizador' sin cast.
+  const [mode, setMode] = useState<SessionMode>(() => normalizeMode(localStorage.getItem(MODO_KEY)))
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   // Hard-start (5.4b): temas más difíciles para "empezar por lo difícil".

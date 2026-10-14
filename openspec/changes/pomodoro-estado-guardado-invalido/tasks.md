@@ -28,11 +28,11 @@ navegador en la tarea 3.1.
 
 ## 2. Validación de la modalidad guardada (slice: preferencia de modo)
 
-- [ ] 2.1 TEST ROJO: tests de `normalizeMode(raw)` (función aún no existe). Casos:
+- [x] 2.1 TEST ROJO: tests de `normalizeMode(raw)` (función aún no existe). Casos:
   `'Cronometro'` → `'Cronometro'`; `'Temporizador'` → `'Temporizador'`; valor no
   reconocido → `'Temporizador'`; `null` → `'Temporizador'`. **Verificar:** `npm test`
   falla por esa función, no por error de sintaxis.
-- [ ] 2.2 Implementar `normalizeMode` (D4) y usarla en `SetupForm` en lugar del cast
+- [x] 2.2 Implementar `normalizeMode` (D4) y usarla en `SetupForm` en lugar del cast
   `as SessionMode ?? 'Temporizador'`. **Verificar:** los tests de 2.1 pasan; `npm run build`
   compila.
 
