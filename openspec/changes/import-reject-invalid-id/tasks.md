@@ -58,7 +58,7 @@ navegador) es **una sola, al final** (tarea 5.1).
 
 ## 5. Verificación final (una sola, ejecutando)
 
-- [ ] 5.1 Levantar API + frontend y, desde `ImportPage` (`/importar`), importar en un
+- [x] 5.1 Levantar API + frontend y, desde `ImportPage` (`/importar`), importar en un
   mismo lote un `.md` con `id` corrupto y uno sano de una nota existente. **Verificar:**
   la fila del corrupto muestra `id-invalido` con el mensaje de remedio (sin sugerir
   crear nota) y no cambia la nota; la fila del sano muestra `actualizada`/`sin-cambios`
