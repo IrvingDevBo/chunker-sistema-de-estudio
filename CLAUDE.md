@@ -17,11 +17,23 @@ NO renombrar a ingles. UI visible en espanol. Charla con Irving en espanol.
 
 ## Cadencia
 Sub-fases agrupadas: una sola verificacion ejecutando (API + navegador) al
-final, no por sub-fase. Commit por fase.
+final, no por sub-fase. Commit por fase. Los tests no van en esa verificacion
+final: se escriben por slice (ver Ciclo SDD + TDD).
+
+## Ciclo SDD + TDD (todo cambio de comportamiento)
+- Un cambio de comportamiento genera spec (NO skip_specs). Un refactor puro
+  puede saltarla.
+- Los escenarios de la spec se vuelven tests, escritos en ROJO ANTES del
+  codigo. (Caracterizacion de comportamiento existente es la excepcion: nace
+  en verde.)
+- En tasks.md, por cada slice de comportamiento: primero el test (rojo), luego
+  el codigo (verde). No agrupar todos los tests en una fase final.
+- Detalle del metodo: ver DESARROLLO-FEATURES.md (pendiente de escribir).
 
 ## Datos de prueba
 Emails *@test.local, materias/notas con prefijo [TEST]. Limpiar al cerrar.
-Nunca tocar test@test.com ni la materia real.
+Nunca tocar test@test.com ni la materia real. Verificacion contra una base
+aislada/descartable, nunca la real.
 
 ## Commits
 Sugerime el cuerpo del commit (una linea de resumen + que cambio y por que).
