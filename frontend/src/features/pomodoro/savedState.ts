@@ -41,8 +41,12 @@ function isKnownPhase(value: unknown): boolean {
   return typeof value === 'string' && Object.keys(PHASES).includes(value)
 }
 
-/** ¿Es `mode` una modalidad conocida (Temporizador o Cronometro)? */
-function isKnownMode(value: unknown): boolean {
+/**
+ * ¿Es `mode` una modalidad conocida (Temporizador o Cronometro)?
+ * CONCEPTO: type predicate (`value is SessionMode`). Además de devolver true/false,
+ * le enseña a TypeScript que dentro del `if` el valor ya es SessionMode, sin `as`.
+ */
+function isKnownMode(value: unknown): value is SessionMode {
   return typeof value === 'string' && Object.keys(MODES).includes(value)
 }
 
@@ -73,6 +77,18 @@ export function isValidSavedState(value: unknown): value is PomodoroState {
     typeof value.notesSaved === 'number' &&
     typeof value.isWork === 'boolean'
   )
+}
+
+/**
+ * Normaliza la modalidad guardada en localStorage (tarea 2.2, D4 de design.md).
+ * Devuelve el valor si es una modalidad conocida; si no (null, vacío, basura), 'Temporizador'.
+ * CONCEPTO: narrowing con type guard. Tras `isKnownMode(raw)` TypeScript sabe que `raw`
+ * es SessionMode, sin cast.
+ * POR QUÉ no un cast en el llamador: el cast en SetupForm aceptaba cualquier string
+ * (p. ej. "basura") como modo válido; con esta función la validación queda en un solo lugar.
+ */
+export function normalizeMode(raw: string | null): SessionMode {
+  return raw !== null && isKnownMode(raw) ? raw : 'Temporizador'
 }
 
 /**

@@ -3,7 +3,7 @@
 // JSON corrupto o de una edición a mano. Estas funciones deciden si se restaura o se descarta.
 // Por qué no hay React ni localStorage acá: la lógica es pura, así se prueba sin navegador.
 import { describe, it, expect } from 'vitest'
-import { isValidSavedState, parseSavedState } from './savedState'
+import { isValidSavedState, normalizeMode, parseSavedState } from './savedState'
 import type { PomodoroState } from './types'
 
 // Fixture: un ciclo completo con la forma actual de PomodoroState, en fase 'foco'.
@@ -103,5 +103,36 @@ describe('parseSavedState', () => {
     expect(restaurado).not.toBeNull()
     expect(restaurado?.phase).toBe('foco')
     expect(restaurado).toEqual(original)
+  })
+})
+
+// Tarea 2.1 (ROJO): la modalidad guardada se normaliza antes de usarla en SetupForm.
+// Por qué: el cast `as SessionMode` no valida nada; un valor basura pasaba al formulario.
+describe('normalizeMode', () => {
+  // Modalidad conocida: se devuelve tal cual.
+  it('devuelve Cronometro cuando recibe Cronometro', () => {
+    expect(normalizeMode('Cronometro')).toBe('Cronometro')
+  })
+
+  // Modalidad conocida: se devuelve tal cual.
+  it('devuelve Temporizador cuando recibe Temporizador', () => {
+    expect(normalizeMode('Temporizador')).toBe('Temporizador')
+  })
+
+  // Valores no reconocidos (incluye variantes de mayúscula) caen al default.
+  // Por qué minúscula: 'cronometro' parece válido pero no coincide con la clave exacta.
+  it('devuelve Temporizador cuando recibe un valor no reconocido', () => {
+    expect(normalizeMode('Pomodoro')).toBe('Temporizador')
+    expect(normalizeMode('cronometro')).toBe('Temporizador')
+  })
+
+  // Sin preferencia guardada (clave ausente) el default es Temporizador.
+  it('devuelve Temporizador cuando recibe null', () => {
+    expect(normalizeMode(null)).toBe('Temporizador')
+  })
+
+  // Cadena vacía no es una modalidad: se trata como ausente.
+  it('devuelve Temporizador cuando recibe un string vacío', () => {
+    expect(normalizeMode('')).toBe('Temporizador')
   })
 })
