@@ -30,3 +30,4 @@
 - `ImportLog.Conflicts` siempre 0 (detección de conflictos bilaterales = futuro).
 - Los datos no están scoped por usuario (si alguna vez fuera multi-usuario, es un cambio de modelo). Confirmado al verificar la Fase 10: ninguna entidad tiene `UserId`, así que cualquier cuenta autenticada ve los mismos datos. Es coherente con "local-first, un solo usuario", pero conviene tenerlo presente antes de exponer el puerto fuera de la máquina.
 - **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).
+- **infra:** separar base de prueba de la real para verificaciones (`appsettings.Test` o connection string aparte / base descartable); hoy :5299 usa la base real.
