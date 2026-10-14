@@ -33,6 +33,9 @@ keys/
 coverage/
 publish/
 
+# ---- Baseline visual de UI (capturas, no código) ----
+docs/ui-baseline/
+
 # ---- Sistema / editores ----
 Thumbs.db
 Desktop.ini
