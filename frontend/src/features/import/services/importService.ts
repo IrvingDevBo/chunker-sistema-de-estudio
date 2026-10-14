@@ -7,7 +7,7 @@ export interface ImportFile {
 
 export interface ImportFileResult {
   name: string
-  status: 'actualizada' | 'sin-cambios' | 'sin-id' | 'no-encontrada' | 'error'
+  status: 'actualizada' | 'sin-cambios' | 'sin-id' | 'id-invalido' | 'no-encontrada' | 'error'
   detail: string | null
   cardsAdded: number
   cardsUpdated: number

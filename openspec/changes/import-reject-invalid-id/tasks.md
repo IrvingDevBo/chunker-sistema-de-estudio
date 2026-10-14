@@ -32,7 +32,7 @@ navegador) es **una sola, al final** (tarea 5.1).
 
 ## 3. Frontend conoce el nuevo status
 
-- [ ] 3.1 Agregar `'id-invalido'` a la unión `status` de `ImportFileResult` en
+- [x] 3.1 Agregar `'id-invalido'` a la unión `status` de `ImportFileResult` en
   `frontend/src/features/import/services/importService.ts`. (El render de
   `ImportPage.tsx` ya es genérico: muestra `status` + `detail`.) Opcional: regla CSS
   `.estado-id-invalido` a juego con las otras. **Verificar:** `tsc`/build del

@@ -847,7 +847,10 @@ input[type='file'] {
 .import-fila.estado-sin-cambios { border-left-color: var(--muted); }
 .import-fila.estado-sin-id,
 .import-fila.estado-no-encontrada { border-left-color: #f59e0b; }
-.import-fila.estado-error { border-left-color: var(--danger); }
+/* id-invalido es un rechazo, así que va con el color de problema (como error),
+   no con el ámbar de sin-id: el usuario tiene que leer el detalle y corregir. */
+.import-fila.estado-error,
+.import-fila.estado-id-invalido { border-left-color: var(--danger); }
 
 /* --- Stats del tablero --- */
 
