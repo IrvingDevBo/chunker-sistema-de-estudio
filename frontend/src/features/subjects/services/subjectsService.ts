@@ -13,6 +13,12 @@ export const subjectsService = {
     return res.data
   },
 
+  /** Tarea 3.1: detalle de UNA materia/proyecto (GET /subjects/{id}). */
+  getById: async (id: string): Promise<Subject> => {
+    const res = await axiosClient.get<Subject>(`/subjects/${id}`)
+    return res.data
+  },
+
   create: async (data: CreateSubject): Promise<Subject> => {
     const res = await axiosClient.post<Subject>('/subjects', data)
     return res.data

@@ -67,7 +67,11 @@ function ListaSubjects({
           <li key={s.id} className="subject-card">
             <div className="subject-card-cabecera">
               <span className="subject-color" style={{ backgroundColor: s.color ?? '#64748b' }} />
-              <strong>{s.name}</strong>
+              <strong>
+                {/* Tarea 3.1: una materia abre su pantalla de detalle. Los proyectos
+                    aún no tienen pantalla propia (tarea 4.1). */}
+                {s.type === 'Trabajo' ? s.name : <Link to={`/materia/${s.id}`}>{s.name}</Link>}
+              </strong>
             </div>
             {s.description && <span className="muted">{s.description}</span>}
             <div className="subject-card-datos muted">

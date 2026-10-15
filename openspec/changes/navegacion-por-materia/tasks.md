@@ -78,8 +78,13 @@
 
 ## 3. Pantalla de materia
 
-- [ ] 3.1 Ruta nueva de detalle de materia; **"Empezar a estudiar"** con la materia
+- [x] 3.1 Ruta nueva de detalle de materia; **"Empezar a estudiar"** con la materia
   ya seleccionada (sin reelegir). Verificación: el setup llega con la materia fijada.
+  Implementado: ruta `/materia/:id` (`SubjectPage.tsx`, dentro de la sesión protegida),
+  que carga la materia con `subjectsService.getById` (`GET /subjects/{id}`, ya existente).
+  El nombre de la tarjeta enlaza ahí (solo materias; los proyectos esperan su pantalla en 4.1).
+  "Empezar a estudiar" lleva a `/estudiar?subject=<id>`, el mismo mecanismo de 1.4.
+  `tsc -b` y `vite build` pasan. Verificación visual pendiente de revisión (requiere login en :5173).
 - [ ] 3.2 Accesos de esa materia: Repasar, Rondas, Bancos, Biblioteca, Métricas,
   Videos. Verificación: cada uno abre su pantalla en el contexto de la materia
   (Biblioteca con `?subject=`). El botón "Repasar esta materia" sigue la decisión

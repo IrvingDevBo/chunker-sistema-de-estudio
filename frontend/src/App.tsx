@@ -16,6 +16,7 @@ import { SettingsPage } from './features/reminders/pages/SettingsPage'
 import { InterleavePage } from './features/study/pages/InterleavePage'
 import { VideosPage } from './features/videos/pages/VideosPage'
 import { DashboardPage } from './features/subjects/pages/DashboardPage'
+import { SubjectPage } from './features/subjects/pages/SubjectPage'
 
 /**
  * Mapa de rutas de la aplicación. Las públicas (login/register) van sueltas;
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/metricas" element={<MetricsPage />} />
         <Route path="/metodologia" element={<MethodologyPage />} />
         <Route path="/puente" element={<BridgePage />} />
+        <Route path="/materia/:id" element={<SubjectPage />} />
       </Route>
 
       {/* Cualquier ruta desconocida vuelve al inicio. */}
