@@ -11,6 +11,24 @@ import type { NotasSinTarjetas } from '../../study/types'
 import { useSubjects } from '../hooks/useSubjects'
 import type { Subject, SubjectType } from '../types'
 
+/** Pestaña del tablero: materias o proyectos (tarea 1.2, navegacion-por-materia). */
+type PestanaHub = 'Materias' | 'Proyectos'
+
+/** Clave de localStorage con la última pestaña elegida. */
+const CLAVE_PESTANA = 'chunker.hub.pestana'
+
+/**
+ * Lee la última pestaña elegida. Tolerante a fallo: si localStorage no está
+ * disponible (modo privado, bloqueado), vuelve a 'Materias' sin romper el tablero.
+ */
+function leerPestana(): PestanaHub {
+  try {
+    return localStorage.getItem(CLAVE_PESTANA) === 'Proyectos' ? 'Proyectos' : 'Materias'
+  } catch {
+    return 'Materias'
+  }
+}
+
 /**
  * Lista de materias o de proyectos (Fase 8.1). Se extrae como componente
  * porque el tablero ahora pinta dos listas idénticas con distinto filtro.
@@ -62,6 +80,20 @@ function ListaSubjects({
 export function DashboardPage() {
   const { user, logout } = useAuth()
   const { subjects, loading, error, create, remove } = useSubjects()
+
+  // Tarea 1.2: el tablero muestra UNA lista a la vez (materias o proyectos),
+  // con selector que cuenta cada una. La pestaña elegida se recuerda.
+  const [pestana, setPestana] = useState<PestanaHub>(leerPestana)
+  function elegirPestana(p: PestanaHub) {
+    setPestana(p)
+    try {
+      localStorage.setItem(CLAVE_PESTANA, p)
+    } catch {
+      // Sin almacenamiento la pestaña funciona igual; solo no se recuerda.
+    }
+  }
+  const materias = subjects.filter((s) => s.type !== 'Trabajo')
+  const proyectos = subjects.filter((s) => s.type === 'Trabajo')
 
   // Seguimiento (PRD §5.7): racha, repasos de hoy, totales.
   const [stats, setStats] = useState<Stats | null>(null)
@@ -365,16 +397,38 @@ export function DashboardPage() {
           </section>
         )}
 
-        <ListaSubjects
-          titulo="📚 Mis materias"
-          items={subjects.filter((s) => s.type !== 'Trabajo')}
-          onDelete={handleDelete}
-        />
-        <ListaSubjects
-          titulo="💼 Mis proyectos"
-          items={subjects.filter((s) => s.type === 'Trabajo')}
-          onDelete={handleDelete}
-        />
+        {!loading && !error && subjects.length > 0 && (
+          <div className="vista-toggle" role="group" aria-label="Ver materias o proyectos">
+            <button
+              type="button"
+              className={`ghost pequeno ${pestana === 'Materias' ? 'activo' : ''}`}
+              aria-pressed={pestana === 'Materias'}
+              onClick={() => elegirPestana('Materias')}
+            >
+              📚 Materias · {materias.length}
+            </button>
+            <button
+              type="button"
+              className={`ghost pequeno ${pestana === 'Proyectos' ? 'activo' : ''}`}
+              aria-pressed={pestana === 'Proyectos'}
+              onClick={() => elegirPestana('Proyectos')}
+            >
+              💼 Proyectos · {proyectos.length}
+            </button>
+          </div>
+        )}
+
+        {pestana === 'Materias' ? (
+          materias.length === 0 ? (
+            <p className="muted">Todavía no tienes materias. Crea una arriba.</p>
+          ) : (
+            <ListaSubjects titulo="📚 Mis materias" items={materias} onDelete={handleDelete} />
+          )
+        ) : proyectos.length === 0 ? (
+          <p className="muted">Todavía no tienes proyectos. Crea uno arriba.</p>
+        ) : (
+          <ListaSubjects titulo="💼 Mis proyectos" items={proyectos} onDelete={handleDelete} />
+        )}
       </main>
     </div>
   )

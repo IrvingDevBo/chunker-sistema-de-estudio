@@ -7,11 +7,18 @@
 
 ## 1. Hub: materias y proyectos
 
-- [ ] 1.1 Capturar baseline "antes" del tablero actual (hub) en `docs/ui-baseline/`.
+- [x] 1.1 Capturar baseline "antes" del tablero actual (hub) en `docs/ui-baseline/`.
   Verificación: existen los `.jpg`.
-- [ ] 1.2 Selector segmentado **Materias | Proyectos** con contador; recuerda la
+  Resultado: tomado del tablero post move (b) (`move-b/pad-small/dashboard-*-DESPUES.jpg`),
+  copiado a `docs/ui-baseline/hub-antes/` (`tablero-arriba.jpg`, `tablero-abajo.jpg`).
+  No se recapturó: el navegador no respondió a las capturas en esta sesión.
+- [x] 1.2 Selector segmentado **Materias | Proyectos** con contador; recuerda la
   última pestaña (localStorage, tolerante a fallo). Verificación: alterna las dos
   listas; el contador coincide con la cantidad real.
+  Implementado en `DashboardPage.tsx`: `vista-toggle` (mismo patrón que métricas),
+  contadores derivados de la misma lista que se muestra, `leerPestana` con try/catch.
+  `tsc -b` y `vite build` pasan. Verificación visual pendiente de revisión de Irving
+  (dev server en :5173; requiere login en ese origen).
 - [ ] 1.3 **Tarjetas en grilla** (2–3 col escritorio, 1 móvil) con nombre, color,
   pomodoros (`/stats`), estimado-vs-real (`/api/metricas/{id}`), crear y borrar.
   Verificación: se ven las materias con sus datos; crear/borrar siguen funcionando.
