@@ -125,10 +125,13 @@
 
 ## 5. Enlaces críticos y verificación final
 
-- [ ] 5.1 Confirmar enlaces que son mecánica de aprendizaje: **Planificar desde el
+- [x] 5.1 Confirmar enlaces que son mecánica de aprendizaje: **Planificar desde el
   cierre del pomodoro** (`CierrePhase`) y los enlaces de **Metodología** a
   `/intercalar`, `/importar`, `/planificar`, `/puente`. Verificación: los enlaces
   existen y navegan.
+  Comprobado en el código: "Planificar" desde el cierre está en `StudyPage` (el cierre
+  de sesión se renderiza ahí, no en `CierrePhase`); Metodología enlaza a sus 4 rutas. Ninguno
+  se tocó. La navegación en vivo queda para la verificación final (5.2).
 - [ ] 5.2 **Verificación VISUAL + de flujos (una sola, al final):** recorrer
   entrar-a-materia → empezar, "Repasar hoy", "Notas sin tarjeta", y la ruta de
   proyecto; comparar con el baseline donde aplique. Sin rutas rotas ni paneles
@@ -136,10 +139,12 @@
 
 ## 6. Pendientes a BACKLOG (no se implementan aquí)
 
-- [ ] 6.1 Agregar a `BACKLOG.md`: repasos pendientes y próximo repaso por materia;
+- [x] 6.1 Agregar a `BACKLOG.md`: repasos pendientes y próximo repaso por materia;
   filtro de materia en la cola de repaso; orden por última actividad; videos por
   materia; sugerencia de "qué materia repasar después". Verificación: los 5 ítems
   figuran en `BACKLOG.md` marcados como backend + spec/TDD.
+  Comprobado: sección "Datos por materia para el hub (backend — spec + TDD)", con los 5 ítems
+  y el descarte de la racha por materia (quedó en el commit del propose).
 
 ## Workflow follow-up
 
