@@ -22,22 +22,9 @@ public interface ISuggestionService
 /// </summary>
 public class SuggestionService : ISuggestionService
 {
-    /// <summary>
-    /// Cuánto atraso, EN PROPORCIÓN al intervalo previsto, convierte un repaso
-    /// en urgente.
-    ///
-    /// POR QUÉ PROPORCIONAL Y NO UN UMBRAL FIJO DE DÍAS: el intervalo que
-    /// calcula SM-2 ya es una predicción de cuándo tu recuerdo baja al nivel
-    /// objetivo. Llegar 1 día tarde a una tarjeta de intervalo 2 días es un
-    /// desvío enorme; llegar 1 día tarde a una de 60 no es nada. Un umbral fijo
-    /// trataría ambos casos igual — justo lo que el espaciado existe para
-    /// evitar. Además el olvido es gradual: no hay un día en que la memoria se
-    /// rompa de golpe.
-    /// </summary>
-    public const double FraccionAtrasoUrgente = 0.30;
-
-    /// <summary>Piso: por debajo de 1 día de atraso nada es urgente (y cubre el intervalo 0 de las nuevas).</summary>
-    public const int PisoAtrasoDias = 1;
+    // La regla de urgencia (umbral proporcional, piso, dominio, ilusión) vive en
+    // ReviewUrgencyCalculator (Application/Services): una sola definición para el
+    // Puente y para el hub por materia. Aquí solo se agrupa por tema y se consume.
 
     private readonly ICardRepository _cards;
     private readonly IStudyRepository _study;
@@ -107,7 +94,7 @@ public class SuggestionService : ISuggestionService
     {
         // Todo lo que vence HASTA el final del día pedido (incluye lo ya vencido).
         var (_, toUtc) = EvidenceService.LocalDayUtcRange(fecha);
-        var due = await _cards.ListDueAsync(toUtc, ct);
+        var due = await _cards.ListDueAsync(toUtc, ct: ct);
         if (due.Count == 0) return new();
 
         // Señal de dominio (Fase 6) → marca temas descartables sin costo.
@@ -118,6 +105,13 @@ public class SuggestionService : ISuggestionService
         var recientes = await _study.GetRecentGradesAsync(due.Select(c => c.Id).ToList(), ct);
 
         var referencia = toUtc;
+
+        // Señal anti-ilusión por tarjeta (D-41), en un set para que la pieza de
+        // urgencia la consulte sin conocer cómo se calculó.
+        var tarjetasConIlusion = due
+            .Where(c => recientes.TryGetValue(c.Id, out var lista) && IllusionDetector.IsIllusion(lista))
+            .Select(c => c.Id)
+            .ToHashSet();
 
         return due
             .Where(c => c.Note?.Topic is not null)
@@ -130,23 +124,17 @@ public class SuggestionService : ISuggestionService
             {
                 var tema = g.First().Note!.Topic!;
                 var tarjetas = g.Count();
+                var tarjetasDelGrupo = g.ToList();
 
-                // Atraso del grupo = el de la tarjeta más atrasada.
-                var diasAtraso = g.Max(c => (int)Math.Floor((referencia - c.Schedule!.NextReview).TotalDays));
-                // Umbral proporcional al intervalo previsto, con piso de 1 día.
-                var intervaloTipico = g.Max(c => c.Schedule!.Interval);
-                var umbral = Math.Max(PisoAtrasoDias, (int)Math.Round(intervaloTipico * FraccionAtrasoUrgente));
-
-                var hayIlusion = g.Any(c =>
-                    recientes.TryGetValue(c.Id, out var lista) && IllusionDetector.IsIllusion(lista));
+                // Atraso del grupo (el de la tarjeta más atrasada) solo para el texto del motivo.
+                var diasAtraso = ReviewUrgencyCalculator.DiasDeAtraso(tarjetasDelGrupo, referencia);
+                var hayIlusion = g.Any(c => tarjetasConIlusion.Contains(c.Id));
 
                 var dominado = temasDominados.Contains(tema.Id);
 
-                var urgencia = dominado
-                    ? SuggestionUrgency.Optional
-                    : (hayIlusion || diasAtraso >= umbral)
-                        ? SuggestionUrgency.Overdue
-                        : SuggestionUrgency.OnTime;
+                // Decisión de urgencia: pieza reutilizable compartida con el hub por materia.
+                var urgencia = ReviewUrgencyCalculator.Calculate(
+                    tarjetasDelGrupo, temasDominados, tarjetasConIlusion, referencia);
 
                 var minutos = (int)Math.Ceiling(tarjetas * segundosPorTarjeta / 60.0);
 

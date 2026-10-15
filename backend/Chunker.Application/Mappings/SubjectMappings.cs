@@ -15,8 +15,19 @@ namespace Chunker.Application.Mappings;
 /// </summary>
 public static class SubjectMappings
 {
-    public static SubjectDto ToDto(this Subject s) =>
-        new(s.Id, s.Name, s.Description, s.Color, s.CreatedAt, s.Type.ToDb());
+    /// <summary>
+    /// Entidad → DTO de salida. Los datos por materia (agregado + urgencia) son opcionales:
+    /// el listado y el detalle los pasan; crear/editar no los tienen a mano, así que
+    /// reciben el valor "sin datos" (0 repasos, fechas nulas, urgencia normal).
+    /// POR QUÉ NO SON OBLIGATORIOS: el DTO de entrada no cambió y el mapeo de create/update
+    /// sigue siendo una sola línea; los agregados son una lectura aparte (GROUP BY).
+    /// </summary>
+    public static SubjectDto ToDto(this Subject s, SubjectAggregate? agregado = null, string? urgencia = null) =>
+        new(s.Id, s.Name, s.Description, s.Color, s.CreatedAt, s.Type.ToDb(),
+            agregado?.ReviewsDue ?? 0,
+            agregado?.NextReview,
+            agregado?.LastActivity,
+            urgencia ?? SuggestionUrgency.OnTime.Name());
 
     public static Subject ToEntity(this CreateSubjectDto dto) => new()
     {
