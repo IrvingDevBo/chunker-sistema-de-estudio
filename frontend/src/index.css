@@ -1680,8 +1680,11 @@ input[type='file'] {
 /* ===================== Fase 11: cerrar el ciclo ===================== */
 
 /* 11.1 — panel de notas sin tarjeta en el tablero */
-.notas-sin-tarjeta-card {
-  border-color: var(--amber);
+/* Tarea 2.3: dentro del bloque global, la señal ámbar pasa a un filete lateral
+   (la tarjeta propia ya no existe). */
+.notas-sin-tarjeta-bloque {
+  border-left: 3px solid var(--amber);
+  padding-left: var(--space-3);
 }
 
 .enlace-ritual {

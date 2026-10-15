@@ -264,47 +264,6 @@ export function DashboardPage() {
           </p>
         </section>
 
-        {/* Fase 11.1: la señal de cierre de ciclo. Solo se pinta si hay algo
-            que hacer — un panel de "todo al día" ocupa sitio y enseña a
-            ignorar la zona donde luego sí aparecerá algo importante. */}
-        {sinTarjetas && sinTarjetas.total > 0 && (
-          <section className="card notas-sin-tarjeta-card">
-            <h2>
-              📝 Notas sin tarjeta{' '}
-              <span className="chip">{sinTarjetas.total}</span>
-            </h2>
-            <ul className="plan-hoy-lista">
-              {/* Hasta 3: el mismo tope que el planner. Una lista larga se
-                  lee como una deuda y se deja de mirar. */}
-              {sinTarjetas.notes.slice(0, 3).map((n) => (
-                <li key={n.id}>
-                  <Link to={`/biblioteca?subject=${n.subjectId}&topic=${n.topicId}`}>
-                    📄 {n.title}
-                    <span className="muted">
-                      {' '}· {n.subjectName} / {n.topicName} · hace{' '}
-                      {n.daysSinceCreation === 1 ? '1 día' : `${n.daysSinceCreation} días`}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {sinTarjetas.total > 3 && (
-              <p className="muted">y {sinTarjetas.total - 3} más.</p>
-            )}
-            <p className="microtexto-pedagogico">
-              Ábrelas y crea sus tarjetas.{' '}
-              <WhyBox title="¿por qué no basta con haberla escrito?">
-                Escribir la nota es <strong>elaboración</strong>: te obliga a poner el material
-                en tus palabras, y por eso funciona. Pero lo que fija el recuerdo a largo plazo
-                es <strong>recuperarlo</strong> después, cuando ya se estaba borrando — y para
-                eso hace falta una pregunta que lo pida. Sin tarjeta, la nota es un archivo que
-                puedes releer, no un recuerdo que puedas usar. Chunker no las genera por ti a
-                propósito: decidir qué merece recuperarse es la mitad del estudio.
-              </WhyBox>
-            </p>
-          </section>
-        )}
-
         {/* Seguimiento y hábitos (PRD §5.7): la racha visible es la
             recompensa del hábito ("don't break the chain", técnica 10). */}
         {/* Tarea 2.1 (navegacion-por-materia): bloque GLOBAL compacto del hub.
@@ -356,6 +315,46 @@ export function DashboardPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {/* Fase 11.1 (tarea 2.3): la señal de cierre de ciclo. Vive en el bloque
+              global; solo se pinta si hay algo que hacer — un panel de "todo al día"
+              ocupa sitio y enseña a ignorar la zona donde sí aparecerá algo importante. */}
+          {sinTarjetas && sinTarjetas.total > 0 && (
+            <div className="notas-sin-tarjeta-bloque">
+              <p>
+                <strong>📝 Notas sin tarjeta</strong>{' '}
+                <span className="chip">{sinTarjetas.total}</span>
+              </p>
+              <ul className="plan-hoy-lista">
+                {/* Hasta 3: el mismo tope que el planner. Una lista larga se
+                    lee como una deuda y se deja de mirar. */}
+                {sinTarjetas.notes.slice(0, 3).map((n) => (
+                  <li key={n.id}>
+                    <Link to={`/biblioteca?subject=${n.subjectId}&topic=${n.topicId}`}>
+                      📄 {n.title}
+                      <span className="muted">
+                        {' '}· {n.subjectName} / {n.topicName} · hace{' '}
+                        {n.daysSinceCreation === 1 ? '1 día' : `${n.daysSinceCreation} días`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {sinTarjetas.total > 3 && (
+                <p className="muted">y {sinTarjetas.total - 3} más.</p>
+              )}
+              <p className="microtexto-pedagogico">
+                Ábrelas y crea sus tarjetas.{' '}
+                <WhyBox title="¿por qué no basta con haberla escrito?">
+                  Escribir la nota es <strong>elaboración</strong>: te obliga a poner el material
+                  en tus palabras, y por eso funciona. Pero lo que fija el recuerdo a largo plazo
+                  es <strong>recuperarlo</strong> después, cuando ya se estaba borrando — y para
+                  eso hace falta una pregunta que lo pida. Sin tarjeta, la nota es un archivo que
+                  puedes releer, no un recuerdo que puedas usar. Chunker no las genera por ti a
+                  propósito: decidir qué merece recuperarse es la mitad del estudio.
+                </WhyBox>
+              </p>
             </div>
           )}
           <div className="cta-botones">

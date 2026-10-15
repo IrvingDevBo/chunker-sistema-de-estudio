@@ -54,8 +54,12 @@
   `hoy-global` (antes de las entradas), con la misma lógica (solo si hay ítems)
   y los mismos enlaces a la biblioteca. Se quitó `.plan-hoy-card` (sin uso).
   Verificación visual pendiente de tu revisión (requiere un plan para hoy).
-- [ ] 2.3 **Notas sin tarjeta** reubicado en el bloque global. Verificación: si hay
+- [x] 2.3 **Notas sin tarjeta** reubicado en el bloque global. Verificación: si hay
   notas sin tarjeta, el panel aparece — guardrail de cierre de ciclo (Fase 11.1).
+  Implementado: el panel pasó de tarjeta propia a `hoy-global` (tras el plan de hoy),
+  con la misma condición (solo si `total > 0`), el mismo tope de 3 notas y su `WhyBox`.
+  La señal ámbar de la tarjeta se conserva como filete lateral (`.notas-sin-tarjeta-bloque`);
+  se quitó `.notas-sin-tarjeta-card` (sin uso). Verificación visual pendiente (requiere notas sin tarjeta).
 - [ ] 2.4 Sección **"Otros"**: Metodología, Ajustes, Puente, Importar. Verificación:
   las cuatro rutas siguen accesibles.
 - [ ] 2.5 **Verificación VISUAL + checklist de huérfanos (una sola, al final):**
