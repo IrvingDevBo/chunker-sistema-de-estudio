@@ -13,7 +13,16 @@ public interface ICardService
     /// <summary>Cola del día, mezclada entre materias (base del interleaving, PRD §5.8).</summary>
     Task<List<DueCardDto>> GetDueAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Cola del día acotada a las materias dadas (scoped-review). Sigue barajada
+    /// entre ellas. Null o vacío = todas, igual que <see cref="GetDueAsync(CancellationToken)"/>.
+    /// </summary>
+    Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default);
+
     Task<int> CountDueAsync(CancellationToken ct = default);
+
+    /// <summary>Conteo de repasos pendientes de las materias dadas (null o vacío = todas).</summary>
+    Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default);
 
     /// <summary>Autoevaluación: aplica SM-2, registra el log y devuelve la agenda nueva.</summary>
     Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default);

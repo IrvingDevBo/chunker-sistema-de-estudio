@@ -24,7 +24,7 @@ public class StudyService : IStudyService
 
     public async Task<List<DueCardDto>> GetDeliberateAsync(CancellationToken ct = default)
     {
-        var due = await _cards.ListDueAsync(DateTime.UtcNow, ct);
+        var due = await _cards.ListDueAsync(DateTime.UtcNow, ct: ct);
         if (due.Count == 0) return new();
 
         var stats = await _study.GetFailureStatsAsync(ct);

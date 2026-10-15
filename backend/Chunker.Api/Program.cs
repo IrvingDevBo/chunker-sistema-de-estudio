@@ -246,3 +246,9 @@ app.MapPost("/admin/shutdown", (IHostApplicationLifetime vida) =>
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+// CONCEPTO (infra de tests de integración): WebApplicationFactory<Program> necesita
+// que la clase de entrada sea visible desde el proyecto de tests. Como Program.cs usa
+// top-level statements, la clase Program es implícita e interna; esta declaración parcial
+// pública la expone SIN cambiar ningún comportamiento de la aplicación.
+public partial class Program { }

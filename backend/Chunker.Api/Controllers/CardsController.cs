@@ -64,17 +64,59 @@ public class CardsController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Cola diaria de repaso, mezclada entre materias.</summary>
+    /// <summary>
+    /// Cola diaria de repaso, mezclada entre materias. `subjects` es una lista de ids
+    /// separados por coma: si se pasa, la cola se acota a esas materias (sigue barajada
+    /// entre ellas). Si se omite, devuelve todas las vencidas como antes.
+    /// </summary>
     [HttpGet("reviews/due")]
     [ProducesResponseType(typeof(List<DueCardDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<DueCardDto>>> GetDue(CancellationToken ct) =>
-        Ok(await _cards.GetDueAsync(ct));
+    public async Task<ActionResult<List<DueCardDto>>> GetDue(
+        [FromQuery] string? subjects, CancellationToken ct)
+    {
+        var ids = ParseSubjectIds(subjects);
+        // CONCEPTO: filtro fail-closed. Si `subjects` se envió pero ningún id es válido,
+        // la respuesta es VACÍA; no se llama al servicio con "sin filtro". Por qué: un filtro
+        // que se rompe no debe ensancharse en silencio y mostrar tarjetas de materias no pedidas.
+        if (!string.IsNullOrWhiteSpace(subjects) && ids!.Count == 0)
+            return Ok(new List<DueCardDto>());
 
-    /// <summary>Cuántas tocan hoy (badge del tablero).</summary>
+        return Ok(await _cards.GetDueAsync(ids, ct));
+    }
+
+    /// <summary>Cuántas tocan hoy (badge del tablero). Acepta el mismo filtro `subjects` que la cola.</summary>
     [HttpGet("reviews/due-count")]
     [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
-    public async Task<ActionResult<int>> GetDueCount(CancellationToken ct) =>
-        Ok(await _cards.CountDueAsync(ct));
+    public async Task<ActionResult<int>> GetDueCount(
+        [FromQuery] string? subjects, CancellationToken ct)
+    {
+        var ids = ParseSubjectIds(subjects);
+        // Mismo criterio fail-closed que la cola: `subjects` enviado sin ids válidos => 0.
+        if (!string.IsNullOrWhiteSpace(subjects) && ids!.Count == 0)
+            return Ok(0);
+
+        return Ok(await _cards.CountDueAsync(ids, ct));
+    }
+
+    /// <summary>
+    /// Convierte `subjects=A,B` en ids. Sin query devuelve null (camino de siempre).
+    /// CONCEPTO: parseo tolerante, igual que `study/interleaved?topics=`: los ids que no
+    /// son Guid se IGNORAN (no 400). Por qué: un id mal formado no debe romper el tablero.
+    /// Ojo: una lista vacía devuelta aquí significa "sin filtro" para el SERVICIO (D4), por
+    /// eso los endpoints la chequean antes: si `subjects` vino con texto y no quedó ningún
+    /// id, responden vacío en vez de pasarle la lista vacía al servicio.
+    /// </summary>
+    private static IReadOnlyCollection<Guid>? ParseSubjectIds(string? subjects)
+    {
+        if (subjects is null) return null;
+
+        return subjects
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => Guid.TryParse(s, out var g) ? g : (Guid?)null)
+            .Where(g => g.HasValue)
+            .Select(g => g!.Value)
+            .ToList();
+    }
 
     /// <summary>Autoevaluación (otraVez/dificil/bien/facil): recalcula con SM-2.</summary>
     [HttpPost("cards/{id:guid}/review")]

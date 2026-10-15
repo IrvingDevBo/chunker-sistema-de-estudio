@@ -116,9 +116,13 @@ public class CardService : ICardService
         await _unitOfWork.SaveChangesAsync(ct);
     }
 
-    public async Task<List<DueCardDto>> GetDueAsync(CancellationToken ct = default)
+    /// <summary>Cola sin filtro: el camino de siempre (todas las materias).</summary>
+    public Task<List<DueCardDto>> GetDueAsync(CancellationToken ct = default) =>
+        GetDueAsync(null, ct);
+
+    public async Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
     {
-        var due = await _cards.ListDueAsync(DateTime.UtcNow, ct);
+        var due = await _cards.ListDueAsync(DateTime.UtcNow, subjectIds, ct);
         if (due.Count == 0) return new();
 
         // Señal anti-ilusión (Fase 5.4d): se calcula por tarjeta desde su
@@ -146,7 +150,10 @@ public class CardService : ICardService
     }
 
     public Task<int> CountDueAsync(CancellationToken ct = default) =>
-        _cards.CountDueAsync(DateTime.UtcNow, ct);
+        CountDueAsync(null, ct);
+
+    public Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default) =>
+        _cards.CountDueAsync(DateTime.UtcNow, subjectIds, ct);
 
     public async Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default)
     {

@@ -17,11 +17,18 @@ public interface ICardRepository : IRepository<Card>
     /// <summary>
     /// Cola del día: tarjetas cuyo ProximoRepaso ya venció, con todo el
     /// contexto (nota→tema→materia) para mostrarlo al repasar.
+    /// <paramref name="subjectIds"/> opcional: null o vacío = todas las materias;
+    /// con ids, solo las vencidas de esas materias (el orden lo decide el servicio).
     /// </summary>
-    Task<List<Card>> ListDueAsync(DateTime ahora, CancellationToken ct = default);
+    Task<List<Card>> ListDueAsync(
+        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default);
 
-    /// <summary>Cuántas tocan hoy (para el badge del tablero, sin traer datos).</summary>
-    Task<int> CountDueAsync(DateTime ahora, CancellationToken ct = default);
+    /// <summary>
+    /// Cuántas tocan hoy (para el badge del tablero, sin traer datos).
+    /// <paramref name="subjectIds"/> opcional con el mismo criterio que <see cref="ListDueAsync"/>.
+    /// </summary>
+    Task<int> CountDueAsync(
+        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default);
 
     /// <summary>
     /// Fase 9: tarjetas cuyo próximo repaso cae dentro de la ventana

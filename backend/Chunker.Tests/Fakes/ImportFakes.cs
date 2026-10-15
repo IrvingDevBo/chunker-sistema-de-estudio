@@ -155,6 +155,10 @@ public class FakeCardService : ICardService
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<int> CountDueAsync(CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
+    public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
+    public Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
     public Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<CardBatchResultDto> CreateLoteAsync(Guid topicId, CreateCardBatchDto dto, CancellationToken ct = default)
