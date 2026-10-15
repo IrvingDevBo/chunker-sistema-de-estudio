@@ -132,7 +132,7 @@
   Comprobado en el código: "Planificar" desde el cierre está en `StudyPage` (el cierre
   de sesión se renderiza ahí, no en `CierrePhase`); Metodología enlaza a sus 4 rutas. Ninguno
   se tocó. La navegación en vivo queda para la verificación final (5.2).
-- [ ] 5.2 **Verificación VISUAL + de flujos (una sola, al final):** recorrer
+- [x] 5.2 **Verificación VISUAL + de flujos (una sola, al final):** recorrer
   entrar-a-materia → empezar, "Repasar hoy", "Notas sin tarjeta", y la ruta de
   proyecto; comparar con el baseline donde aplique. Sin rutas rotas ni paneles
   perdidos.
