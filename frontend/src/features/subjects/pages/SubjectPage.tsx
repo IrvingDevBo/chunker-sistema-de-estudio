@@ -8,11 +8,9 @@ import type { Metrics } from '../../metrics/types'
 import type { Subject } from '../types'
 
 /**
- * Pantalla de detalle de una MATERIA (tarea 3.1, navegacion-por-materia).
- * Se llega desde el nombre de la tarjeta del tablero. "Empezar a estudiar" ya lleva
- * la materia elegida al setup: usa el mismo parámetro `subject` que la tarjeta.
- * Los accesos a Repasar/Rondas/Bancos/Biblioteca/Videos/Métricas llegan en 3.2 y las
- * estadísticas en 3.3. Los proyectos tienen su propia pantalla (tarea 4.1).
+ * Pantalla de detalle de una MATERIA (3.1–3.3) o de un PROYECTO (4.1–4.2), según su
+ * tipo (navegacion-por-materia). Se llega desde el nombre de la tarjeta del tablero.
+ * "Empezar" lleva la materia/proyecto elegido al setup con el parámetro `subject`.
  */
 export function SubjectPage() {
   const { id } = useParams<{ id: string }>()
@@ -90,12 +88,35 @@ export function SubjectPage() {
         {cargando && <p className="muted">Cargando…</p>}
         {error && <p className="error">{error}</p>}
 
+        {/* Tarea 4.1 (navegacion-por-materia): pantalla de PROYECTO. Mismo modelo que una
+            materia (Subject con type Trabajo); cambia el flujo: el bloque exige objetivo
+            y tiempo estimado, como ya hace el setup de trabajo. */}
         {materia && materia.type === 'Trabajo' && (
           <section className="card">
-            <p className="muted">
-              Esto es un proyecto: su pantalla propia llega en una tarea posterior. Mientras, se
-              gestiona desde el tablero.
-            </p>
+            <h2>💼 {materia.name}</h2>
+            {materia.description && <p className="muted">{materia.description}</p>}
+            <div className="cta-botones">
+              <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
+                💼 Empezar bloque
+              </Link>
+            </div>
+            <p className="muted">El bloque pide un objetivo y un tiempo estimado antes de empezar.</p>
+
+            {/* Tarea 4.2: bitácora y pendientes viven en Biblioteca (la bitácora por
+                proyecto y los pendientes por tarea), así que se agrupan en un acceso. */}
+            <div className="materia-accesos">
+              <p className="muted">
+                <strong>En este proyecto</strong>
+              </p>
+              <div className="cta-botones">
+                <Link to={`/biblioteca?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  📋 Bitácora y pendientes
+                </Link>
+                <Link to={`/metricas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  📊 Métricas
+                </Link>
+              </div>
+            </div>
           </section>
         )}
 

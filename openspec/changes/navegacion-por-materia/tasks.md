@@ -108,11 +108,20 @@
 
 ## 4. Pantalla de proyecto
 
-- [ ] 4.1 Ruta de detalle de proyecto; **"Empezar bloque"** con el flujo de trabajo
+- [x] 4.1 Ruta de detalle de proyecto; **"Empezar bloque"** con el flujo de trabajo
   existente (objetivo + estimado). Verificación: el bloque exige objetivo y estimado,
   como hoy.
-- [ ] 4.2 Accesos del proyecto: Bitácora, Pendientes, Métricas, Biblioteca.
+  Implementado: la misma ruta `/materia/:id` (`SubjectPage`) muestra la vista de PROYECTO
+  según `type === 'Trabajo'`. "Empezar bloque" lleva a `/estudiar?subject=<id>`; el setup
+  de trabajo ya exige objetivo y tiempo estimado (sin cambios). El nombre de cada proyecto
+  en el tablero también enlaza ahí.
+  Verificación visual pendiente de revisión.
+- [x] 4.2 Accesos del proyecto: Bitácora, Pendientes, Métricas, Biblioteca.
   Verificación: abren en el contexto del proyecto.
+  Implementado con DOS accesos: "📋 Bitácora y pendientes" (→ `/biblioteca?subject=<id>`) y
+  "📊 Métricas" (→ `/metricas?subject=<id>`). Decisión: la bitácora (por proyecto) y los
+  pendientes (por tarea) hoy viven en Biblioteca; separarlos en dos pantallas es un cambio
+  mayor y no se hace aquí. Biblioteca no se repite como acceso aparte.
 
 ## 5. Enlaces críticos y verificación final
 
