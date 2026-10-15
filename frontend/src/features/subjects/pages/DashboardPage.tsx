@@ -229,12 +229,6 @@ export function DashboardPage() {
             <Link to="/estudiar" className="boton-link">
               🍅 Empezar a estudiar
             </Link>
-            <Link to="/repaso" className="boton-link secundario">
-              🔁 Repasar{stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
-            </Link>
-            <Link to="/intercalar" className="boton-link secundario">
-              🔀 Intercalar
-            </Link>
             <Link to="/rondas" className="boton-link secundario">
               🎤 Rondas
             </Link>
@@ -249,9 +243,6 @@ export function DashboardPage() {
             </Link>
             <Link to="/importar" className="boton-link secundario">
               📥 Importar
-            </Link>
-            <Link to="/planificar" className="boton-link secundario">
-              🌙 Planificar mañana
             </Link>
             <Link to="/metricas" className="boton-link secundario">
               📊 Métricas
@@ -341,8 +332,13 @@ export function DashboardPage() {
 
         {/* Seguimiento y hábitos (PRD §5.7): la racha visible es la
             recompensa del hábito ("don't break the chain", técnica 10). */}
-        {stats && (
-          <section className="card stats-card">
+        {/* Tarea 2.1 (navegacion-por-materia): bloque GLOBAL compacto del hub.
+            La racha es global a propósito (recompensa del hábito, LHTL ficha 13).
+            Las entradas que cruzan materias (repaso de todo, intercalar, planificar)
+            van aquí aunque /stats falle: no deben desaparecer del tablero. Las
+            estadísticas por materia viven en cada tarjeta (son informativas). */}
+        <section className="card hoy-global">
+          {stats && (
             <div className="stats-fila">
               <div className="stat">
                 <span className="stat-numero">🔥 {stats.streakDays}</span>
@@ -361,13 +357,19 @@ export function DashboardPage() {
                 <span className="muted">notas · {stats.totalCards} tarjetas</span>
               </div>
             </div>
-            {stats.bySubject.length > 0 && (
-              <p className="muted stats-materias">
-                {stats.bySubject.map((m) => `${m.subject}: ${m.pomodoros} 🍅`).join(' · ')}
-              </p>
-            )}
-          </section>
-        )}
+          )}
+          <div className="cta-botones">
+            <Link to="/repaso" className="boton-link secundario">
+              🔁 Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
+            </Link>
+            <Link to="/intercalar" className="boton-link secundario">
+              🔀 Intercalar
+            </Link>
+            <Link to="/planificar" className="boton-link secundario">
+              🌙 Planificar mañana
+            </Link>
+          </div>
+        </section>
 
         <section className="card">
           <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>

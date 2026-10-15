@@ -38,9 +38,16 @@
 
 ## 2. Hub: bloque global y "Otros" — NINGÚN PANEL HUÉRFANO
 
-- [ ] 2.1 Bloque global compacto: racha, pomodoros hoy, repasos hoy,
+- [x] 2.1 Bloque global compacto: racha, pomodoros hoy, repasos hoy,
   **Repasar hoy (todo)**, **Intercalar**, **Planificar mañana**. Verificación:
   "Repasar hoy" abre la cola global (mezcla materias) — guardrail de intercalado.
+  Implementado: `section.card.hoy-global` con las 4 cifras de `/stats` y las 3
+  entradas. Las entradas van FUERA del bloque de stats: siguen visibles si `/stats`
+  falla. Se quitaron del muro "Repasar", "Intercalar" y "Planificar" (no se duplican).
+  Se quitó la línea de pomodoros por materia (ya está en cada tarjeta) y su CSS
+  `.stats-materias`. Rondas, Bancos, Biblioteca, Videos, Métricas, Importar, Puente,
+  Metodología y Ajustes siguen en el muro: se mueven en 2.4 y 3.2 (ver nota abajo).
+  Verificación visual pendiente de tu revisión (dev server en :5173).
 - [ ] 2.2 **Plan de hoy** reubicado en el bloque global. Verificación: si hay plan,
   se ve con sus accesos directos a temas.
 - [ ] 2.3 **Notas sin tarjeta** reubicado en el bloque global. Verificación: si hay

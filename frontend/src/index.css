@@ -977,11 +977,6 @@ input[type='file'] {
   font-variant-numeric: tabular-nums;
 }
 
-.stats-materias {
-  margin: var(--space-3) 0 0;
-  border-top: 1px solid var(--border);
-  padding-top: var(--space-3);
-}
 
 /* ==================== Fase 5.1 — Refuerzo pedagógico visible ==================== */
 
