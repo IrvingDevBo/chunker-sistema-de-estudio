@@ -15,10 +15,26 @@ public class VideosController : ControllerBase
 
     public VideosController(IVideoService videos) => _videos = videos;
 
+    /// <summary>
+    /// Lista de videos; <c>?subjectId=</c> opcional acota a los videos de notas de esa materia.
+    /// CONCEPTO: el parámetro llega como <c>string</c> y se parsea a mano (no como <c>Guid?</c>): así
+    /// controlamos el criterio de id inválido, igual que <c>CardsController</c>, en vez de que el binder
+    /// responda 400 automático. POR QUÉ fail-closed: si <c>subjectId</c> vino con texto pero NO es un Guid
+    /// válido, respondemos lista vacía en vez de ensanchar a "todos los videos" (un filtro roto no debe
+    /// mostrar videos de materias no pedidas).
+    /// </summary>
     [HttpGet("videos")]
     [ProducesResponseType(typeof(List<VideoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<VideoDto>>> GetAll(CancellationToken ct) =>
-        Ok(await _videos.GetAllAsync(ct));
+    public async Task<ActionResult<List<VideoDto>>> GetAll([FromQuery] string? subjectId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(subjectId))
+            return Ok(await _videos.GetAllAsync(null, ct));
+
+        if (!Guid.TryParse(subjectId.Trim(), out var materiaId))
+            return Ok(new List<VideoDto>());
+
+        return Ok(await _videos.GetAllAsync(materiaId, ct));
+    }
 
     [HttpPost("videos")]
     [ProducesResponseType(typeof(VideoDto), StatusCodes.Status201Created)]

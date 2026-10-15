@@ -44,6 +44,11 @@ public static class DependencyInjection
         services.AddScoped<IMetricsRepository, MetricsRepository>();
         services.AddScoped<IBridgeRepository, BridgeRepository>();
         services.AddScoped<IJournalRepository, JournalRepository>();
+        services.AddScoped<ISubjectRepository, SubjectRepository>();
+        // Repositorio específico de mezclas: la lectura con Include de sus materias (4.3).
+        services.AddScoped<IReviewMixRepository, ReviewMixRepository>();
+        // Repositorio específico de videos: la consulta "videos de una materia" (5.2).
+        services.AddScoped<IVideoRepository, VideoRepository>();
 
         // --- Fase 9: puente con Google Calendar ---
         // Options con las credenciales (ausentes = integración 'no configurada',

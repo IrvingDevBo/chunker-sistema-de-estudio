@@ -8,7 +8,7 @@ namespace Chunker.Application.Services;
 
 public interface IVideoService
 {
-    Task<List<VideoDto>> GetAllAsync(CancellationToken ct = default);
+    Task<List<VideoDto>> GetAllAsync(Guid? subjectId = null, CancellationToken ct = default);
     Task<VideoDto> CreateAsync(CreateVideoDto dto, CancellationToken ct = default);
     Task<VideoDto> UpdateAsync(Guid id, UpdateVideoDto dto, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
@@ -22,14 +22,15 @@ public interface IVideoService
 /// </summary>
 public class VideoService : IVideoService
 {
-    private readonly IRepository<VideoReference> _videos;
+    // IVideoRepository extiende el genérico: sirve para CRUD y además para el filtro por materia.
+    private readonly IVideoRepository _videos;
     private readonly INoteRepository _notes;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateVideoDto> _createValidator;
     private readonly IValidator<UpdateVideoDto> _updateValidator;
 
     public VideoService(
-        IRepository<VideoReference> videos,
+        IVideoRepository videos,
         INoteRepository notes,
         IUnitOfWork unitOfWork,
         IValidator<CreateVideoDto> createValidator,
@@ -42,9 +43,16 @@ public class VideoService : IVideoService
         _updateValidator = updateValidator;
     }
 
-    public async Task<List<VideoDto>> GetAllAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Lista de videos. CONCEPTO: parámetro opcional (<c>Guid? subjectId = null</c>). Sin materia (null)
+    /// camino de siempre: todos los videos. Con materia: solo los de notas de esa materia.
+    /// POR QUÉ el null es el camino viejo: el filtro es aditivo y el caso sin query no cambia.
+    /// </summary>
+    public async Task<List<VideoDto>> GetAllAsync(Guid? subjectId = null, CancellationToken ct = default)
     {
-        var videos = await _videos.GetAllAsync(ct);
+        var videos = subjectId is null
+            ? await _videos.GetAllAsync(ct)
+            : await _videos.ListBySubjectAsync(subjectId.Value, ct);
         return videos
             .OrderByDescending(v => v.CreatedAt)
             .Select(v => new VideoDto(v.Id, v.Url, v.Title, v.Platform,
