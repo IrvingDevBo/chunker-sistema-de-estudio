@@ -90,7 +90,7 @@ function ListaSubjects({
               <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
                 📊
               </Link>
-              <button className="ghost danger" onClick={() => onDelete(s.id, s.name)}>
+              <button className="ghost danger pequeno" onClick={() => onDelete(s.id, s.name)}>
                 Eliminar
               </button>
             </div>
@@ -218,7 +218,7 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <main className="content">
+      <main className="content tablero">
         {/* "Proceso, no producto" (técnica 8): el tablero empuja UNA acción —
             empezar un pomodoro — no muestra metas grandes. */}
         <section className="card cta-estudiar">
@@ -349,7 +349,7 @@ export function DashboardPage() {
           </div>
         </section>
 
-        <section className="card">
+        <section className="card nueva-materia">
           <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
           <p className="muted">
             {type === 'Trabajo' ? (
@@ -416,6 +416,8 @@ export function DashboardPage() {
           {formError && <p className="error">{formError}</p>}
         </section>
 
+        {/* Columna principal del tablero (layout en pantalla ancha): materias y proyectos. */}
+        <div className="tablero-principal">
         {/* Fase 8.1: materias y proyectos van en secciones SEPARADAS — son dos
             flujos distintos (adquirir vs. desempeñar) y mezclarlos en una lista
             obliga a leer el chip para saber qué abre cada uno. */}
@@ -474,6 +476,8 @@ export function DashboardPage() {
             metricas={metricas}
           />
         )}
+        </div>
+
         {/* Tarea 2.4 (navegacion-por-materia): "Otros" son funciones de uso ocasional,
             fuera del flujo de estudio. Puente es una vista para el planificador externo
             (CONTRATO-PUENTE.md): no se usa a diario, por eso va aquí. */}

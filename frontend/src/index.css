@@ -299,10 +299,58 @@ button.ghost.danger:hover:not(:disabled) {
 
 .subject-card-acciones {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   margin-top: auto;
+}
+
+/* Tablero en pantalla ancha (≥900px): "Listo para estudiar" y "Nueva materia" a la
+   izquierda, las materias/proyectos a la derecha, las cifras arriba a todo el ancho y
+   "Otros" al pie. En móvil el contenido sigue en columna, como antes. */
+.content.tablero {
+  width: min(1180px, 100%);
+}
+
+@media (min-width: 900px) {
+  .content.tablero {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+    grid-template-areas:
+      "top top"
+      "cta principal"
+      "nueva principal"
+      "footer footer";
+    align-items: start;
+  }
+
+  .content.tablero > .hoy-global {
+    grid-area: top;
+  }
+
+  .content.tablero > .cta-estudiar {
+    grid-area: cta;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .content.tablero > .cta-estudiar .cta-botones {
+    flex-direction: column;
+  }
+
+  .content.tablero > .nueva-materia {
+    grid-area: nueva;
+  }
+
+  .content.tablero > .tablero-principal {
+    grid-area: principal;
+    min-width: 0;
+  }
+
+  .content.tablero > .otros {
+    grid-area: footer;
+  }
 }
 
 .subject-item {
