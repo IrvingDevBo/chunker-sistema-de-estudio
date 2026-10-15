@@ -1074,10 +1074,6 @@ input[type='file'] {
 }
 
 /* Tarjeta del plan de hoy en el tablero */
-.plan-hoy-card {
-  border-color: var(--accent);
-}
-
 .plan-hoy-lista {
   list-style: none;
   margin: var(--space-2) 0 0;

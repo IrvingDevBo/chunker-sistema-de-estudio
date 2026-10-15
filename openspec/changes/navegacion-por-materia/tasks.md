@@ -48,8 +48,12 @@
   `.stats-materias`. Rondas, Bancos, Biblioteca, Videos, Métricas, Importar, Puente,
   Metodología y Ajustes siguen en el muro: se mueven en 2.4 y 3.2 (ver nota abajo).
   Verificación visual pendiente de tu revisión (dev server en :5173).
-- [ ] 2.2 **Plan de hoy** reubicado en el bloque global. Verificación: si hay plan,
+- [x] 2.2 **Plan de hoy** reubicado en el bloque global. Verificación: si hay plan,
   se ve con sus accesos directos a temas.
+  Implementado: el bloque "Tu plan para hoy" pasó de su tarjeta propia a
+  `hoy-global` (antes de las entradas), con la misma lógica (solo si hay ítems)
+  y los mismos enlaces a la biblioteca. Se quitó `.plan-hoy-card` (sin uso).
+  Verificación visual pendiente de tu revisión (requiere un plan para hoy).
 - [ ] 2.3 **Notas sin tarjeta** reubicado en el bloque global. Verificación: si hay
   notas sin tarjeta, el panel aparece — guardrail de cierre de ciclo (Fase 11.1).
 - [ ] 2.4 Sección **"Otros"**: Metodología, Ajustes, Puente, Importar. Verificación:

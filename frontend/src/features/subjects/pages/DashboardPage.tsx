@@ -264,31 +264,6 @@ export function DashboardPage() {
           </p>
         </section>
 
-        {/* Plan de HOY (Fase 5.3): lo que planeaste anoche, como accesos
-            directos. Retomar el hilo sin decidir "¿qué tocaba?" reduce la
-            fricción de arranque (proceso, no producto). */}
-        {planHoy && planHoy.items.length > 0 && (
-          <section className="card plan-hoy-card">
-            <h2>🌙 Tu plan para hoy</h2>
-            <ul className="plan-hoy-lista">
-              {planHoy.items.map((item) => (
-                <li key={item.id}>
-                  {item.topicId ? (
-                    // Ítem anclado a un tema → acceso directo a ese tema en la
-                    // Biblioteca vía query params (?subject=&topic=).
-                    <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
-                      📌 {item.text}
-                      <span className="muted"> · {item.subjectName} / {item.topicName}</span>
-                    </Link>
-                  ) : (
-                    <span>📌 {item.text}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {/* Fase 11.1: la señal de cierre de ciclo. Solo se pinta si hay algo
             que hacer — un panel de "todo al día" ocupa sitio y enseña a
             ignorar la zona donde luego sí aparecerá algo importante. */}
@@ -356,6 +331,31 @@ export function DashboardPage() {
                 <span className="stat-numero">✍️ {stats.totalNotes}</span>
                 <span className="muted">notas · {stats.totalCards} tarjetas</span>
               </div>
+            </div>
+          )}
+          {/* Plan de HOY (Fase 5.3, tarea 2.2): lo que planeaste anoche, como
+              accesos directos. Vive en el bloque global; si no hay plan, no se pinta. */}
+          {planHoy && planHoy.items.length > 0 && (
+            <div className="plan-hoy-bloque">
+              <p>
+                <strong>🌙 Tu plan para hoy</strong>
+              </p>
+              <ul className="plan-hoy-lista">
+                {planHoy.items.map((item) => (
+                  <li key={item.id}>
+                    {item.topicId ? (
+                      // Ítem anclado a un tema → acceso directo a ese tema en la
+                      // Biblioteca vía query params (?subject=&topic=).
+                      <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
+                        📌 {item.text}
+                        <span className="muted"> · {item.subjectName} / {item.topicName}</span>
+                      </Link>
+                    ) : (
+                      <span>📌 {item.text}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <div className="cta-botones">
