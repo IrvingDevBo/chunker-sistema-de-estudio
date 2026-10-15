@@ -17,7 +17,7 @@ namespace Chunker.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
 
-            modelBuilder.Entity("Chunker.Domain.Entities.Card", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.ActionItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -26,22 +26,90 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Metafora")
-                        .HasMaxLength(2000)
+                    b.Property<Guid?>("CreatedInSessionId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("CreadoEnSesionId");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ResueltoAt");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Texto");
+
+                    b.Property<Guid>("TopicId")
                         .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedInSessionId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("Pendientes", (string)null);
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.CalendarEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GoogleEventId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("TargetDate")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("FechaObjetivo");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ActualizadoAt");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardId")
+                        .IsUnique();
+
+                    b.ToTable("EventosCalendario", (string)null);
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.Card", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Respuesta");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Metaphor")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Metafora");
 
                     b.Property<Guid>("NoteId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Pregunta")
+                    b.Property<string>("Question")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Respuesta")
-                        .IsRequired()
-                        .HasMaxLength(8000)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Pregunta");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
@@ -51,6 +119,27 @@ namespace Chunker.Infrastructure.Migrations
                     b.HasIndex("NoteId");
 
                     b.ToTable("Cards");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.DailyPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fecha");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .IsUnique();
+
+                    b.ToTable("PlanDiarios", (string)null);
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.Distraction", b =>
@@ -65,10 +154,11 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<Guid>("PomodoroSessionId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Texto")
+                    b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Texto");
 
                     b.HasKey("Id");
 
@@ -77,59 +167,37 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("Distractions");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.EventoCalendario", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("ActualizadoAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("CardId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateOnly>("FechaObjetivo")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("GoogleEventId")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CardId")
-                        .IsUnique();
-
-                    b.ToTable("EventosCalendario");
-                });
-
             modelBuilder.Entity("Chunker.Domain.Entities.ImportLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ArchivoNombre")
+                    b.Property<int>("CardsAdded")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("TarjetasAgregadas");
+
+                    b.Property<int>("CardsUpdated")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("TarjetasActualizadas");
+
+                    b.Property<int>("Conflicts")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Conflictos");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fecha");
+
+                    b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ArchivoNombre");
 
-                    b.Property<int>("Conflictos")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("NotasActualizadas")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("TarjetasActualizadas")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("TarjetasAgregadas")
-                        .HasColumnType("INTEGER");
+                    b.Property<int>("NotesUpdated")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NotasActualizadas");
 
                     b.HasKey("Id");
 
@@ -142,6 +210,11 @@ namespace Chunker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Cuerpo");
+
                     b.Property<string>("ContentHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -150,20 +223,19 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Cuerpo")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("Difficulty")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Dificultad");
 
-                    b.Property<int?>("Dificultad")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Metaphor")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Metafora");
 
-                    b.Property<string>("Metafora")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Titulo")
+                    b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Titulo");
 
                     b.Property<Guid>("TopicId")
                         .HasColumnType("TEXT");
@@ -200,81 +272,31 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("NoteLinks");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.Pendiente", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid?>("CreadoEnSesionId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("ResueltoAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Texto")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("TopicId")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreadoEnSesionId");
-
-                    b.HasIndex("TopicId");
-
-                    b.ToTable("Pendientes");
-                });
-
-            modelBuilder.Entity("Chunker.Domain.Entities.PlanDiario", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateOnly>("Fecha")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Fecha")
-                        .IsUnique();
-
-                    b.ToTable("PlanDiarios");
-                });
-
             modelBuilder.Entity("Chunker.Domain.Entities.PlanItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("PlanDiarioId")
-                        .HasColumnType("TEXT");
+                    b.Property<Guid>("DailyPlanId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("PlanDiarioId");
 
                     b.Property<Guid?>("SubjectId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Texto")
+                    b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Texto");
 
                     b.Property<Guid?>("TopicId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PlanDiarioId");
+                    b.HasIndex("DailyPlanId");
 
                     b.HasIndex("SubjectId");
 
@@ -289,42 +311,52 @@ namespace Chunker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Bitacora")
-                        .HasMaxLength(2000)
-                        .HasColumnType("TEXT");
+                    b.Property<bool?>("Achieved")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Logrado");
+
+                    b.Property<int?>("ActualFocusSec")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("FocoRealSeg");
+
+                    b.Property<int?>("ActualNotesSec")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("NotasRealSeg");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("EstimadoMin")
-                        .HasColumnType("INTEGER");
+                    b.Property<int?>("EstimatedMin")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("EstimadoMin");
 
-                    b.Property<int>("FaseFocoMin")
-                        .HasColumnType("INTEGER");
+                    b.Property<int>("FocusPhaseMin")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("FaseFocoMin");
 
-                    b.Property<int>("FaseNotasMin")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Goal")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Objetivo");
 
-                    b.Property<int>("FaseSinPantallaMin")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Journal")
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Bitacora");
 
-                    b.Property<int?>("FocoRealSeg")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool?>("Logrado")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Modo")
+                    b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Modo");
 
-                    b.Property<int?>("NotasRealSeg")
-                        .HasColumnType("INTEGER");
+                    b.Property<int>("NotesPhaseMin")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("FaseNotasMin");
 
-                    b.Property<string>("Objetivo")
-                        .HasMaxLength(300)
-                        .HasColumnType("TEXT");
+                    b.Property<int>("OffScreenPhaseMin")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("FaseSinPantallaMin");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("TEXT");
@@ -344,80 +376,63 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("PomodoroSessions");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.Recordatorio", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.PracticeRound", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("Activo")
-                        .HasColumnType("INTEGER");
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("CerradaAt");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<TimeOnly>("Hora")
-                        .HasColumnType("TEXT");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fecha");
 
-                    b.Property<string>("Tipo")
+                    b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Modo");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Tipo")
-                        .IsUnique();
-
-                    b.ToTable("Recordatorios");
+                    b.ToTable("RondasPractica", (string)null);
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RespuestaRonda", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.Reminder", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("CardId")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("MarcadaEn")
-                        .HasColumnType("TEXT");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Activo");
 
-                    b.Property<bool>("MetaforaConProblema")
-                        .HasColumnType("INTEGER");
+                    b.Property<TimeOnly>("Time")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Hora");
 
-                    b.Property<string>("MiRespuesta")
-                        .HasMaxLength(8000)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Observacion")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Orden")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("PreguntaConProblema")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Resultado")
-                        .HasMaxLength(10)
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("RondaPracticaId")
-                        .HasColumnType("TEXT");
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Tipo");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CardId");
+                    b.HasIndex("Type")
+                        .IsUnique();
 
-                    b.HasIndex("RondaPracticaId");
-
-                    b.ToTable("RespuestasRonda");
+                    b.ToTable("Recordatorios", (string)null);
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewLog", b =>
@@ -426,22 +441,55 @@ namespace Chunker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Calificacion")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("CardId")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("Fecha")
-                        .HasColumnType("TEXT");
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Fecha");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Calificacion");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CardId");
 
                     b.ToTable("ReviewLogs");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMix", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReviewMixes", (string)null);
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMixSubject", b =>
+                {
+                    b.Property<Guid>("ReviewMixId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ReviewMixId", "SubjectId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.ToTable("ReviewMixSubjects", (string)null);
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewSchedule", b =>
@@ -456,18 +504,22 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<double>("EaseFactor")
                         .HasColumnType("REAL");
 
-                    b.Property<int>("Intervalo")
-                        .HasColumnType("INTEGER");
+                    b.Property<int>("Interval")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Intervalo");
 
-                    b.Property<DateTime>("ProximoRepaso")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Repeticiones")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("UltimoResultado")
+                    b.Property<string>("LastResult")
                         .HasMaxLength(10)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("UltimoResultado");
+
+                    b.Property<DateTime>("NextReview")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ProximoRepaso");
+
+                    b.Property<int>("Repetitions")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Repeticiones");
 
                     b.HasKey("Id");
 
@@ -477,50 +529,82 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("ReviewSchedules");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RondaPractica", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.RoundAnswer", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime?>("CerradaAt")
+                    b.Property<Guid?>("CardId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateOnly>("Fecha")
-                        .HasColumnType("TEXT");
+                    b.Property<DateTime?>("FlaggedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("MarcadaEn");
 
-                    b.Property<string>("Modo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                    b.Property<bool>("MetaphorFlagged")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("MetaforaConProblema");
+
+                    b.Property<string>("MyAnswer")
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("MiRespuesta");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Orden");
+
+                    b.Property<Guid>("PracticeRoundId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("RondaPracticaId");
+
+                    b.Property<bool>("QuestionFlagged")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("PreguntaConProblema");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Observacion");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Resultado");
 
                     b.HasKey("Id");
 
-                    b.ToTable("RondasPractica");
+                    b.HasIndex("CardId");
+
+                    b.HasIndex("PracticeRoundId");
+
+                    b.ToTable("RespuestasRonda", (string)null);
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RondaTema", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.RoundTopic", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("RondaPracticaId")
-                        .HasColumnType("TEXT");
+                    b.Property<Guid>("PracticeRoundId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("RondaPracticaId");
 
                     b.Property<Guid?>("TopicId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RondaPracticaId");
+                    b.HasIndex("PracticeRoundId");
 
                     b.HasIndex("TopicId");
 
-                    b.ToTable("RondaTemas");
+                    b.ToTable("RondaTemas", (string)null);
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.Subject", b =>
@@ -536,19 +620,22 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Descripcion")
+                    b.Property<string>("Description")
                         .HasMaxLength(500)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Descripcion");
 
-                    b.Property<string>("Nombre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Nombre");
 
-                    b.Property<string>("Tipo")
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Tipo");
 
                     b.HasKey("Id");
 
@@ -561,14 +648,15 @@ namespace Chunker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Nombre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Nombre");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Nombre")
+                    b.HasIndex("Name")
                         .IsUnique();
 
                     b.ToTable("Tags");
@@ -583,19 +671,22 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("Dificultad")
-                        .HasColumnType("INTEGER");
+                    b.Property<int?>("Difficulty")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Dificultad");
 
-                    b.Property<string>("Nombre")
+                    b.Property<int?>("EstimatedTimeMin")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("TiempoEstimadoMin");
+
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Nombre");
 
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("TEXT");
-
-                    b.Property<int?>("TiempoEstimadoMin")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -618,10 +709,11 @@ namespace Chunker.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Nombre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Nombre");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -644,17 +736,20 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Plataforma")
+                    b.Property<string>("Platform")
                         .HasMaxLength(50)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Plataforma");
 
-                    b.Property<string>("Titulo")
+                    b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Titulo");
 
-                    b.Property<string>("Transcripcion")
-                        .HasColumnType("TEXT");
+                    b.Property<string>("Transcript")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Transcripcion");
 
                     b.Property<string>("Url")
                         .IsRequired()
@@ -696,6 +791,35 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("NoteVideoReferences");
                 });
 
+            modelBuilder.Entity("Chunker.Domain.Entities.ActionItem", b =>
+                {
+                    b.HasOne("Chunker.Domain.Entities.PomodoroSession", "CreatedInSession")
+                        .WithMany()
+                        .HasForeignKey("CreatedInSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Chunker.Domain.Entities.Topic", "Topic")
+                        .WithMany("ActionItems")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedInSession");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.CalendarEvent", b =>
+                {
+                    b.HasOne("Chunker.Domain.Entities.Card", "Card")
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Card");
+                });
+
             modelBuilder.Entity("Chunker.Domain.Entities.Card", b =>
                 {
                     b.HasOne("Chunker.Domain.Entities.Note", "Note")
@@ -718,17 +842,6 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("PomodoroSession");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.EventoCalendario", b =>
-                {
-                    b.HasOne("Chunker.Domain.Entities.Card", "Card")
-                        .WithMany()
-                        .HasForeignKey("CardId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Card");
-                });
-
             modelBuilder.Entity("Chunker.Domain.Entities.Note", b =>
                 {
                     b.HasOne("Chunker.Domain.Entities.Topic", "Topic")
@@ -743,13 +856,13 @@ namespace Chunker.Infrastructure.Migrations
             modelBuilder.Entity("Chunker.Domain.Entities.NoteLink", b =>
                 {
                     b.HasOne("Chunker.Domain.Entities.Note", "From")
-                        .WithMany("LinksSalientes")
+                        .WithMany("OutgoingLinks")
                         .HasForeignKey("FromNoteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Chunker.Domain.Entities.Note", "To")
-                        .WithMany("LinksEntrantes")
+                        .WithMany("IncomingLinks")
                         .HasForeignKey("ToNoteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -759,29 +872,11 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("To");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.Pendiente", b =>
-                {
-                    b.HasOne("Chunker.Domain.Entities.PomodoroSession", "CreadoEnSesion")
-                        .WithMany()
-                        .HasForeignKey("CreadoEnSesionId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Chunker.Domain.Entities.Topic", "Topic")
-                        .WithMany("Pendientes")
-                        .HasForeignKey("TopicId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("CreadoEnSesion");
-
-                    b.Navigation("Topic");
-                });
-
             modelBuilder.Entity("Chunker.Domain.Entities.PlanItem", b =>
                 {
-                    b.HasOne("Chunker.Domain.Entities.PlanDiario", "PlanDiario")
+                    b.HasOne("Chunker.Domain.Entities.DailyPlan", "DailyPlan")
                         .WithMany("Items")
-                        .HasForeignKey("PlanDiarioId")
+                        .HasForeignKey("DailyPlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -795,7 +890,7 @@ namespace Chunker.Infrastructure.Migrations
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("PlanDiario");
+                    b.Navigation("DailyPlan");
 
                     b.Navigation("Subject");
 
@@ -821,24 +916,6 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("Topic");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RespuestaRonda", b =>
-                {
-                    b.HasOne("Chunker.Domain.Entities.Card", "Card")
-                        .WithMany()
-                        .HasForeignKey("CardId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Chunker.Domain.Entities.RondaPractica", "RondaPractica")
-                        .WithMany("Respuestas")
-                        .HasForeignKey("RondaPracticaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Card");
-
-                    b.Navigation("RondaPractica");
-                });
-
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewLog", b =>
                 {
                     b.HasOne("Chunker.Domain.Entities.Card", "Card")
@@ -848,6 +925,25 @@ namespace Chunker.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Card");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMixSubject", b =>
+                {
+                    b.HasOne("Chunker.Domain.Entities.ReviewMix", "ReviewMix")
+                        .WithMany("Subjects")
+                        .HasForeignKey("ReviewMixId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Chunker.Domain.Entities.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReviewMix");
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewSchedule", b =>
@@ -861,11 +957,29 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("Card");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RondaTema", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.RoundAnswer", b =>
                 {
-                    b.HasOne("Chunker.Domain.Entities.RondaPractica", "RondaPractica")
-                        .WithMany("Temas")
-                        .HasForeignKey("RondaPracticaId")
+                    b.HasOne("Chunker.Domain.Entities.Card", "Card")
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Chunker.Domain.Entities.PracticeRound", "PracticeRound")
+                        .WithMany("Answers")
+                        .HasForeignKey("PracticeRoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Card");
+
+                    b.Navigation("PracticeRound");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.RoundTopic", b =>
+                {
+                    b.HasOne("Chunker.Domain.Entities.PracticeRound", "PracticeRound")
+                        .WithMany("Topics")
+                        .HasForeignKey("PracticeRoundId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -874,7 +988,7 @@ namespace Chunker.Infrastructure.Migrations
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("RondaPractica");
+                    b.Navigation("PracticeRound");
 
                     b.Navigation("Topic");
                 });
@@ -927,18 +1041,18 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("Schedule");
                 });
 
+            modelBuilder.Entity("Chunker.Domain.Entities.DailyPlan", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("Chunker.Domain.Entities.Note", b =>
                 {
                     b.Navigation("Cards");
 
-                    b.Navigation("LinksEntrantes");
+                    b.Navigation("IncomingLinks");
 
-                    b.Navigation("LinksSalientes");
-                });
-
-            modelBuilder.Entity("Chunker.Domain.Entities.PlanDiario", b =>
-                {
-                    b.Navigation("Items");
+                    b.Navigation("OutgoingLinks");
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.PomodoroSession", b =>
@@ -946,11 +1060,16 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("Distractions");
                 });
 
-            modelBuilder.Entity("Chunker.Domain.Entities.RondaPractica", b =>
+            modelBuilder.Entity("Chunker.Domain.Entities.PracticeRound", b =>
                 {
-                    b.Navigation("Respuestas");
+                    b.Navigation("Answers");
 
-                    b.Navigation("Temas");
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMix", b =>
+                {
+                    b.Navigation("Subjects");
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.Subject", b =>
@@ -960,9 +1079,9 @@ namespace Chunker.Infrastructure.Migrations
 
             modelBuilder.Entity("Chunker.Domain.Entities.Topic", b =>
                 {
-                    b.Navigation("Notes");
+                    b.Navigation("ActionItems");
 
-                    b.Navigation("Pendientes");
+                    b.Navigation("Notes");
                 });
 #pragma warning restore 612, 618
         }

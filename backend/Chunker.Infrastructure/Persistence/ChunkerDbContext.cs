@@ -41,6 +41,8 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
     public DbSet<PracticeRound> PracticeRounds => Set<PracticeRound>();
     public DbSet<RoundTopic> RoundTopics => Set<RoundTopic>();
     public DbSet<RoundAnswer> RoundAnswers => Set<RoundAnswer>();
+    public DbSet<ReviewMix> ReviewMixes => Set<ReviewMix>();
+    public DbSet<ReviewMixSubject> ReviewMixSubjects => Set<ReviewMixSubject>();
 
     /// <summary>
     /// CONCEPTO: Fluent API de EF Core.
@@ -401,6 +403,33 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
                 .WithMany()
                 .HasForeignKey(r => r.CardId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // ---------------------------- Tarea 4.1 ----------------------------
+
+        modelBuilder.Entity<ReviewMix>(mezcla =>
+        {
+            mezcla.ToTable("ReviewMixes");
+            mezcla.Property(m => m.Name).IsRequired().HasMaxLength(100);
+            // Cascada HACIA LA PUENTE: borrar la mezcla borra solo sus filas de materias.
+            // Nunca toca Subject, Topic ni Card (la mezcla es solo un preset).
+            mezcla.HasMany(m => m.Subjects)
+                  .WithOne(ms => ms.ReviewMix)
+                  .HasForeignKey(ms => ms.ReviewMixId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReviewMixSubject>(puente =>
+        {
+            puente.ToTable("ReviewMixSubjects");
+            // Clave compuesta: la misma materia no puede repetirse dentro de una mezcla.
+            puente.HasKey(ms => new { ms.ReviewMixId, ms.SubjectId });
+            // Cascada HACIA LA PUENTE desde Subject: al borrar una materia se borra su fila de
+            // la puente, así no quedan ids colgados. La mezcla sobrevive con una materia menos.
+            puente.HasOne(ms => ms.Subject)
+                  .WithMany()
+                  .HasForeignKey(ms => ms.SubjectId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

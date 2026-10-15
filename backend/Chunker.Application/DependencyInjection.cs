@@ -20,6 +20,9 @@ public static class DependencyInjection
         // para servicios que participan de una unidad de trabajo con la BD.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ISubjectService, SubjectService>();
+        // Mezclas guardadas (datos-por-materia-y-mezcla-de-repaso, 4.3). El validador se registra solo
+        // vía AddValidatorsFromAssembly de abajo.
+        services.AddScoped<IReviewMixService, ReviewMixService>();
         services.AddScoped<ITopicService, TopicService>();
         services.AddScoped<INoteService, NoteService>();
         services.AddScoped<IPomodoroService, PomodoroService>();
