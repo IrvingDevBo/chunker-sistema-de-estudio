@@ -241,20 +241,8 @@ export function DashboardPage() {
             <Link to="/videos" className="boton-link secundario">
               🎬 Videos
             </Link>
-            <Link to="/importar" className="boton-link secundario">
-              📥 Importar
-            </Link>
             <Link to="/metricas" className="boton-link secundario">
               📊 Métricas
-            </Link>
-            <Link to="/puente" className="boton-link secundario">
-              🔗 Puente
-            </Link>
-            <Link to="/metodologia" className="boton-link secundario">
-              🧭 Metodología
-            </Link>
-            <Link to="/ajustes" className="boton-link secundario">
-              ⚙️ Ajustes
             </Link>
           </div>
           {/* Fase 11.5: el ritual escrito. Discreto a propósito — se busca una
@@ -495,6 +483,28 @@ export function DashboardPage() {
             metricas={metricas}
           />
         )}
+        {/* Tarea 2.4 (navegacion-por-materia): "Otros" son funciones de uso ocasional,
+            fuera del flujo de estudio. Puente es una vista para el planificador externo
+            (CONTRATO-PUENTE.md): no se usa a diario, por eso va aquí. */}
+        <section className="card otros">
+          <p className="muted">
+            <strong>Otros</strong>
+          </p>
+          <div className="cta-botones">
+            <Link to="/importar" className="boton-link secundario pequeno">
+              📥 Importar
+            </Link>
+            <Link to="/puente" className="boton-link secundario pequeno">
+              🔗 Puente
+            </Link>
+            <Link to="/metodologia" className="boton-link secundario pequeno">
+              🧭 Metodología
+            </Link>
+            <Link to="/ajustes" className="boton-link secundario pequeno">
+              ⚙️ Ajustes
+            </Link>
+          </div>
+        </section>
       </main>
     </div>
   )

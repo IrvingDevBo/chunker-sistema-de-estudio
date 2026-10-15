@@ -60,8 +60,13 @@
   con la misma condición (solo si `total > 0`), el mismo tope de 3 notas y su `WhyBox`.
   La señal ámbar de la tarjeta se conserva como filete lateral (`.notas-sin-tarjeta-bloque`);
   se quitó `.notas-sin-tarjeta-card` (sin uso). Verificación visual pendiente (requiere notas sin tarjeta).
-- [ ] 2.4 Sección **"Otros"**: Metodología, Ajustes, Puente, Importar. Verificación:
+- [x] 2.4 Sección **"Otros"**: Metodología, Ajustes, Puente, Importar. Verificación:
   las cuatro rutas siguen accesibles.
+  Implementado: `section.card.otros` al final del tablero, con los cuatro enlaces
+  (mismas rutas). Se quitaron del muro. Puente se explica como vista para el planificador
+  externo (CONTRATO-PUENTE.md). Comprobado: las 15 rutas de `App.tsx` siguen enlazadas desde
+  el tablero. Quedan en el muro Rondas, Bancos, Biblioteca, Videos y Métricas (pasan a la
+  pantalla de materia en 3.2).
 - [ ] 2.5 **Verificación VISUAL + checklist de huérfanos (una sola, al final):**
   confirmar que Plan de hoy, Notas sin tarjeta y las stats globales tienen hogar y
   que ninguna ruta del tablero viejo quedó sin enlace.
