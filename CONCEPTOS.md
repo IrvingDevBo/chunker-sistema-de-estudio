@@ -933,3 +933,21 @@ Ningún hallazgo se "corrigió" en producción: documentarlos era el objetivo de
 ### Hueco de cobertura anotado (no cerrado): redondeo `.5` en la mediana de `VelocidadRepaso`
 - **Dónde:** `ReviewSpeedTests.cs`.
 - Los casos de mediana par/impar se construyeron con datos que dan un resultado entero exacto, evitando a propósito el caso donde la mediana cae en `.5`. Ahí `Math.Round` usa redondeo bancario (`MidpointRounding.ToEven`), y el resultado dependería de si el entero vecino es par o impar. A diferencia de los 7 hallazgos de arriba, este punto NO quedó caracterizado con ningún valor concreto: es un hueco legítimo de cobertura, pendiente de cerrar si alguna vez importa el comportamiento exacto en ese borde.
+
+---
+
+## Novedades — Aislar la base de prueba de la real
+
+*(change OpenSpec `aislar-base-de-prueba`, 2026-10-15)*
+
+### Aislación forzada por código, no por convención
+- **Dónde:** `TestingDatabaseGuard.cs` (función pura, `Chunker.Application.Services`), invocada en `Program.cs` antes de `AsegurarDirectorioSqlite`/`Migrate`.
+- **Qué es:** hasta este change, no apuntar la verificación a la base real dependía de que quien verificaba recordara pasar la cadena de conexión correcta a mano. Ahora el entorno `Testing` tiene un guard que **aborta el arranque** si la cadena resuelta sigue apuntando a `C:\chunker` (real) o a `chunker.db` (dev) — el mismo patrón fail-fast que ya existía para la sección `Jwt` ausente, aplicado a un riesgo distinto: no un dato de configuración faltante, sino una corrida de verificación que podría escribir sobre datos de Irving.
+- **Alternativa descartada:** formalizar el truco manual (env-var + script) en un script único. Se descartó porque sigue dependiendo de pasar la cadena correcta — más fácil de usar, pero igual de fácil de saltearse por error. El guard por código no tiene ese punto de fuga.
+
+### Entorno `Testing` de primera clase (vs. seguir con env-vars sueltas)
+- **Dónde:** `appsettings.Testing.json` + launch profile `test` (`launchSettings.json`).
+- **Decisión:** ASP.NET ya compone `appsettings.{Environment}.json` sobre `appsettings.json`, así que agregar un tercer entorno (además de `Development`/`Production`) es aditivo: cero cambios de comportamiento en los otros dos. La base descartable usa una ruta relativa propia (`chunker-test.db`, distinta de la de dev) en vez de `%TEMP%`, porque `appsettings` no expande variables de entorno y una ruta absoluta por máquina hubiera sido menos portable.
+
+### Función pura también para un guard de arranque
+- **Por qué:** igual que los exportadores/schedulers de la Fase 0–12, `TestingDatabaseGuard.IsProtectedDatabase` no lee archivos ni variables de entorno — recibe la cadena de conexión y el nombre de entorno ya resueltos. Permite testear los casos borde (mayúsculas, separadores mixtos, prefijo de carpeta parecido, cadena ausente/malformada) sin levantar ninguna infraestructura, con el mismo criterio que ya regía las funciones de `Chunker.Application/Services` desde los tests de caracterización.

@@ -244,6 +244,15 @@ sc.exe start ChunkerApi                                    # :5225 sirve API + w
 - `scripts/`: `build-web.ps1`, `deploy.ps1`, `iniciar-chunker.bat`, `detener-chunker.bat`.
 - Trampas resueltas (ver COMANDOS #8/#9): ruta absoluta del SQLite, `"Urls"` en appsettings (launchSettings no se publica), `ContentRootPath = AppContext.BaseDirectory`, y `sc` es alias de `Set-Content` en PowerShell (usar `sc.exe`).
 
+**Verificación (modo unificado, base descartable)** — vía OFICIAL desde el change `aislar-base-de-prueba`, reemplaza el truco manual de env vars:
+```powershell
+.\scripts\build-web.ps1                                                       # web → wwwroot
+dotnet run --project backend\Chunker.Api --launch-profile test                # :5226, entorno Testing, chunker-test.db
+```
+- Entorno `Testing` (`appsettings.Testing.json`): `Data Source=chunker-test.db` + puerto `5226`, gitignored, se puede borrar entre corridas.
+- `TestingDatabaseGuard` (Program.cs) **aborta el arranque** si la cadena de conexión resolviera a `C:\chunker` o a `chunker.db` — la aislación queda forzada por código, no por convención.
+- ⚠️ El proxy de Vite (`vite.config.ts`) apunta fijo a `:5225`: para verificar con navegador NO se usa `vite dev` (pegaría a la base real si el servicio está corriendo), se usa el modo unificado de arriba en `:5226`.
+
 ---
 
 ## 9. Formato de exportación a Obsidian (contrato del round-trip)
@@ -299,7 +308,7 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 3. ⭐ **CADENCIA (corregida 2026-07-14):** si un PRD tiene varias sub-fases, se implementan **AGRUPADAS** — todo el código de corrido y **UNA SOLA pasada de verificación + documentación al final**, con **un** checkpoint. NO verificar/parar sub-fase por sub-fase (así se hizo la Fase 5 y el ritmo fue demasiado lento). Solo se para para pedir autorización o si algo se rompe. **Sigue siendo obligatorio verificar EJECUTANDO** (API + navegador escritorio y móvil), solo que agrupado al final. Detalle en `METODOLOGIA-PROYECTOS.md`.
 4. **Documentación aditiva** en los 4 documentos ("Novedades vX.Y"); **este ESTADO es la excepción: se actualiza**.
 5. **Datos de prueba:** emails `*@test.local`, notas/materias con prefijo `[TEST]`; limpiar al cerrar. **Nunca tocar `test@test.com`** ni la materia real "Aprender a aprender".
-6. ⚠️ Si el servicio de Windows corre en `:5225`, verificar en **puerto alterno** (`--urls http://localhost:5226`) con BD temporal, sin tocar el servicio ni la base real.
+6. **Verificar** con `dotnet run --project backend\Chunker.Api --launch-profile test` (entorno `Testing`, `:5226`, base descartable `chunker-test.db`) — ver §8. Nunca contra la base real, y nunca con `vite dev` (su proxy apunta fijo a `:5225`).
 
 ---
 

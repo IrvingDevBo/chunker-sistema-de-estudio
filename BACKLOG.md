@@ -12,8 +12,6 @@
 
 ### Prioridad 1 — Fundaciones (desbloquean o protegen al resto)
 
-- **infra: base de prueba separada de la real** para verificaciones (`appsettings.Test` o connection string aparte / base descartable); hoy :5299 usa la base real. *Por qué va primero:* la regla "Datos de prueba" de `CLAUDE.md` exige verificar contra una base aislada/descartable, nunca la real. Sin esto, la verificación final (API + navegador) de toda fase nueva corre contra datos reales. Es pequeño y conviene antes de cualquier fase.
-
 - **Datos por materia para el hub (backend — spec + TDD).** Pendientes abiertos al redactar el change `navegacion-por-materia` (tablero como hub de materias/proyectos). Aquel change hizo la UI con datos existentes; estos cinco necesitan backend nuevo y van en un change aparte. *Por qué va ahora:* `navegacion-por-materia` ya está archivado (desbloqueado), y "próximo repaso / repasos pendientes por materia" es el dato que la Fase 13 necesita para su timeline → es prerrequisito de datos de esa fase.
   - **Repasos pendientes por materia** y **próximo repaso por materia**: hoy solo existen en global (`/stats`) o por tarjeta (`NextReview`). Para mostrarlos en la tarjeta del hub hace falta agregarlos por materia.
   - **Filtro de materia en la cola de repaso** (`reviews/due`, `reviews/due-count`): habilita "Repasar esta materia" en la pantalla de detalle. Hoy la cola mezcla todo a propósito (no quitar esa, que es el intercalado — LHTL ficha 7).

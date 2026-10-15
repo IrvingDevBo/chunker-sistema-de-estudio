@@ -846,3 +846,19 @@ location.reload();
 ```
 
 Sirve igual para saltarse el descanso y comprobar que el `complete` del final llega sin `409`. Es una manipulación del cliente, no de la base: el backend recibe exactamente lo que recibiría en un ciclo real.
+
+## Novedades v0.9 — Comandos del change "aislar-base-de-prueba"
+
+Hasta ahora cada verificación final se armaba a mano con variables de entorno (`ConnectionStrings__Default=...`, `--urls http://localhost:5226`, ver secciones de Fases 6/7/9/10 arriba). Desde este change hay un entorno `Testing` de primera clase: un solo comando repetible, sin recordar nada.
+
+```powershell
+.\scripts\build-web.ps1                                         # web → wwwroot
+dotnet run --project backend\Chunker.Api --launch-profile test  # :5226, entorno Testing, chunker-test.db
+```
+
+- `appsettings.Testing.json` fija `Data Source=chunker-test.db` + puerto `5226`; se hereda JWT/logging de `appsettings.json`.
+- El launch profile `test` (`Properties/launchSettings.json`) fija `ASPNETCORE_ENVIRONMENT=Testing` y `applicationUrl=http://localhost:5226`.
+- `chunker-test.db` (y `-wal`/`-shm`) **ya queda gitignored** por la regla genérica `*.db` del `.gitignore` — no hizo falta agregar nada.
+- **Guard por código** (`TestingDatabaseGuard`, en `Chunker.Application.Services`): si en entorno `Testing` la cadena de conexión resolviera a `C:\chunker` (base real) o al nombre `chunker.db` (base de dev), el arranque **aborta con excepción** antes de migrar. Es una función PURA testeada en `Chunker.Tests/TestingDatabaseGuardTests.cs` — no depende de que quien verifica recuerde no apuntar a la base real.
+
+⚠️ **Trampa del proxy de Vite:** `vite.config.ts` apunta fijo a `:5225`. Para verificar con navegador **no se usa `vite dev`** (si el Servicio de Windows está corriendo en `:5225`, el proxy pegaría ahí, contra la base real) — se usa el modo unificado de arriba, en `:5226`.
