@@ -74,6 +74,49 @@ export function SubjectPage() {
                 🍅 Empezar a estudiar
               </Link>
             </div>
+
+            {/* Tarea 3.2: lo que vive dentro de la materia. Cada acceso abre en su
+                contexto (?subject=). Repasar y Videos por materia dependen de backend
+                (ver BACKLOG): se muestran deshabilitados, con su motivo, en vez de
+                llevar a una pantalla global que parezca la de la materia. */}
+            <div className="materia-accesos">
+              <p className="muted">
+                <strong>En esta materia</strong>
+              </p>
+              <div className="cta-botones">
+                <button
+                  type="button"
+                  className="boton-link secundario pequeno"
+                  disabled
+                  title="Repaso por materia: pendiente de backend (ver BACKLOG)"
+                >
+                  🔁 Repasar esta materia
+                </button>
+                <Link to={`/rondas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  🎤 Rondas
+                </Link>
+                <Link to={`/bancos?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  🏦 Bancos
+                </Link>
+                <Link to={`/biblioteca?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  📚 Biblioteca
+                </Link>
+                <Link to={`/metricas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                  📊 Métricas
+                </Link>
+                <button
+                  type="button"
+                  className="boton-link secundario pequeno"
+                  disabled
+                  title="Videos por materia: pendiente de backend (ver BACKLOG)"
+                >
+                  🎬 Videos
+                </button>
+              </div>
+              <p className="muted">
+                Repasar y Videos por materia llegan con el backend pendiente (ver BACKLOG).
+              </p>
+            </div>
           </section>
         )}
       </main>

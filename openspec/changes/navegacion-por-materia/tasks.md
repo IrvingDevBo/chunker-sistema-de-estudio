@@ -85,10 +85,19 @@
   El nombre de la tarjeta enlaza ahí (solo materias; los proyectos esperan su pantalla en 4.1).
   "Empezar a estudiar" lleva a `/estudiar?subject=<id>`, el mismo mecanismo de 1.4.
   `tsc -b` y `vite build` pasan. Verificación visual pendiente de revisión (requiere login en :5173).
-- [ ] 3.2 Accesos de esa materia: Repasar, Rondas, Bancos, Biblioteca, Métricas,
+- [x] 3.2 Accesos de esa materia: Repasar, Rondas, Bancos, Biblioteca, Métricas,
   Videos. Verificación: cada uno abre su pantalla en el contexto de la materia
   (Biblioteca con `?subject=`). El botón "Repasar esta materia" sigue la decisión
   de `design.md` (global o deshabilitado con motivo).
+  Implementado en `SubjectPage` ("En esta materia"):
+  - Rondas, Bancos, Biblioteca y Métricas abren con `?subject=`. Rondas y Bancos lo
+    leen ahora (Rondas filtra sus temas por materia; Bancos preselecciona la materia).
+    Biblioteca y Métricas ya lo leían.
+  - **Repasar esta materia** y **Videos** quedan DESHABILITADOS con motivo (backend
+    pendiente, ver BACKLOG). Decisión de `design.md` (opción "deshabilitado con motivo").
+  - En el tablero salieron del muro Rondas, Bancos, Biblioteca y Métricas. **Videos se
+    queda en el muro** para que `/videos` no quede sin enlace hasta tener "Videos por materia".
+  Verificación visual pendiente de revisión (requiere login en :5173).
 - [ ] 3.3 Estadísticas informativas de la materia (pomodoros, estimado-vs-real).
   Verificación: se ven; **sin** métricas de producto (guardrail ficha 14).
 

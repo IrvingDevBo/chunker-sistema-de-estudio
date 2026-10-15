@@ -233,20 +233,8 @@ export function DashboardPage() {
             <Link to="/estudiar" className="boton-link">
               🍅 Empezar a estudiar
             </Link>
-            <Link to="/rondas" className="boton-link secundario">
-              🎤 Rondas
-            </Link>
-            <Link to="/bancos" className="boton-link secundario">
-              🏦 Bancos
-            </Link>
-            <Link to="/biblioteca" className="boton-link secundario">
-              📚 Biblioteca
-            </Link>
             <Link to="/videos" className="boton-link secundario">
               🎬 Videos
-            </Link>
-            <Link to="/metricas" className="boton-link secundario">
-              📊 Métricas
             </Link>
           </div>
           {/* Fase 11.5: el ritual escrito. Discreto a propósito — se busca una

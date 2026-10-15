@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -24,6 +24,10 @@ export function RoundsPage() {
 
   // --- Configuración
   const [temas, setTemas] = useState<HardStartTopic[]>([])
+  // Tarea 3.2: abierta desde una materia (?subject=) muestra solo sus temas.
+  const [searchParams] = useSearchParams()
+  const materiaId = searchParams.get('subject')
+  const temasVisibles = materiaId ? temas.filter((t) => t.subjectId === materiaId) : temas
   const [seleccion, setSeleccion] = useState<string[]>([])
   const [size, setSize] = useState<10 | 15>(15)
   const [turbo, setTurbo] = useState(false)
@@ -429,7 +433,7 @@ export function RoundsPage() {
           </p>
 
           <ul className="lista-temas-intercalar">
-            {temas.map((t) => (
+            {temasVisibles.map((t) => (
               <li key={t.topicId}>
                 <label className="check">
                   <input
@@ -444,7 +448,13 @@ export function RoundsPage() {
               </li>
             ))}
           </ul>
-          {temas.length === 0 && <p className="muted">Aún no hay temas con notas. Pega un banco en 🏦 Bancos o crea tarjetas.</p>}
+          {temasVisibles.length === 0 && (
+            <p className="muted">
+              {materiaId
+                ? 'Esta materia aún no tiene temas con notas. Pega un banco en 🏦 Bancos o crea tarjetas.'
+                : 'Aún no hay temas con notas. Pega un banco en 🏦 Bancos o crea tarjetas.'}
+            </p>
+          )}
 
           <div className="ronda-opciones">
             <label className={turbo ? 'muted tachado' : ''}>

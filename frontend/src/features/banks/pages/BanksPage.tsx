@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
@@ -21,7 +21,9 @@ import type { CardBatchItem, MasterySignals } from '../types'
 export function BanksPage() {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [temas, setTemas] = useState<Topic[]>([])
-  const [subjectId, setSubjectId] = useState('')
+  // Tarea 3.2: abierta desde una materia (?subject=) la deja preseleccionada.
+  const [searchParams] = useSearchParams()
+  const [subjectId, setSubjectId] = useState(searchParams.get('subject') ?? '')
   const [topicId, setTopicId] = useState('')
 
   const [tituloNota, setTituloNota] = useState('')
