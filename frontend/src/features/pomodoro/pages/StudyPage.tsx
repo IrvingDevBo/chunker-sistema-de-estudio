@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { BreakPhase } from '../components/BreakPhase'
 import { CierrePhase } from '../components/CierrePhase'
@@ -45,6 +45,10 @@ function mensajeLogro(racha: number, pomodorosHoy: number): string {
  */
 export function StudyPage() {
   const navigate = useNavigate()
+  // Tarea 1.4: `/estudiar?subject=<id>` llega desde la tarjeta de una materia y
+  // deja la materia ya elegida en el setup (sin volver a seleccionarla).
+  const [searchParams] = useSearchParams()
+  const subjectIdInicial = searchParams.get('subject') ?? undefined
   const timer = usePomodoroTimer()
   const { estado, faseTerminada } = timer
   const [error, setError] = useState<string | null>(null)
@@ -191,7 +195,7 @@ export function StudyPage() {
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
       </header>
       <main className="content estrecho">
-        <SetupForm onEmpezar={empezar} />
+        <SetupForm onEmpezar={empezar} subjectIdInicial={subjectIdInicial} />
       </main>
     </div>
   )

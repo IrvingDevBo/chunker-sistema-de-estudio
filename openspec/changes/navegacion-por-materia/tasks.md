@@ -28,8 +28,13 @@
   NOMBRE (el DTO de /stats no trae id); estimado-vs-real hace una petición por
   materia (tolerante: si falla, muestra "—"). `tsc -b` y `vite build` pasan.
   Verificación visual pendiente de tu revisión (dev server en :5173).
-- [ ] 1.4 Botón de inicio directo en la tarjeta (empezar sin entrar). Verificación:
+- [x] 1.4 Botón de inicio directo en la tarjeta (empezar sin entrar). Verificación:
   lleva al setup con la materia preseleccionada.
+  Implementado: la tarjeta tiene `▶ Empezar` → `/estudiar?subject=<id>`; `StudyPage`
+  lee el parámetro y lo pasa a `SetupForm` (`subjectIdInicial`, estado inicial de la
+  materia). Mismo parámetro que ya usan métricas y biblioteca. Si el id no existe, el
+  selector queda sin materia (como hoy). `tsc -b` y `vite build` pasan. Verificación
+  visual pendiente de tu revisión (dev server en :5173).
 
 ## 2. Hub: bloque global y "Otros" — NINGÚN PANEL HUÉRFANO
 

@@ -30,6 +30,8 @@ interface Props {
     goal?: string
     estimatedMin?: number
   }) => Promise<void>
+  /** Tarea 1.4 (navegacion-por-materia): materia ya elegida al llegar desde su tarjeta. */
+  subjectIdInicial?: string
 }
 
 /** Preferencia de modo: se recuerda el último usado (Fase 7.1). */
@@ -41,10 +43,10 @@ const MODO_KEY = 'chunker_modo_sesion'
  * del formulario es que EMPEZAR cueste lo mínimo — un select, un tema y un
  * botón. Los temas se pueden crear aquí mismo para no salir del flujo.
  */
-export function SetupForm({ onEmpezar }: Props) {
+export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
-  const [subjectId, setSubjectId] = useState('')
+  const [subjectId, setSubjectId] = useState(subjectIdInicial ?? '')
   const [topicId, setTopicId] = useState('')
   const [nuevoTema, setNuevoTema] = useState('')
   const [focusMin, setFocusMin] = useState(25)

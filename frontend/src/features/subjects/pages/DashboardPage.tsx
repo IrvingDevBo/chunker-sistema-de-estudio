@@ -75,6 +75,14 @@ function ListaSubjects({
               <span>{resumenMetricas(metricas[s.id])}</span>
             </div>
             <div className="subject-card-acciones">
+              {/* Tarea 1.4: empezar directo, con esta materia ya elegida en el setup. */}
+              <Link
+                to={`/estudiar?subject=${s.id}`}
+                className="boton-link pequeno"
+                title="Empezar a estudiar esta materia"
+              >
+                ▶ Empezar
+              </Link>
               {/* Fase 8.4: acceso directo al estimado-vs-real de esta materia. */}
               <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
                 📊
