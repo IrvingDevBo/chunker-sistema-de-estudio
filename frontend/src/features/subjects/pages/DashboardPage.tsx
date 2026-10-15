@@ -6,6 +6,8 @@ import { plansService } from '../../plans/services/plansService'
 import type { DailyPlan } from '../../plans/types'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { statsService, type Stats } from '../../stats/services/statsService'
+import { metricsService } from '../../metrics/services/metricsService'
+import type { Metrics } from '../../metrics/types'
 import { studyService } from '../../study/services/studyService'
 import type { NotasSinTarjetas } from '../../study/types'
 import { useSubjects } from '../hooks/useSubjects'
@@ -29,40 +31,58 @@ function leerPestana(): PestanaHub {
   }
 }
 
+/** Resumen estimado-vs-real de una tarjeta. `undefined` = aún cargando o falló. */
+function resumenMetricas(m: Metrics | undefined): string {
+  if (!m) return '—'
+  if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min reales (sin estimar)`
+  return `${m.totalActualMin} de ${m.totalEstimatedMin} min estimados`
+}
+
 /**
- * Lista de materias o de proyectos (Fase 8.1). Se extrae como componente
- * porque el tablero ahora pinta dos listas idénticas con distinto filtro.
- * Si está vacía no se renderiza: una sección "Mis proyectos" en cero solo
- * ocupa sitio a quien nunca usa el modo trabajo.
+ * Lista de materias o de proyectos (Fase 8.1), en tarjetas de grilla (tarea 1.3
+ * de navegacion-por-materia). Se extrae como componente porque el tablero pinta
+ * la misma vista con distinto filtro. Si está vacía no se renderiza.
+ * `pomodorosPorNombre` es null mientras /stats no llegó; la relación es por
+ * NOMBRE porque el DTO de /stats no trae id (limitación conocida).
  */
 function ListaSubjects({
   titulo,
   items,
   onDelete,
+  pomodorosPorNombre,
+  metricas,
 }: {
   titulo: string
   items: Subject[]
   onDelete: (id: string, name: string) => void
+  pomodorosPorNombre: Record<string, number> | null
+  metricas: Record<string, Metrics>
 }) {
   if (items.length === 0) return null
   return (
     <section className="card">
       <h2>{titulo}</h2>
-      <ul className="subject-list">
+      <ul className="subjects-grid">
         {items.map((s) => (
-          <li key={s.id} className="subject-item">
-            <span className="subject-color" style={{ backgroundColor: s.color ?? '#64748b' }} />
-            <div className="subject-text">
+          <li key={s.id} className="subject-card">
+            <div className="subject-card-cabecera">
+              <span className="subject-color" style={{ backgroundColor: s.color ?? '#64748b' }} />
               <strong>{s.name}</strong>
-              {s.description && <span className="muted">{s.description}</span>}
             </div>
-            {/* Fase 8.4: acceso directo al estimado-vs-real de esta materia. */}
-            <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
-              📊
-            </Link>
-            <button className="ghost danger" onClick={() => onDelete(s.id, s.name)}>
-              Eliminar
-            </button>
+            {s.description && <span className="muted">{s.description}</span>}
+            <div className="subject-card-datos muted">
+              <span>🍅 {pomodorosPorNombre === null ? '—' : (pomodorosPorNombre[s.name] ?? 0)} pomodoros</span>
+              <span>{resumenMetricas(metricas[s.id])}</span>
+            </div>
+            <div className="subject-card-acciones">
+              {/* Fase 8.4: acceso directo al estimado-vs-real de esta materia. */}
+              <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
+                📊
+              </Link>
+              <button className="ghost danger" onClick={() => onDelete(s.id, s.name)}>
+                Eliminar
+              </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -95,11 +115,36 @@ export function DashboardPage() {
   const materias = subjects.filter((s) => s.type !== 'Trabajo')
   const proyectos = subjects.filter((s) => s.type === 'Trabajo')
 
+  // Tarea 1.3: estimado-vs-real por tarjeta. Una petición por materia; si una
+  // falla, su tarjeta muestra "—" y no afecta a las demás.
+  const [metricas, setMetricas] = useState<Record<string, Metrics>>({})
+  const idsKey = subjects.map((s) => s.id).join(',')
+  useEffect(() => {
+    const ids = idsKey ? idsKey.split(',') : []
+    let vigente = true
+    Promise.allSettled(ids.map((id) => metricsService.get(id))).then((resultados) => {
+      if (!vigente) return
+      const mapa: Record<string, Metrics> = {}
+      for (const r of resultados) {
+        if (r.status === 'fulfilled') mapa[r.value.subjectId] = r.value
+      }
+      setMetricas(mapa)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [idsKey])
+
   // Seguimiento (PRD §5.7): racha, repasos de hoy, totales.
   const [stats, setStats] = useState<Stats | null>(null)
   useEffect(() => {
     statsService.get().then(setStats).catch(() => setStats(null))
   }, [])
+
+  // Pomodoros por materia, desde /stats (relación por nombre; ver ListaSubjects).
+  const pomodorosPorNombre = stats
+    ? Object.fromEntries(stats.bySubject.map((x) => [x.subject, x.pomodoros]))
+    : null
 
   // Plan de HOY (Fase 5.3): lo que planeaste anoche. Se muestra como accesos
   // directos a esos temas — retoma el hilo sin pensar qué tocaba.
@@ -422,12 +467,24 @@ export function DashboardPage() {
           materias.length === 0 ? (
             <p className="muted">Todavía no tienes materias. Crea una arriba.</p>
           ) : (
-            <ListaSubjects titulo="📚 Mis materias" items={materias} onDelete={handleDelete} />
+            <ListaSubjects
+              titulo="📚 Mis materias"
+              items={materias}
+              onDelete={handleDelete}
+              pomodorosPorNombre={pomodorosPorNombre}
+              metricas={metricas}
+            />
           )
         ) : proyectos.length === 0 ? (
           <p className="muted">Todavía no tienes proyectos. Crea uno arriba.</p>
         ) : (
-          <ListaSubjects titulo="💼 Mis proyectos" items={proyectos} onDelete={handleDelete} />
+          <ListaSubjects
+            titulo="💼 Mis proyectos"
+            items={proyectos}
+            onDelete={handleDelete}
+            pomodorosPorNombre={pomodorosPorNombre}
+            metricas={metricas}
+          />
         )}
       </main>
     </div>

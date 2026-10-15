@@ -19,9 +19,15 @@
   contadores derivados de la misma lista que se muestra, `leerPestana` con try/catch.
   `tsc -b` y `vite build` pasan. Verificación visual pendiente de revisión de Irving
   (dev server en :5173; requiere login en ese origen).
-- [ ] 1.3 **Tarjetas en grilla** (2–3 col escritorio, 1 móvil) con nombre, color,
+- [x] 1.3 **Tarjetas en grilla** (2–3 col escritorio, 1 móvil) con nombre, color,
   pomodoros (`/stats`), estimado-vs-real (`/api/metricas/{id}`), crear y borrar.
   Verificación: se ven las materias con sus datos; crear/borrar siguen funcionando.
+  Implementado en `DashboardPage.tsx` (`ListaSubjects` como grilla `subjects-grid`,
+  `subject-card`) y `index.css` (grilla con `auto-fill` minmax 15rem; se borró
+  `.subject-list`, que solo usaba el tablero). Limitaciones: pomodoros se cruzan por
+  NOMBRE (el DTO de /stats no trae id); estimado-vs-real hace una petición por
+  materia (tolerante: si falla, muestra "—"). `tsc -b` y `vite build` pasan.
+  Verificación visual pendiente de tu revisión (dev server en :5173).
 - [ ] 1.4 Botón de inicio directo en la tarjeta (empezar sin entrar). Verificación:
   lleva al setup con la materia preseleccionada.
 
