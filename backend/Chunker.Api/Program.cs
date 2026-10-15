@@ -2,6 +2,7 @@ using System.Text;
 using Chunker.Api.Middleware;
 using Chunker.Api.Notifications;
 using Chunker.Application;
+using Chunker.Application.Services;
 using Chunker.Infrastructure;
 using Chunker.Infrastructure.Persistence;
 using Chunker.Infrastructure.Security;
@@ -145,6 +146,23 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+// CONCEPTO: fail-fast que aísla la base de PRUEBA de la REAL.
+// En verificaciones automáticas (entorno "Testing") la configuración podría,
+// por error, seguir apuntando a C:\chunker (la base real) o a chunker.db (la
+// de desarrollo); si eso pasara, Migrate() de más abajo escribiría sobre
+// datos de Irving. TestingDatabaseGuard es una función PURA (Application) que
+// detecta ese caso ANTES de tocar el disco; aquí solo se la invoca con el
+// entorno real (app.Environment, recién disponible después de Build()) y se
+// aborta el arranque, con el mismo estilo fail-fast que la sección 'Jwt'.
+if (TestingDatabaseGuard.IsProtectedDatabase(
+        builder.Configuration.GetConnectionString("Default"), app.Environment.EnvironmentName))
+{
+    throw new InvalidOperationException(
+        "El entorno 'Testing' no puede apuntar a la base real (C:\\chunker) ni a la de " +
+        "desarrollo (chunker.db). Configurá una cadena de conexión dedicada a pruebas " +
+        "(p. ej. 'Data Source=chunker-test.db') antes de verificar.");
+}
 
 // --- 2) Migraciones automáticas al arrancar ---
 // CONCEPTO: EF Core Code First. Al iniciar, la app aplica las migraciones
