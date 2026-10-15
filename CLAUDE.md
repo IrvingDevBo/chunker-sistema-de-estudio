@@ -45,23 +45,29 @@ subagentes. DEFAULT: B (TDD versatil). Para cambiarlo, decime al iniciar el
 apply (o una fase) "modo A"/"TDD estricto" o "modo C"/"inline"; aplica solo a
 ese apply/fase.
 
-- A = TDD ESTRICTO (subagentes, tester primero). Por cada slice: lanzo el
-  subagente `tester` (escribe el test en ROJO desde los escenarios de la spec)
-  -> vos revisas (opcional) -> lanzo `coder` (implementa hasta VERDE). Al cerrar
-  la fase: `tutor`. Maxima separacion de roles; el mas caro en tokens (dos
-  arranques en frio por slice). Es la practica historica del proyecto.
+- A = TDD ESTRICTO (subagentes, tester primero).
+  QUE SIGNIFICA: los tests los escribe el `tester` ANTES, en un proceso aparte,
+  y recien despues el `coder` programa para que pasen. Maxima disciplina y
+  separacion de roles; el MAS CARO en tokens. Es la practica historica.
+  COMO: por cada slice lanzo `tester` (test en ROJO desde los escenarios de la
+  spec) -> vos revisas (opcional) -> lanzo `coder` (implementa hasta VERDE). Al
+  cerrar la fase: `tutor`. (Dos arranques en frio por slice = el costo.)
 
-- B = TDD VERSATIL (subagentes, coder lider). DEFAULT. Lanzo `coder` por tarea
-  y el mismo hace el ciclo rojo->verde. Al cerrar la fase, lanzo `tester` como
-  una pasada INDEPENDIENTE (casos borde, caracterizacion) sobre el codigo ya
-  hecho; luego `tutor`. Un arranque en frio por tarea + un tester al final:
-  menos ping-pong que A.
+- B = TDD VERSATIL (subagentes, coder lider). DEFAULT.
+  QUE SIGNIFICA: el `coder` programa Y testea el mismo (escribe el test rojo y
+  el codigo verde juntos); el `tester` pasa DESPUES, solo a reforzar con casos
+  borde. Equilibrio entre disciplina y costo; por eso es el default.
+  COMO: lanzo `coder` por tarea (ciclo rojo->verde). Al cerrar la fase, lanzo
+  `tester` como pasada INDEPENDIENTE sobre el codigo ya hecho; luego `tutor`.
+  (Un arranque en frio por tarea + un tester al final = menos ping-pong que A.)
 
-- C = TDD INLINE (sin subagentes). El mas barato. Yo, en la sesion, con los
-  tres sombreros: (tester) test rojo -> (coder) codigo verde, por slice; al
-  cerrar, (tutor) reviso que siga siendo material de estudio. Respeto las reglas
-  de CODER.md/TESTER.md/TUTOR.md, pero NO lanzo ningun subagente (contexto
-  caliente, sin aislamiento de roles).
+- C = TDD INLINE (sin subagentes). El MAS BARATO.
+  QUE SIGNIFICA: lo hago TODO yo en esta sesion, poniendome los tres sombreros,
+  sin abrir ningun subagente. Sin aislamiento de roles, pero contexto caliente
+  (cero re-lecturas) = el menor gasto de tokens.
+  COMO: por slice, (tester) test rojo -> (coder) codigo verde; al cerrar,
+  (tutor) reviso que siga siendo material de estudio. Respeto igual las reglas
+  de CODER.md/TESTER.md/TUTOR.md.
 
 Los subagentes (A/B) se invocan con la tool Agent (`subagent_type`:
 coder/tester/tutor). En C no se invoca ninguno.
@@ -77,6 +83,13 @@ NO ejecutes el commit: lo reviso y lo hago yo.
 POR DEFECTO: un commit por TAREA (cada 2.1, 2.2... su propio commit), al
 terminarla y aprobarla. Pero si en una fase te pido explicitamente "agrupa
 las tareas X a Y en un commit", lo haces asi para esa fase.
+QUE SIGNIFICA cada cadencia:
+  - POR TAREA (default): un commit al terminar y aprobar CADA tarea. Historial
+    granular, facil de revertir una tarea puntual.
+  - POR FASE: un commit al cerrar cada GRUPO/fase de tasks.md (todas sus tareas
+    juntas). Historial mas limpio, menos commits.
+  - AGRUPAR X A Y: un solo commit que junta ESE rango de tareas; vale solo para
+    la fase donde lo pida (no cambia el default).
 AL TERMINAR UN /opsx propose (antes de que yo lo apruebe o aplique):
 sugerime el/los commit(s) del propose: QUE ARCHIVOS entran (la carpeta del
 change openspec/changes/<nombre>/ + cualquier doc que hayas tocado al redactar,
@@ -86,6 +99,21 @@ Y ADEMAS, en ese mismo mensaje de cierre del propose, mostrame el MENU de
 opciones para el apply que sigue, para que elija antes de /opsx apply:
   - Modo de ejecucion: A (TDD estricto) / B (TDD versatil, DEFAULT) / C (inline).
   - Cadencia de commits: por tarea (DEFAULT) / por fase / "agrupa X a Y".
+Despues del menu, preguntame si apruebo el propose, y recomendame hacer el
+apply en una SESION NUEVA (contexto liviano = menos tokens; vos la abris, yo no
+puedo). CUANDO CONFIRME, genera un BLOQUE DE TRASPASO (fenced, listo para pegar
+en la sesion nueva) con SOLO esto:
+  - nombre del change + schema; que los artefactos estan listos y validados;
+  - estado del apply (0/N tareas);
+  - las TRES opciones de modo por NOMBRE (TDD estricto / TDD versatil / TDD
+    inline) y las de cadencia (por tarea / por fase / agrupar), SIN recomendar
+    ninguna — las elige Irving en la sesion nueva;
+  - por donde empezar (primera tarea) y que la verificacion API+navegador es
+    UNICA al final;
+  - una linea con el modelo sugerido (solo el nombre, sin justificar).
+NO metas en el bloque la lista de archivos a commitear: eso va APARTE, como la
+sugerencia de commit normal del cierre del propose. Si prefiero seguir en la
+misma sesion, seguimos sin traspaso.
 Cuando sugerir commits durante el trabajo: (1) al terminar el propose; (2) en el
 apply, al aprobar cada tarea (default por tarea) o al cerrar cada fase si elijo
 esa cadencia; (3) al archivar, si queda algo del cierre. Siempre los SUGIERO,
