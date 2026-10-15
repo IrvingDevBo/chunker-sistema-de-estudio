@@ -20,6 +20,15 @@
 - **Deuda cosmética: identificadores locales en español** — hacer oportunistamente (no amerita una fase dedicada).
 - **App bilingüe (i18n) con botón de idioma** — semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
 
+### Datos por materia para el hub (backend — spec + TDD)
+> Pendientes abiertos al redactar el change `navegacion-por-materia` (tablero como hub de materias/proyectos). El change hace la UI con datos existentes; estos cinco necesitan backend nuevo y van en un change aparte, después de cerrar el de navegación.
+- **Repasos pendientes por materia** y **próximo repaso por materia**: hoy solo existen en global (`/stats`) o por tarjeta (`NextReview`). Para mostrarlos en la tarjeta del hub hace falta agregarlos por materia.
+- **Filtro de materia en la cola de repaso** (`reviews/due`, `reviews/due-count`): habilita "Repasar esta materia" en la pantalla de detalle. Hoy la cola mezcla todo a propósito (no quitar esa, que es el intercalado — LHTL ficha 7).
+- **Orden de tarjetas por última actividad**: necesita la fecha del último pomodoro por materia, para que lo que estás estudiando quede arriba y lo olvidado baje.
+- **Videos por materia**: `GET /videos` es global; falta filtrar por materia para "Videos de esta materia".
+- **Sugerencia de "qué materia repasar después"**: hoy esa lógica solo existe en el Puente, en global. Llevarla a nivel materia toca el algoritmo de sugerencias.
+- *Descartado a propósito:* racha por materia. La racha queda **global** (recompensa del hábito, "don't break the chain" — LHTL ficha 13); las estadísticas por materia son solo informativas.
+
 ## Huecos conocidos
 
 - No hay UI para **borrar/renombrar temas** (solo crear y fijar dificultad).

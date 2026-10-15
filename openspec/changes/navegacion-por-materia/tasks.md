@@ -1,0 +1,77 @@
+# Tasks
+
+> Cambio de navegación/UI, `skip_specs`, **sin TDD de unidad** (no hay lógica de
+> dominio nueva). Verificación **VISUAL + prueba manual de flujos**. Usa solo
+> endpoints existentes. Mapa y guardrails: `design.md`. Baseline previo en
+> `docs/ui-baseline/` (capturar "antes" de las pantallas que cambian).
+
+## 1. Hub: materias y proyectos
+
+- [ ] 1.1 Capturar baseline "antes" del tablero actual (hub) en `docs/ui-baseline/`.
+  Verificación: existen los `.jpg`.
+- [ ] 1.2 Selector segmentado **Materias | Proyectos** con contador; recuerda la
+  última pestaña (localStorage, tolerante a fallo). Verificación: alterna las dos
+  listas; el contador coincide con la cantidad real.
+- [ ] 1.3 **Tarjetas en grilla** (2–3 col escritorio, 1 móvil) con nombre, color,
+  pomodoros (`/stats`), estimado-vs-real (`/api/metricas/{id}`), crear y borrar.
+  Verificación: se ven las materias con sus datos; crear/borrar siguen funcionando.
+- [ ] 1.4 Botón de inicio directo en la tarjeta (empezar sin entrar). Verificación:
+  lleva al setup con la materia preseleccionada.
+
+## 2. Hub: bloque global y "Otros" — NINGÚN PANEL HUÉRFANO
+
+- [ ] 2.1 Bloque global compacto: racha, pomodoros hoy, repasos hoy,
+  **Repasar hoy (todo)**, **Intercalar**, **Planificar mañana**. Verificación:
+  "Repasar hoy" abre la cola global (mezcla materias) — guardrail de intercalado.
+- [ ] 2.2 **Plan de hoy** reubicado en el bloque global. Verificación: si hay plan,
+  se ve con sus accesos directos a temas.
+- [ ] 2.3 **Notas sin tarjeta** reubicado en el bloque global. Verificación: si hay
+  notas sin tarjeta, el panel aparece — guardrail de cierre de ciclo (Fase 11.1).
+- [ ] 2.4 Sección **"Otros"**: Metodología, Ajustes, Puente, Importar. Verificación:
+  las cuatro rutas siguen accesibles.
+- [ ] 2.5 **Verificación VISUAL + checklist de huérfanos (una sola, al final):**
+  confirmar que Plan de hoy, Notas sin tarjeta y las stats globales tienen hogar y
+  que ninguna ruta del tablero viejo quedó sin enlace.
+
+## 3. Pantalla de materia
+
+- [ ] 3.1 Ruta nueva de detalle de materia; **"Empezar a estudiar"** con la materia
+  ya seleccionada (sin reelegir). Verificación: el setup llega con la materia fijada.
+- [ ] 3.2 Accesos de esa materia: Repasar, Rondas, Bancos, Biblioteca, Métricas,
+  Videos. Verificación: cada uno abre su pantalla en el contexto de la materia
+  (Biblioteca con `?subject=`). El botón "Repasar esta materia" sigue la decisión
+  de `design.md` (global o deshabilitado con motivo).
+- [ ] 3.3 Estadísticas informativas de la materia (pomodoros, estimado-vs-real).
+  Verificación: se ven; **sin** métricas de producto (guardrail ficha 14).
+
+## 4. Pantalla de proyecto
+
+- [ ] 4.1 Ruta de detalle de proyecto; **"Empezar bloque"** con el flujo de trabajo
+  existente (objetivo + estimado). Verificación: el bloque exige objetivo y estimado,
+  como hoy.
+- [ ] 4.2 Accesos del proyecto: Bitácora, Pendientes, Métricas, Biblioteca.
+  Verificación: abren en el contexto del proyecto.
+
+## 5. Enlaces críticos y verificación final
+
+- [ ] 5.1 Confirmar enlaces que son mecánica de aprendizaje: **Planificar desde el
+  cierre del pomodoro** (`CierrePhase`) y los enlaces de **Metodología** a
+  `/intercalar`, `/importar`, `/planificar`, `/puente`. Verificación: los enlaces
+  existen y navegan.
+- [ ] 5.2 **Verificación VISUAL + de flujos (una sola, al final):** recorrer
+  entrar-a-materia → empezar, "Repasar hoy", "Notas sin tarjeta", y la ruta de
+  proyecto; comparar con el baseline donde aplique. Sin rutas rotas ni paneles
+  perdidos.
+
+## 6. Pendientes a BACKLOG (no se implementan aquí)
+
+- [ ] 6.1 Agregar a `BACKLOG.md`: repasos pendientes y próximo repaso por materia;
+  filtro de materia en la cola de repaso; orden por última actividad; videos por
+  materia; sugerencia de "qué materia repasar después". Verificación: los 5 ítems
+  figuran en `BACKLOG.md` marcados como backend + spec/TDD.
+
+## Workflow follow-up
+
+- Estos pendientes (§6) son un change de **backend** posterior, con spec y TDD
+  (tocan `reviews/due`, stats por materia, videos). No se abren hasta cerrar éste.
+- Racha por materia queda **descartada a propósito** (racha global, LHTL ficha 13).
