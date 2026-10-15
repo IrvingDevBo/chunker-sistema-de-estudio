@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../services/subjectsService'
+import { statsService } from '../../stats/services/statsService'
+import { metricsService } from '../../metrics/services/metricsService'
+import type { Metrics } from '../../metrics/types'
 import type { Subject } from '../types'
 
 /**
@@ -16,6 +19,43 @@ export function SubjectPage() {
   const [materia, setMateria] = useState<Subject | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Tarea 3.3: estadísticas INFORMATIVAS de la materia (no de producto, LHTL ficha 14).
+  // Pomodoros vienen de /stats (relación por nombre, igual que las tarjetas) y el
+  // estimado vs. real de /metricas/{id}. Cada una tolera su fallo por separado.
+  const [pomodoros, setPomodoros] = useState<number | null>(null)
+  const [metricas, setMetricas] = useState<Metrics | null>(null)
+  const materiaId = materia?.id
+  const materiaNombre = materia?.name
+  useEffect(() => {
+    if (!materiaId || !materiaNombre) return
+    let vigente = true
+    statsService
+      .get()
+      .then((s) => {
+        if (vigente) setPomodoros(s.bySubject.find((x) => x.subject === materiaNombre)?.pomodoros ?? 0)
+      })
+      .catch(() => {
+        if (vigente) setPomodoros(null)
+      })
+    metricsService
+      .get(materiaId)
+      .then((m) => {
+        if (vigente) setMetricas(m)
+      })
+      .catch(() => {
+        if (vigente) setMetricas(null)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [materiaId, materiaNombre])
+
+  const resumenTiempo = (m: Metrics | null): string => {
+    if (!m) return '—'
+    if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min de foco (sin estimar)`
+    return `${m.totalActualMin} min de foco, de ${m.totalEstimatedMin} estimados`
+  }
 
   useEffect(() => {
     if (!id) return
@@ -73,6 +113,17 @@ export function SubjectPage() {
               <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
                 🍅 Empezar a estudiar
               </Link>
+            </div>
+
+            {/* Tarea 3.3: informativo. Sin métricas de producto (ni "temas dominados"
+                ni "% completado"): solo tiempo y bloques de foco reales. */}
+            <div className="materia-estadisticas">
+              <p className="muted">
+                <strong>Estadísticas</strong> <span>(informativas)</span>
+              </p>
+              <p>🍅 {pomodoros === null ? '—' : pomodoros} pomodoros completados</p>
+              <p>⏱ {resumenTiempo(metricas)}</p>
+              {metricas && <p className="muted">{metricas.totalBlocks} bloques de foco</p>}
             </div>
 
             {/* Tarea 3.2: lo que vive dentro de la materia. Cada acceso abre en su
