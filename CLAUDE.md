@@ -80,16 +80,28 @@ aislada/descartable, nunca la real.
 ## Commits
 Sugerime el cuerpo del commit (una linea de resumen + que cambio y por que).
 NO ejecutes el commit: lo reviso y lo hago yo.
-POR DEFECTO: un commit por TAREA (cada 2.1, 2.2... su propio commit), al
-terminarla y aprobarla. Pero si en una fase te pido explicitamente "agrupa
-las tareas X a Y en un commit", lo haces asi para esa fase.
-QUE SIGNIFICA cada cadencia:
-  - POR TAREA (default): un commit al terminar y aprobar CADA tarea. Historial
-    granular, facil de revertir una tarea puntual.
-  - POR FASE: un commit al cerrar cada GRUPO/fase de tasks.md (todas sus tareas
-    juntas). Historial mas limpio, menos commits.
-  - AGRUPAR X A Y: un solo commit que junta ESE rango de tareas; vale solo para
-    la fase donde lo pida (no cambia el default).
+LA CADENCIA define DOS cosas a la vez: como se AGRUPAN los commits Y donde PARA
+el apply. En cada punto de parada: marco los checkbox hechos, SUGIERO el commit
+de ese tramo y ME DETENGO — no sigo hasta que vos lo revises y commitees. Esto
+vale en los tres modos (A/B/C) y es un override deliberado del "corre hasta
+terminar" de /opsx:apply. (Una tarea de solo-verificacion puede no generar
+commit; igual paro para tu revision.)
+Terminos: "subtarea" = cada checkbox (1.1, 1.2, 2.1...); "grupo" = cada
+encabezado numerado (## 1, ## 2...).
+Las tres cadencias (de menos a mas granular):
+  - POR GRUPO (DEFAULT): hago TODAS las subtareas de un grupo (## 1 entero), ahi
+    paro, sugiero el commit del grupo y espero tu revision; luego sigo con ## 2,
+    etc. INTENCION: que cada parada/commit sea una pieza COMPLETA y revisable
+    (el guard entero, la config entera) — ni tan fina que parta una idea en
+    pedazos, ni tan gruesa que mezcle todo. Es el equilibrio por defecto.
+  - POR SUBTAREA: paro y commiteo en cada checkbox (1.1, luego 1.2, luego 2.1...).
+    INTENCION: maximo control — revisas y commiteas paso a paso. Para cambios
+    delicados o cuando querés mirar cada microcambio. Historial muy fino.
+  - TODO JUNTO: hago todos los grupos de corrido SIN parar y, al final, paro UNA
+    sola vez con UN commit de todo. INTENCION: velocidad — para cambios chicos y
+    confiables donde no necesitás revisar por partes.
+  - (ad-hoc) "agrupa X a Y": junta ese rango puntual en un commit; vale solo
+    para la fase donde lo pida, no cambia el default.
 AL TERMINAR UN /opsx propose (antes de que yo lo apruebe o aplique):
 sugerime el/los commit(s) del propose: QUE ARCHIVOS entran (la carpeta del
 change openspec/changes/<nombre>/ + cualquier doc que hayas tocado al redactar,
@@ -98,7 +110,8 @@ p.ej. BACKLOG.md) y el mensaje de cada uno. Por defecto UN commit (prefijo
 Y ADEMAS, en ese mismo mensaje de cierre del propose, mostrame el MENU de
 opciones para el apply que sigue, para que elija antes de /opsx apply:
   - Modo de ejecucion: A (TDD estricto) / B (TDD versatil, DEFAULT) / C (inline).
-  - Cadencia de commits: por tarea (DEFAULT) / por fase / "agrupa X a Y".
+  - Cadencia de commits (define donde PARA el apply): por grupo (DEFAULT) /
+    por subtarea / todo junto.
 Despues del menu, preguntame si apruebo el propose, y recomendame hacer el
 apply en una SESION NUEVA (contexto liviano = menos tokens; vos la abris, yo no
 puedo). CUANDO CONFIRME, genera un BLOQUE DE TRASPASO (fenced, listo para pegar
@@ -106,8 +119,10 @@ en la sesion nueva) con SOLO esto:
   - nombre del change + schema; que los artefactos estan listos y validados;
   - estado del apply (0/N tareas);
   - las TRES opciones de modo por NOMBRE (TDD estricto / TDD versatil / TDD
-    inline) y las de cadencia (por tarea / por fase / agrupar), SIN recomendar
-    ninguna — las elige Irving en la sesion nueva;
+    inline) y las de cadencia (por grupo / por subtarea / todo junto), SIN
+    recomendar ninguna — las elige Irving en la sesion nueva;
+  - recordatorio de que la cadencia define donde PARA el apply para revisar y
+    commitear;
   - por donde empezar (primera tarea) y que la verificacion API+navegador es
     UNICA al final;
   - una linea con el modelo sugerido (solo el nombre, sin justificar).
