@@ -24,7 +24,7 @@ public static class SuggestionReasons
         if (illusion)
             return $"{cuantas} de este tema salen siempre \"fácil\" y nunca fallan. " +
                    "Eso suele significar que la pregunta pide menos de lo que ya sabes: " +
-                   "repasarla no mueve nada. Conviene mirarla y reescribirla más exigente.";
+                   "conviene reescribirla más exigente antes de repasarla.";
 
         if (daysOverdue <= 0)
             return $"{cuantas} vencen hoy. Repasarlas justo cuando toca es lo que mantiene " +
