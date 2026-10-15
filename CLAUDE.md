@@ -46,6 +46,11 @@ NO ejecutes el commit: lo reviso y lo hago yo.
 POR DEFECTO: un commit por TAREA (cada 2.1, 2.2... su propio commit), al
 terminarla y aprobarla. Pero si en una fase te pido explicitamente "agrupa
 las tareas X a Y en un commit", lo haces asi para esa fase.
+AL TERMINAR UN /opsx propose (antes de que yo lo apruebe o aplique):
+sugerime el/los commit(s) del propose: QUE ARCHIVOS entran (la carpeta del
+change openspec/changes/<nombre>/ + cualquier doc que hayas tocado al redactar,
+p.ej. BACKLOG.md) y el mensaje de cada uno. Por defecto UN commit (prefijo
+"spec:"). NO lo ejecutes.
 
 ## Archivos especiales
 CONTRATO-PUENTE.md es un contrato COMPARTIDO con el proyecto planificador.
