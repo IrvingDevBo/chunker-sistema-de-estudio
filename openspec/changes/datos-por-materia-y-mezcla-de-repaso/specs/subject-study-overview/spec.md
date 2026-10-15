@@ -63,15 +63,27 @@ agenda de repaso de ninguna tarjeta.
 
 La materia SHALL exponer una señal de urgencia de repaso coherente con la lógica
 de sugerencias existente (urgencia proporcional al atraso respecto del intervalo
-previsto, no un umbral fijo de días), colapsada a nivel materia. La señal sirve
-como sugerencia de "qué materia conviene repasar"; NO restringe qué materia puede
-elegir el usuario.
+previsto, no un umbral fijo de días), colapsada a nivel materia. El criterio es
+POR GRUPO (tema): el atraso considerado es el de la tarjeta más atrasada del
+grupo, y el umbral es el 30% del intervalo MAYOR del grupo (piso de 1 día). La
+señal sirve como sugerencia de "qué materia conviene repasar"; NO restringe qué
+materia puede elegir el usuario.
 
 #### Scenario: Materia con un repaso muy atrasado
 
-- **WHEN** una materia tiene al menos una tarjeta cuyo atraso supera el umbral
-  proporcional a su intervalo previsto
+- **WHEN** el atraso de la tarjeta más atrasada de un grupo supera el umbral
+  proporcional al intervalo mayor de ese grupo
 - **THEN** la materia reporta urgencia de repaso alta (vencida)
+
+#### Scenario: Tarjeta de intervalo chico atrasada dentro de un grupo con intervalo grande
+
+- **WHEN** un grupo tiene una tarjeta de intervalo chico con atraso mayor a su
+  propio umbral, pero el atraso máximo del grupo no supera el umbral del
+  intervalo mayor
+- **THEN** el grupo reporta urgencia normal (no vencida)
+- **AND** esta es una limitación conocida del criterio por grupo, documentada; no
+  se corrige en este change (cambiarla afectaría las sugerencias del Puente y
+  requiere negociar `CONTRATO-PUENTE.md`)
 
 #### Scenario: Materia al día
 
