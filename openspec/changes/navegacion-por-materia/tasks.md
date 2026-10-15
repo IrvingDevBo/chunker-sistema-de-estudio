@@ -67,9 +67,14 @@
   externo (CONTRATO-PUENTE.md). Comprobado: las 15 rutas de `App.tsx` siguen enlazadas desde
   el tablero. Quedan en el muro Rondas, Bancos, Biblioteca, Videos y Métricas (pasan a la
   pantalla de materia en 3.2).
-- [ ] 2.5 **Verificación VISUAL + checklist de huérfanos (una sola, al final):**
+- [x] 2.5 **Verificación VISUAL + checklist de huérfanos (una sola, al final):**
   confirmar que Plan de hoy, Notas sin tarjeta y las stats globales tienen hogar y
   que ninguna ruta del tablero viejo quedó sin enlace.
+  Checklist (automatizado en el código): las 16 rutas de `App.tsx` tienen al menos un
+  enlace; Plan de hoy, Notas sin tarjeta y las cifras globales están en `hoy-global`;
+  Otros tiene sus 4 enlaces; "Planificar" desde el cierre del pomodoro (`StudyPage`) y
+  los enlaces de Metodología siguen vivos. `tsc -b` y `vite build` pasan.
+  Verificación VISUAL pendiente de Irving en http://localhost:5173 (requiere login en ese origen).
 
 ## 3. Pantalla de materia
 
