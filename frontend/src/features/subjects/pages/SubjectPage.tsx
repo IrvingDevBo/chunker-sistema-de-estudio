@@ -23,70 +23,70 @@ import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 export function SubjectPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [materia, setMateria] = useState<Subject | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [subject, setSubject] = useState<Subject | null>(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   // Tarea 3.3: estadísticas INFORMATIVAS de la materia (no de producto, LHTL ficha 14).
   // Pomodoros vienen de /stats (relación por nombre, igual que las tarjetas) y el
   // estimado vs. real de /metricas/{id}. Cada una tolera su fallo por separado.
   const [pomodoros, setPomodoros] = useState<number | null>(null)
-  const [metricas, setMetricas] = useState<Metrics | null>(null)
+  const [metrics, setMetrics] = useState<Metrics | null>(null)
 
   // Tarea 5.2 (ui-hub-repaso-y-mezclas, D6): videos de ESTA materia, ocultos
   // hasta que se pide (mismo patrón que "en esta materia" ya existente).
-  const [mostrarVideos, setMostrarVideos] = useState(false)
+  const [showVideos, setShowVideos] = useState(false)
   const [videos, setVideos] = useState<Video[] | null>(null)
-  const [errorVideos, setErrorVideos] = useState<string | null>(null)
+  const [videosError, setVideosError] = useState<string | null>(null)
 
-  const materiaId = materia?.id
-  const materiaNombre = materia?.name
+  const subjectId = subject?.id
+  const subjectName = subject?.name
   useEffect(() => {
-    if (!materiaId || !materiaNombre) return
-    let vigente = true
+    if (!subjectId || !subjectName) return
+    let active = true
     statsService
       .get()
       .then((s) => {
-        if (vigente) setPomodoros(s.bySubject.find((x) => x.subject === materiaNombre)?.pomodoros ?? 0)
+        if (active) setPomodoros(s.bySubject.find((x) => x.subject === subjectName)?.pomodoros ?? 0)
       })
       .catch(() => {
-        if (vigente) setPomodoros(null)
+        if (active) setPomodoros(null)
       })
     metricsService
-      .get(materiaId)
+      .get(subjectId)
       .then((m) => {
-        if (vigente) setMetricas(m)
+        if (active) setMetrics(m)
       })
       .catch(() => {
-        if (vigente) setMetricas(null)
+        if (active) setMetrics(null)
       })
     return () => {
-      vigente = false
+      active = false
     }
-  }, [materiaId, materiaNombre])
+  }, [subjectId, subjectName])
 
   // Tarea 5.2: se carga SOLO al abrir la pestaña (no al montar la página),
   // igual criterio que el resto de "en esta materia": no es lo primero que
   // se ve al entrar a la materia.
-  function verVideos() {
-    setMostrarVideos(true)
-    if (videos !== null || !materiaId) return
-    setErrorVideos(null)
+  function openVideos() {
+    setShowVideos(true)
+    if (videos !== null || !subjectId) return
+    setVideosError(null)
     videosService
-      .getAll(materiaId)
+      .getAll(subjectId)
       .then(setVideos)
-      .catch((err) => setErrorVideos(getApiErrorMessage(err)))
+      .catch((err) => setVideosError(getApiErrorMessage(err)))
   }
 
   // Conteo de cierre por tema ("N notas · M sin cerrar"). QUÉ: texto quieto sobre
   // cuántas notas faltan por cerrar con tarjetas. POR QUÉ: señala el siguiente paso
   // sin barra ni % (nada que "llenar"). Tolera fallos: sin conteo, la página sigue igual.
-  const [temasCierre, setTemasCierre] = useState<{ id: string; name: string; notes: { cards: number }[] }[]>([])
+  const [topicsClosure, setTopicsClosure] = useState<{ id: string; name: string; notes: { cards: number }[] }[]>([])
   useEffect(() => {
-    if (!materiaId) return
-    let vigente = true
+    if (!subjectId) return
+    let active = true
     topicsService
-      .getBySubject(materiaId)
+      .getBySubject(subjectId)
       .then((temas) =>
         Promise.all(
           temas.map((t) =>
@@ -98,17 +98,17 @@ export function SubjectPage() {
         ),
       )
       .then((r) => {
-        if (vigente) setTemasCierre(r)
+        if (active) setTopicsClosure(r)
       })
       .catch(() => {
-        if (vigente) setTemasCierre([])
+        if (active) setTopicsClosure([])
       })
     return () => {
-      vigente = false
+      active = false
     }
-  }, [materiaId])
+  }, [subjectId])
 
-  const resumenTiempo = (m: Metrics | null): string => {
+  const timeSummary = (m: Metrics | null): string => {
     if (!m) return '—'
     if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min de foco (sin estimar)`
     return `${m.totalActualMin} min de foco, de ${m.totalEstimatedMin} estimados`
@@ -117,12 +117,12 @@ export function SubjectPage() {
   // QUÉ: "Eliminar" vive aquí, no en la tarjeta del hub (grupo 2.3). POR QUÉ: es una
   // acción destructiva y poco frecuente; sacarla del hub lo deja calmo y evita
   // borrados por error. Se conserva el confirm nativo de antes.
-  async function eliminar() {
-    if (!materia) return
-    const etiqueta = materia.type === 'Trabajo' ? 'el proyecto' : 'la materia'
-    if (!window.confirm(`¿Eliminar ${etiqueta} "${materia.name}"?`)) return
+  async function remove() {
+    if (!subject) return
+    const label = subject.type === 'Trabajo' ? 'el proyecto' : 'la materia'
+    if (!window.confirm(`¿Eliminar ${label} "${subject.name}"?`)) return
     try {
-      await subjectsService.remove(materia.id)
+      await subjectsService.remove(subject.id)
       navigate('/')
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -131,22 +131,22 @@ export function SubjectPage() {
 
   useEffect(() => {
     if (!id) return
-    let vigente = true
-    setCargando(true)
+    let active = true
+    setLoading(true)
     setError(null)
     subjectsService
       .getById(id)
       .then((s) => {
-        if (vigente) setMateria(s)
+        if (active) setSubject(s)
       })
       .catch((err) => {
-        if (vigente) setError(getApiErrorMessage(err))
+        if (active) setError(getApiErrorMessage(err))
       })
       .finally(() => {
-        if (vigente) setCargando(false)
+        if (active) setLoading(false)
       })
     return () => {
-      vigente = false
+      active = false
     }
   }, [id])
 
@@ -160,18 +160,18 @@ export function SubjectPage() {
       </header>
 
       <main className="content">
-        {cargando && <p className="muted">Cargando…</p>}
+        {loading && <p className="muted">Cargando…</p>}
         {error && <p className="error">{error}</p>}
 
         {/* Tarea 4.1 (navegacion-por-materia): pantalla de PROYECTO. Mismo modelo que una
             materia (Subject con type Trabajo); cambia el flujo: el bloque exige objetivo
             y tiempo estimado, como ya hace el setup de trabajo. */}
-        {materia && materia.type === 'Trabajo' && (
+        {subject && subject.type === 'Trabajo' && (
           <section className="card">
-            <h2>💼 {materia.name}</h2>
-            {materia.description && <p className="muted">{materia.description}</p>}
+            <h2>💼 {subject.name}</h2>
+            {subject.description && <p className="muted">{subject.description}</p>}
             <div className="cta-botones">
-              <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
+              <Link to={`/estudiar?subject=${subject.id}`} className="boton-link">
                 💼 Empezar bloque
               </Link>
             </div>
@@ -184,28 +184,28 @@ export function SubjectPage() {
                 <strong>En este proyecto</strong>
               </p>
               <div className="cta-botones">
-                <Link to={`/biblioteca?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/biblioteca?subject=${subject.id}`} className="boton-link secundario pequeno">
                   📋 Bitácora y pendientes
                 </Link>
-                <Link to={`/metricas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/metricas?subject=${subject.id}`} className="boton-link secundario pequeno">
                   📊 Métricas
                 </Link>
               </div>
             </div>
             <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={eliminar}>
+              <button type="button" className="ghost danger pequeno" onClick={remove}>
                 Eliminar
               </button>
             </div>
           </section>
         )}
 
-        {materia && materia.type !== 'Trabajo' && (
-          <section className="card subject-tint" style={subjectColorStyle(materia.color)}>
-            <h2>{materia.name}</h2>
-            {materia.description && <p className="muted">{materia.description}</p>}
+        {subject && subject.type !== 'Trabajo' && (
+          <section className="card subject-tint" style={subjectColorStyle(subject.color)}>
+            <h2>{subject.name}</h2>
+            {subject.description && <p className="muted">{subject.description}</p>}
             <div className="cta-botones">
-              <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
+              <Link to={`/estudiar?subject=${subject.id}`} className="boton-link">
                 🍅 Estudiar esta materia
               </Link>
             </div>
@@ -217,8 +217,8 @@ export function SubjectPage() {
                 <strong>Estadísticas</strong> <span>(informativas)</span>
               </p>
               <p>🍅 {pomodoros === null ? '—' : pomodoros} pomodoros completados</p>
-              <p>⏱ {resumenTiempo(metricas)}</p>
-              {metricas && <p className="muted">{metricas.totalBlocks} bloques de foco</p>}
+              <p>⏱ {timeSummary(metrics)}</p>
+              {metrics && <p className="muted">{metrics.totalBlocks} bloques de foco</p>}
             </div>
 
             {/* Tarea 3.2 (navegacion-por-materia) + D6/D7 (ui-hub-repaso-y-mezclas):
@@ -233,41 +233,41 @@ export function SubjectPage() {
                 {/* D7: repaso filtrado a ESTA materia; es una elección del usuario,
                     no una obligación (misma mecánica que /repaso, D4). */}
                 <Link
-                  to={`/repaso?subjects=${materia.id}`}
+                  to={`/repaso?subjects=${subject.id}`}
                   className="boton-link secundario pequeno"
                 >
                   🔁 Repasar esta materia
                 </Link>
-                <Link to={`/rondas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/rondas?subject=${subject.id}`} className="boton-link secundario pequeno">
                   🎤 Rondas
                 </Link>
-                <Link to={`/bancos?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/bancos?subject=${subject.id}`} className="boton-link secundario pequeno">
                   🏦 Bancos
                 </Link>
-                <Link to={`/biblioteca?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/biblioteca?subject=${subject.id}`} className="boton-link secundario pequeno">
                   📚 Biblioteca
                 </Link>
-                <Link to={`/metricas?subject=${materia.id}`} className="boton-link secundario pequeno">
+                <Link to={`/metricas?subject=${subject.id}`} className="boton-link secundario pequeno">
                   📊 Métricas
                 </Link>
                 {/* D6: la vista de videos se abre al pedirla, no de entrada. */}
                 <button
                   type="button"
                   className="boton-link secundario pequeno"
-                  onClick={verVideos}
+                  onClick={openVideos}
                 >
                   🎬 Videos
                 </button>
               </div>
             </div>
 
-            {temasCierre.some((t) => t.notes.length > 0) && (
+            {topicsClosure.some((t) => t.notes.length > 0) && (
               <div className="materia-accesos">
                 <p className="muted">
                   <strong>Temas</strong>
                 </p>
                 <ul className="plan-hoy-lista">
-                  {temasCierre.map((t) => (
+                  {topicsClosure.map((t) => (
                     <li key={t.id}>
                       {t.name} <TopicClosureCount notes={t.notes} />
                     </li>
@@ -277,15 +277,15 @@ export function SubjectPage() {
             )}
 
             {/* Grupo 11.2: importar notas/tarjetas a ESTA materia (ignora `materia:` del archivo). */}
-            <ImportIntoSubject subjectId={materia.id} />
+            <ImportIntoSubject subjectId={subject.id} />
 
-            {mostrarVideos && (
+            {showVideos && (
               <div className="materia-accesos materia-videos">
                 <p className="muted">
                   <strong>🎬 Videos de esta materia</strong>
                 </p>
-                {errorVideos && <p className="error">{errorVideos}</p>}
-                {videos === null && !errorVideos && <p className="muted">Cargando…</p>}
+                {videosError && <p className="error">{videosError}</p>}
+                {videos === null && !videosError && <p className="muted">Cargando…</p>}
                 {videos !== null && videos.length === 0 && (
                   <p className="muted">Todavía no hay videos asociados a esta materia.</p>
                 )}
@@ -304,7 +304,7 @@ export function SubjectPage() {
               </div>
             )}
             <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={eliminar}>
+              <button type="button" className="ghost danger pequeno" onClick={remove}>
                 Eliminar
               </button>
             </div>

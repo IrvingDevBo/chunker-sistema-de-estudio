@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+const pluralize = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /**
  * QUÉ: modal informativo "peek" de una materia (ui-hub-jerarquia-y-cierre-guiado, 4.2).
@@ -31,14 +31,14 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
   const [videos, setVideos] = useState<number | null>(null)
 
   useEffect(() => {
-    let vigente = true
+    let active = true
     statsService.get()
-      .then((s) => vigente && setPomodoros(s.bySubject.find((x) => x.subject === subject.name)?.pomodoros ?? 0))
+      .then((s) => active && setPomodoros(s.bySubject.find((x) => x.subject === subject.name)?.pomodoros ?? 0))
       .catch(() => undefined)
-    metricsService.get(subject.id).then((m) => vigente && setMetrics(m)).catch(() => undefined)
-    videosService.getAll(subject.id).then((v) => vigente && setVideos(v.length)).catch(() => undefined)
+    metricsService.get(subject.id).then((m) => active && setMetrics(m)).catch(() => undefined)
+    videosService.getAll(subject.id).then((v) => active && setVideos(v.length)).catch(() => undefined)
     return () => {
-      vigente = false
+      active = false
     }
   }, [subject.id, subject.name])
 
@@ -49,10 +49,10 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const sinCerrarPorTema: Record<string, number> = {}
-  for (const n of notesWithoutCards) sinCerrarPorTema[n.topicId] = (sinCerrarPorTema[n.topicId] ?? 0) + 1
+  const unclosedByTopic: Record<string, number> = {}
+  for (const n of notesWithoutCards) unclosedByTopic[n.topicId] = (unclosedByTopic[n.topicId] ?? 0) + 1
 
-  const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'UTC' })
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'UTC' })
 
   return (
     <div className="peek-backdrop" data-testid="peek-backdrop" onClick={onClose}>
@@ -71,14 +71,14 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
           {subject.reviewsDue > 0 ? (
             <p className="peek-pendiente">🔁 {subject.reviewsDue} para repasar hoy</p>
           ) : subject.nextReview ? (
-            <p>próximo repaso: {fecha(subject.nextReview)}</p>
+            <p>próximo repaso: {formatDate(subject.nextReview)}</p>
           ) : null}
           {notesWithoutCards.length > 0 && (
-            <p className="peek-pendiente">📝 {plural(notesWithoutCards.length, 'nota sin tarjetas', 'notas sin tarjetas')}</p>
+            <p className="peek-pendiente">📝 {pluralize(notesWithoutCards.length, 'nota sin tarjetas', 'notas sin tarjetas')}</p>
           )}
           {subject.lastActivity ? (
             <p>
-              Última vez: {fecha(subject.lastActivity)}
+              Última vez: {formatDate(subject.lastActivity)}
               {subject.lastTopicName && <> · Último tema: {subject.lastTopicName}</>}
             </p>
           ) : (
@@ -91,11 +91,11 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
             <p className="muted"><strong>Por tema</strong></p>
             <ul className="peek-temas">
               {metrics.topics.map((t) => {
-                const sinCerrar = sinCerrarPorTema[t.topicId] ?? 0
+                const unclosed = unclosedByTopic[t.topicId] ?? 0
                 return (
                   <li key={t.topicId}>
-                    {t.name} <span className="muted">· {plural(t.blocks, 'bloque', 'bloques')}</span>
-                    {sinCerrar > 0 && <span className="chip chip-quieto"> {sinCerrar} sin cerrar</span>}
+                    {t.name} <span className="muted">· {pluralize(t.blocks, 'bloque', 'bloques')}</span>
+                    {unclosed > 0 && <span className="chip chip-quieto"> {unclosed} sin cerrar</span>}
                   </li>
                 )
               })}
@@ -104,10 +104,10 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
         )}
 
         <p className="muted peek-contexto">
-          🍅 {pomodoros === null ? '—' : plural(pomodoros, 'pomodoro', 'pomodoros')} ·{' '}
-          {metrics ? plural(metrics.totalBlocks, 'bloque', 'bloques') : '—'} ·{' '}
+          🍅 {pomodoros === null ? '—' : pluralize(pomodoros, 'pomodoro', 'pomodoros')} ·{' '}
+          {metrics ? pluralize(metrics.totalBlocks, 'bloque', 'bloques') : '—'} ·{' '}
           {metrics ? `${metrics.totalActualMin} min de foco` : '—'} ·{' '}
-          {videos === null ? '—' : plural(videos, 'video', 'videos')}
+          {videos === null ? '—' : pluralize(videos, 'video', 'videos')}
         </p>
 
         <div className="peek-acciones">

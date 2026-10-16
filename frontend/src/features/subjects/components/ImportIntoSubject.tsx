@@ -11,47 +11,47 @@ import { importService, type CourseImportSummary } from '../../import/services/i
  * de duplicarla. Si el formato es inválido se muestra el motivo y no se crea nada.
  */
 export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string; onImported?: () => void }) {
-  const [abierto, setAbierto] = useState(false)
-  const [texto, setTexto] = useState('')
-  const [archivo, setArchivo] = useState<{ name: string; content: string } | null>(null)
-  const [resumen, setResumen] = useState<CourseImportSummary | null>(null)
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [attachedFile, setAttachedFile] = useState<{ name: string; content: string } | null>(null)
+  const [summary, setSummary] = useState<CourseImportSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [cargando, setCargando] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-  async function leerArchivo(e: ChangeEvent<HTMLInputElement>) {
+  async function readFile(e: ChangeEvent<HTMLInputElement>) {
     setError(null)
     const file = e.target.files?.[0]
     // File.text() lee local; al backend viaja solo el CONTENIDO.
-    setArchivo(file ? { name: file.name, content: await file.text() } : null)
+    setAttachedFile(file ? { name: file.name, content: await file.text() } : null)
   }
 
-  async function importar() {
-    const content = archivo?.content ?? texto
+  async function importNotes() {
+    const content = attachedFile?.content ?? text
     if (!content.trim()) {
       setError('Pegá el contenido o elegí un archivo .md.')
       return
     }
     setError(null)
-    setResumen(null)
-    setCargando(true)
+    setSummary(null)
+    setLoading(true)
     try {
       // El backend responde 200 aun si rechaza: se distingue por `accepted`.
       const r = await importService.importCourse(content, subjectId)
-      setResumen(r)
+      setSummary(r)
       if (r.accepted) onImported?.()
     } catch (err) {
       setError(getApiErrorMessage(err))
     } finally {
-      setCargando(false)
+      setLoading(false)
     }
   }
 
   return (
     <div className="materia-accesos importar-en-materia">
-      <button type="button" className="ghost pequeno" onClick={() => setAbierto(!abierto)}>
+      <button type="button" className="ghost pequeno" onClick={() => setOpen(!open)}>
         📥 Importar notas y tarjetas
       </button>
-      {abierto && (
+      {open && (
         <div className="lote-tarjetas">
           <p className="muted">
             Formato de <code>FORMATO-CARGA-IA.md</code>. Todo se agrega a esta materia, sin
@@ -60,38 +60,38 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
           <label>
             Pegá el contenido del .md
             <textarea
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
               rows={6}
-              disabled={archivo !== null}
+              disabled={attachedFile !== null}
               placeholder={'---\nmateria: …\ntipo: Estudio\nfecha-estudio: 2026-10-13\n---\n\n## Tema: …'}
             />
           </label>
           <label>
             …o elegí un archivo .md
-            <input type="file" accept=".md,text/markdown" onChange={leerArchivo} />
+            <input type="file" accept=".md,text/markdown" onChange={readFile} />
           </label>
-          {archivo && (
+          {attachedFile && (
             <p className="muted">
-              Archivo listo: {archivo.name}{' '}
-              <button type="button" className="link-boton" onClick={() => setArchivo(null)}>
+              Archivo listo: {attachedFile.name}{' '}
+              <button type="button" className="link-boton" onClick={() => setAttachedFile(null)}>
                 quitar
               </button>
             </p>
           )}
           {error && <p className="error">{error}</p>}
-          <button type="button" onClick={importar} disabled={cargando}>
-            {cargando ? 'Importando…' : 'Importar'}
+          <button type="button" onClick={importNotes} disabled={loading}>
+            {loading ? 'Importando…' : 'Importar'}
           </button>
-          {resumen &&
-            (resumen.accepted ? (
+          {summary &&
+            (summary.accepted ? (
               <p>
-                🗂️ {resumen.topicsCreated} tema(s) · 📝 {resumen.notesCreated} nota(s) · 🃏{' '}
-                {resumen.cardsCreated} tarjeta(s) agregadas a esta materia
+                🗂️ {summary.topicsCreated} tema(s) · 📝 {summary.notesCreated} nota(s) · 🃏{' '}
+                {summary.cardsCreated} tarjeta(s) agregadas a esta materia
               </p>
             ) : (
               <>
-                <p className="error">{resumen.rejectionReason}</p>
+                <p className="error">{summary.rejectionReason}</p>
                 <p className="muted">No se creó nada.</p>
               </>
             ))}
