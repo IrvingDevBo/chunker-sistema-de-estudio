@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -12,6 +13,8 @@ import { studyService } from '../../study/services/studyService'
 import type { NotasSinTarjetas } from '../../study/types'
 import { useSubjects } from '../hooks/useSubjects'
 import type { Subject, SubjectType } from '../types'
+import { SubjectColorPicker } from '../../../shared/subjectColor/SubjectColorPicker'
+import { DEFAULT_SUBJECT_COLOR, subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 /** Pestaña del tablero: materias o proyectos (tarea 1.2, navegacion-por-materia). */
 type PestanaHub = 'Materias' | 'Proyectos'
@@ -95,9 +98,8 @@ function ListaSubjects({
       <h2>{titulo}</h2>
       <ul className="subjects-grid">
         {items.map((s) => (
-          <li key={s.id} className="subject-card">
+          <li key={s.id} className="subject-card subject-tint" style={subjectColorStyle(s.color)}>
             <div className="subject-card-cabecera">
-              <span className="subject-color" style={{ backgroundColor: s.color ?? '#64748b' }} />
               <strong>
                 {/* Tareas 3.1 y 4.1: materias y proyectos abren su pantalla de detalle. */}
                 <Link to={`/materia/${s.id}`}>{s.name}</Link>
@@ -208,7 +210,7 @@ export function DashboardPage() {
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [color, setColor] = useState('#7c3aed')
+  const [color, setColor] = useState(DEFAULT_SUBJECT_COLOR)
   // Fase 8.1: qué se crea — una materia (estudio) o un proyecto (trabajo).
   const [type, setType] = useState<SubjectType>('Estudio')
   const [formError, setFormError] = useState<string | null>(null)
@@ -245,6 +247,7 @@ export function DashboardPage() {
       <header className="topbar">
         <span className="brand">🧠 Chunker</span>
         <div className="topbar-right">
+          <ThemeToggle />
           <span className="muted">Hola, {user?.name}</span>
           <button className="ghost" onClick={logout}>
             Cerrar sesión
@@ -439,12 +442,7 @@ export function DashboardPage() {
               placeholder="Descripción (opcional)"
               maxLength={500}
             />
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              title="Color de la materia"
-            />
+            <SubjectColorPicker value={color} onChange={setColor} />
             <button type="submit" disabled={saving}>
               {saving ? 'Guardando…' : 'Agregar'}
             </button>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../services/subjectsService'
@@ -8,6 +9,7 @@ import type { Metrics } from '../../metrics/types'
 import { videosService } from '../../videos/services/videosService'
 import type { Video } from '../../videos/types'
 import type { Subject } from '../types'
+import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 /**
  * Pantalla de detalle de una MATERIA (3.1–3.3) o de un PROYECTO (4.1–4.2), según su
@@ -104,6 +106,7 @@ export function SubjectPage() {
         <Link to="/" className="brand sin-subrayado">
           ← Tablero
         </Link>
+        <ThemeToggle />
       </header>
 
       <main className="content">
@@ -143,14 +146,8 @@ export function SubjectPage() {
         )}
 
         {materia && materia.type !== 'Trabajo' && (
-          <section className="card">
-            <h2>
-              <span
-                className="subject-color"
-                style={{ backgroundColor: materia.color ?? '#64748b' }}
-              />{' '}
-              {materia.name}
-            </h2>
+          <section className="card subject-tint" style={subjectColorStyle(materia.color)}>
+            <h2>{materia.name}</h2>
             {materia.description && <p className="muted">{materia.description}</p>}
             <div className="cta-botones">
               <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
