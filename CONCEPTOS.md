@@ -1069,3 +1069,15 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
 
 - **Resumen para repasar:** (1) jerarquía visual = tamaño, no paleta nueva; (2) calma en la tarjeta, detalle on-demand; (3) mirar (modal) != actuar (página); (4) derivar por consulta > guardar columnas; (5) guiar el cierre sin obligarlo; (6) etapas/conteos, jamás % ni barras; (7) revisar antes de guardar un lote; (8) filtros opcionales y compatibles hacia atrás, fail-closed.
 - **Pendiente:** la verificación en navegador (grupo 10) sigue sin hacerse; no se registraron bugs en el apply.
+
+## Novedades — Tinte de modo claro y tests de "intención" sobre CSS
+
+### Test de intención sobre el CSS fuente (y sus límites)
+- **Qué:** `lightModeTint.test.ts` lee `index.css` como texto y verifica CÓMO se deriva cada variable (p. ej. que `--surface-2` mezcle `var(--accent)` y no `white`), en vez de medir el color resuelto.
+- **Por qué:** jsdom no computa `color-mix`, así que no hay color real que medir en un test unitario. El test corta la regresión en CI, pero NO prueba cómo se ve la página: eso sigue siendo la verificación en navegador.
+- **Compromiso:** detecta que alguien vuelva a mezclar hacia `white`; no detecta que un valor elegido sea ilegible. Por eso la verificación visual va aparte.
+
+### Derivar superficies del acento, no de blanco
+- **Qué:** en modo claro, cada nivel (página → tarjeta → caja interna) mezcla el acento con un gris base propio, con un porcentaje de acento que CRECE hacia adentro (10 → 13 → 16 %).
+- **Por qué:** mezclar hacia `white` lava el tinte y deja la caja interna casi blanca. Con una base gris explícita y el acento aportando el tinte, la escalera de luz se mantiene y el color sigue siendo de la paleta.
+- **Ojo:** los valores vienen de la receta del artefacto "Paletas Chunker"; si se cambian, hay que re-verificar contraste AA.
