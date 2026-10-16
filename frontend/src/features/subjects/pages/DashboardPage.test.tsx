@@ -173,4 +173,85 @@ describe('DashboardPage — orden del hub por urgencia (D2)', () => {
     const tarjetaVencida = screen.getByText('[TEST] Vencida').closest('li')!
     expect(tarjetaVencida).not.toHaveTextContent('⚠️')
   })
+
+  // Caso borde: el backend es el dueño del valor de `reviewUrgency` (string
+  // congelado). Si algún día manda algo que no sea 'vencido'/'aTiempo'/'opcional'
+  // (typo, nueva categoría no contemplada en el frontend), el hub NO debe
+  // romper: el código la trata como 'aTiempo' por defecto (RANGO_URGENCIA ??).
+  // Este test congela esa tolerancia.
+  it('una urgencia desconocida/inesperada no rompe el orden: se trata como "aTiempo"', async () => {
+    const materiaUrgenciaDesconocida: Subject = {
+      ...materiaATiempo,
+      id: 'materia-desconocida',
+      name: '[TEST] Urgencia rara',
+      reviewUrgency: 'valor-inesperado' as unknown as Subject['reviewUrgency'],
+    }
+    subjectsParaTest = [materiaOpcional, materiaVencida, materiaUrgenciaDesconocida]
+    await renderDashboard()
+
+    const nombres = screen
+      .getAllByRole('listitem')
+      .map((li) => li.textContent ?? '')
+      .filter((t) => /\[TEST\] (Opcional|Vencida|Urgencia rara)/.test(t))
+      .map((t) => t.match(/\[TEST\] (Opcional|Vencida|Urgencia rara)/)![1])
+
+    // Vencida (rango 0) primero; la desconocida cae en el rango de aTiempo (1),
+    // antes que opcional (rango 2); no se cae del listado ni rompe el render.
+    expect(nombres).toEqual(['Vencida', 'Urgencia rara', 'Opcional'])
+    expect(screen.getByText('[TEST] Urgencia rara')).toBeInTheDocument()
+  })
+
+  // Caso borde: estabilidad REAL del sort cuando dos o más materias comparten
+  // la MISMA urgencia. `Array.sort` es estable, pero el test 2.1 solo prueba
+  // urgencias distintas (una por rango); si `ordenarPorUrgencia` alguna vez
+  // dejara de ser estable, ese test no lo detectaría.
+  it('con la misma urgencia, conserva el orden relativo de llegada (estabilidad)', async () => {
+    const vencidaA: Subject = { ...materiaVencida, id: 'v-a', name: '[TEST] Vencida A' }
+    const vencidaB: Subject = { ...materiaVencida, id: 'v-b', name: '[TEST] Vencida B' }
+    const vencidaC: Subject = { ...materiaVencida, id: 'v-c', name: '[TEST] Vencida C' }
+    subjectsParaTest = [vencidaC, vencidaA, vencidaB]
+    await renderDashboard()
+
+    const nombres = screen
+      .getAllByRole('listitem')
+      .map((li) => li.textContent ?? '')
+      .filter((t) => /\[TEST\] Vencida [ABC]/.test(t))
+      .map((t) => t.match(/\[TEST\] Vencida [ABC]/)![0])
+
+    expect(nombres).toEqual(['[TEST] Vencida C', '[TEST] Vencida A', '[TEST] Vencida B'])
+  })
+})
+
+describe('DashboardPage — robustez del texto de reviewsDue', () => {
+  it('con reviewsDue muy grande, muestra la cifra completa sin romper', async () => {
+    const materiaMuchasPendientes: Subject = {
+      ...materiaConRepasosPendientes,
+      id: 'materia-muchas',
+      name: '[TEST] Muchas pendientes',
+      reviewsDue: 9999,
+    }
+    subjectsParaTest = [materiaMuchasPendientes]
+    await renderDashboard()
+    const tarjeta = screen.getByText('[TEST] Muchas pendientes').closest('li')!
+    expect(tarjeta).toHaveTextContent('9999 para repasar hoy')
+  })
+
+  // Caso borde: reviewsDue negativo no debería ocurrir (el backend no lo
+  // manda), pero si pasara, la condición `reviewsDue > 0` ya lo excluye de
+  // "N para repasar hoy" — cae al siguiente criterio (nextReview). Se
+  // caracteriza el comportamiento actual, no se asume que sea el "correcto".
+  it('con reviewsDue negativo, no muestra "para repasar hoy" (cae a nextReview)', async () => {
+    const materiaNegativa: Subject = {
+      ...materiaSinRepasosPendientes,
+      id: 'materia-negativa',
+      name: '[TEST] Negativa',
+      reviewsDue: -1,
+      nextReview: '2026-12-25T00:00:00Z',
+    }
+    subjectsParaTest = [materiaNegativa]
+    await renderDashboard()
+    const tarjeta = screen.getByText('[TEST] Negativa').closest('li')!
+    expect(tarjeta).not.toHaveTextContent('para repasar hoy')
+    expect(tarjeta).toHaveTextContent(/25\/12\/2026|2026-12-25/)
+  })
 })

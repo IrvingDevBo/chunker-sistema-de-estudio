@@ -1,0 +1,74 @@
+// Tests de refuerzo (pasada independiente, change ui-hub-repaso-y-mezclas):
+// ReviewPage lee `?subjects=` de la URL (D4/D7: lanzar una mezcla o "Repasar
+// esta materia" reusa esta pantalla). No había tests de esta página; se
+// agregan los casos borde de ese parsing — valor vacío, con espacios, ids
+// repetidos — sin tocar la lógica de calificación (fuera de alcance aquí).
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import type { DueCard } from '../types'
+
+const getDueMock = vi.fn((): Promise<DueCard[]> => Promise.resolve([]))
+
+vi.mock('../services/cardsService', () => ({
+  cardsService: {
+    getDue: getDueMock,
+    getDeliberate: vi.fn(() => Promise.resolve([])),
+  },
+}))
+
+beforeEach(() => {
+  getDueMock.mockClear()
+})
+
+async function renderReviewPage(path: string) {
+  const { ReviewPage } = await import('./ReviewPage')
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <ReviewPage />
+    </MemoryRouter>,
+  )
+}
+
+describe('ReviewPage — parsing del filtro ?subjects= (D4/D7)', () => {
+  it('sin query param, pide la cola global (subjectIds undefined)', async () => {
+    await renderReviewPage('/repaso')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(undefined)
+  })
+
+  it('con ?subjects= vacío, lo trata como sin filtro (cola global)', async () => {
+    await renderReviewPage('/repaso?subjects=')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(undefined)
+  })
+
+  it('con un solo id, filtra a esa materia', async () => {
+    await renderReviewPage('/repaso?subjects=materia-1')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(['materia-1'])
+  })
+
+  it('con varios ids separados por coma, los pasa como array', async () => {
+    await renderReviewPage('/repaso?subjects=a,b,c')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(['a', 'b', 'c'])
+  })
+
+  it('con ids repetidos, los pasa sin deduplicar (el backend/servicio decide)', async () => {
+    await renderReviewPage('/repaso?subjects=a,a,b')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(['a', 'a', 'b'])
+  })
+
+  // Caracterización del comportamiento ACTUAL (no se asume que sea el
+  // "correcto"): el parseo es `raw.split(',').filter(Boolean)`, que no
+  // recorta espacios. Un id con espacios alrededor llega con ellos intactos.
+  // No se reporta como bug: estos query params los genera la propia UI
+  // (ReviewLaunchPage/SubjectPage) sin espacios; no hay entrada de usuario libre.
+  it('con espacios alrededor de un id, NO los recorta (se preserva el espacio)', async () => {
+    await renderReviewPage('/repaso?subjects=%20a%20,b')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith([' a ', 'b'])
+  })
+})

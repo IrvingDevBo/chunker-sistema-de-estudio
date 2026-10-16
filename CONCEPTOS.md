@@ -131,6 +131,7 @@ Catálogo de todos los conceptos, patrones y tecnologías aplicados, con referen
   - [Funciones dependientes de zona horaria: se caracteriza por invariantes, no por literales](#funciones-dependientes-de-zona-horaria-se-caracteriza-por-invariantes-no-por-literales)
   - [Siete hallazgos de caracterización (índice — el detalle vive en el comentario `// caracteriza:` de cada test)](#siete-hallazgos-de-caracterización-índice--el-detalle-vive-en-el-comentario--caracteriza-de-cada-test)
   - [Hueco de cobertura anotado (no cerrado): redondeo `.5` en la mediana de `VelocidadRepaso`](#hueco-de-cobertura-anotado-no-cerrado-redondeo-5-en-la-mediana-de-velocidadrepaso)
+- [Novedades — Conceptos del change `ui-hub-repaso-y-mezclas`](#novedades--conceptos-del-change-ui-hub-repaso-y-mezclas)
 
 ---
 
@@ -512,6 +513,11 @@ Esto es un **monolito modular** (un solo proceso backend con capas bien separada
 
 27. **Prompt Feynman en variante mínima (D-27)**: durante las notas por voz se muestra la consigna "explícalo como si enseñaras a alguien", pero NO se persiste como campo de `Note` ni se crea migración. Razón: "enseñar a otros" (ficha 17 de la evaluación) es un hábito de elaboración que se ejercita en el momento; persistirlo solo aporta si tras uso real se demuestra que se quiere releer/exportar. Se reevaluará entonces.
 28. **Ruta relativa `/api` + proxy de Vite (D-31, adelanto de 5.6)**: axios usa `baseURL: import.meta.env.VITE_API_URL ?? '/api'`. Contradice el supuesto de "puertos separados" del estado del sistema §3, por eso se registra: en desarrollo Vite proxya `/api`→`:5225`; en el modo "siempre encendido" (5.6) el backend servirá la web y `/api` será el mismo origen. El mismo código sirve para ambos modos y elimina el CORS en desarrollo.
+
+*Agregadas en el change `ui-hub-repaso-y-mezclas` (2026-10-15):*
+
+99. **Urgencia nula/desconocida cae en el rango de `aTiempo`, no al final** (resuelve el riesgo que el `design.md` dejaba abierto: "si `reviewUrgency` llega nulo/ausente, debe ordenarse de forma estable, al final o como aTiempo"). `ordenarPorUrgencia` usa `RANGO_URGENCIA[s.reviewUrgency] ?? RANGO_URGENCIA.aTiempo` — se eligió el mismo default que ya usa el backend (`SuggestionUrgency.OnTime`) para no inventar una segunda regla de fallback que algún día diverja de la del servidor.
+100. **La fecha de "próximo repaso" se formatea forzando `timeZone: 'UTC'`** en `toLocaleDateString`: el backend agenda en UTC (`DateTime.UtcNow`); sin fijar la zona, el navegador interpreta el ISO string en su zona LOCAL y, a la izquierda del meridiano de Greenwich, la fecha mostrada puede retroceder un día frente a la que el backend realmente agendó. No estaba anticipado en el `design.md` (es un detalle de implementación, no una decisión de alcance), pero es la misma familia de desalineación UTC/local que ya se documentó en "DateOnly y 'hoy' local vs. UTC" (Fase 5.3) — ahí se eligió local porque el dato era humano ("hoy"); aquí se eligió UTC porque el dato viene y se interpreta en UTC en ambos extremos.
 
 ## Novedades v0.5.1 — Conceptos de la Fase 5.1
 
@@ -951,3 +957,17 @@ Ningún hallazgo se "corrigió" en producción: documentarlos era el objetivo de
 
 ### Función pura también para un guard de arranque
 - **Por qué:** igual que los exportadores/schedulers de la Fase 0–12, `TestingDatabaseGuard.IsProtectedDatabase` no lee archivos ni variables de entorno — recibe la cadena de conexión y el nombre de entorno ya resueltos. Permite testear los casos borde (mayúsculas, separadores mixtos, prefijo de carpeta parecido, cadena ausente/malformada) sin levantar ninguna infraestructura, con el mismo criterio que ya regía las funciones de `Chunker.Application/Services` desde los tests de caracterización.
+
+---
+
+## Novedades — Conceptos del change `ui-hub-repaso-y-mezclas`
+
+*(2026-10-15 — resumen breve para repasar; el detalle de cada decisión vive en `openspec/changes/ui-hub-repaso-y-mezclas/design.md`, D1–D7, y en las entradas 99–100 del apéndice)*
+
+- **Dato ya existente, UI nueva.** El backend ya traía `reviewsDue`/`nextReview`/`reviewUrgency` por materia (changes previos); esta fase solo hizo VISIBLE esa señal en el hub. No se tocó backend.
+- **Ordenar ≠ decorar (D2).** `reviewUrgency` entra en un `Array.sort` (estable) como único uso; nunca se convierte en badge ni color de alarma. Es la línea concreta, en código, entre "informar" y "presionar" que pide "proceso, no producto" (LHTL).
+- **Un filtro, dos features (D4/D7).** Lanzar una mezcla y "Repasar esta materia" NO son dos mecánicas: son el mismo `?subjects=` sobre la MISMA pantalla `/repaso`. Reduce superficie de código y de qué puede romperse.
+- **Un paso intermedio deliberado (D3).** El botón de repaso del hub ya no entra directo a `/repaso`: pasa por `/mezclas`, donde "Repasar todo" sigue siendo la acción dominante. Es el ejemplo de un trade-off aceptado por escrito (ver design.md → Risks) en vez de optimizado en silencio.
+- **El porqué vive donde se decide (D5).** El consejo "agrupa materias relacionadas" aparece al CREAR una mezcla, no como cartel fijo — mismo patrón que los microtextos de la Fase 5.1.
+- **Dos decisiones de implementación que el `design.md` no preveía** (apéndice 99–100): el fallback de urgencia desconocida (→ `aTiempo`, igual que el backend) y por qué la fecha de "próximo repaso" fuerza `timeZone: 'UTC'` en el formateo.
+- **Cero bugs de esta fase:** la pasada de refuerzo del tester (9 tests nuevos en 3 archivos + 2 archivos de test nuevos para código sin cobertura previa) no encontró comportamiento incorrecto — todos los casos borde confirmaron lo ya diseñado.

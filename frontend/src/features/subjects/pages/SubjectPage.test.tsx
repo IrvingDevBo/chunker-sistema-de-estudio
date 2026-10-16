@@ -76,6 +76,26 @@ describe('SubjectPage — pestaña de videos (D6)', () => {
     expect(await screen.findByText(/sin videos|no tiene videos|todavía no/i)).toBeInTheDocument()
     expect(screen.queryByText(/error/i)).not.toBeInTheDocument()
   })
+
+  // Caso borde: si videosService.getAll falla (red caída, backend abajo) al
+  // abrir la pestaña, la página debe mostrar el error de esa sección sin
+  // romper el resto de la pantalla (los botones y el resto de "en esta
+  // materia" siguen ahí).
+  it('si videosService.getAll falla, muestra el error sin romper la página', async () => {
+    getAllVideosMock.mockRejectedValueOnce(new Error('network error'))
+    const user = userEvent.setup()
+    await renderSubjectPage()
+
+    await user.click(await screen.findByRole('button', { name: /videos/i }))
+
+    // getApiErrorMessage devuelve el mensaje genérico cuando el error no es
+    // de axios (p.ej. "Network Error" nativo del navegador).
+    expect(await screen.findByText(/no se pudo conectar con el servidor/i)).toBeInTheDocument()
+    // El resto de la página sigue intacta: el título de la materia y otros
+    // accesos de "en esta materia" no desaparecieron por el error de videos.
+    expect(screen.getByText('[TEST] Álgebra')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /repasar esta materia/i })).toBeInTheDocument()
+  })
 })
 
 describe('SubjectPage — repasar esta materia (D7)', () => {

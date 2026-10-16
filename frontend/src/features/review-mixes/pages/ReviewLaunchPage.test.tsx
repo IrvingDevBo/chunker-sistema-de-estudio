@@ -94,4 +94,43 @@ describe('ReviewLaunchPage — mezclas: atajo secundario, lanzar, gestionar y el
     await waitFor(() => expect(screen.queryByText('[TEST] Programación')).not.toBeInTheDocument())
     expect(removeMock).toHaveBeenCalledWith('mix-1')
   })
+
+  // Caso borde: una mezcla de UNA sola materia debe leerse en singular
+  // ("1 materia"), no "1 materias". El plural ya está cubierto implícitamente
+  // por la mezcla de 2 materias de los tests de arriba.
+  it('una mezcla con una sola materia muestra el singular "1 materia"', async () => {
+    mezclas = [{ id: 'mix-solo', name: '[TEST] Solo React', subjectIds: ['s1'] }]
+    await renderPage()
+    const fila = (await screen.findByText('[TEST] Solo React')).closest('li')!
+    expect(fila).toHaveTextContent('1 materia')
+    expect(fila).not.toHaveTextContent('1 materias')
+  })
+
+  it('lanzar una mezcla de una sola materia filtra la cola a ese único id', async () => {
+    mezclas = [{ id: 'mix-solo', name: '[TEST] Solo React', subjectIds: ['s1'] }]
+    await renderPage()
+    const lanzar = await screen.findByRole('link', { name: /\[TEST\] Solo React/i })
+    expect(lanzar).toHaveAttribute('href', '/repaso?subjects=s1')
+  })
+
+  it('crear mezcla sin nombre ni materias elegidas muestra el error y no llama a create', async () => {
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(await screen.findByRole('button', { name: /crear mezcla|nueva mezcla/i }))
+    await user.click(screen.getByRole('button', { name: /guardar mezcla/i }))
+
+    expect(await screen.findByText(/elige un nombre|al menos una materia/i)).toBeInTheDocument()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('crear mezcla con nombre pero sin materias elegidas muestra el error y no llama a create', async () => {
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(await screen.findByRole('button', { name: /crear mezcla|nueva mezcla/i }))
+    await user.type(screen.getByPlaceholderText(/nombre de la mezcla/i), '[TEST] Sin materias')
+    await user.click(screen.getByRole('button', { name: /guardar mezcla/i }))
+
+    expect(await screen.findByText(/elige un nombre|al menos una materia/i)).toBeInTheDocument()
+    expect(createMock).not.toHaveBeenCalled()
+  })
 })
