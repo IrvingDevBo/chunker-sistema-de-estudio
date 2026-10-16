@@ -102,11 +102,15 @@
     --accent: #0f766e;
     /* En claro el hover OSCURECE (mezcla con negro) para no perder contraste con texto blanco. */
     --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
-    /* Misma escalera de luz, en sentido inverso: página (más oscura) -> tarjeta -> caja (más clara). */
-    --bg: color-mix(in srgb, var(--accent) 6%, #e9eeee);
-    --surface: color-mix(in srgb, var(--bg) 40%, white);
-    --surface-2: color-mix(in srgb, var(--bg) 12%, white);
-    --border: color-mix(in srgb, var(--bg) 78%, var(--text));
+    /* Escalera de luz en claro: página (más oscura) -> tarjeta -> caja (más clara).
+       Cada nivel sube de luz Y de tinte hacia adentro: el % de acento crece (10 -> 13 -> 16)
+       y el gris base se aclara. NO se mezcla hacia `white` puro: la base es un gris claro
+       explícito y el acento aporta el tinte; mezclar hacia white lava el tinte y la caja
+       interna queda casi blanca (regresión visual; ver spec visual-theme). */
+    --bg: color-mix(in srgb, var(--accent) 10%, #e1e7e7);
+    --surface: color-mix(in srgb, var(--accent) 13%, #edf1f1);
+    --surface-2: color-mix(in srgb, var(--accent) 16%, #f8fafa);
+    --border: color-mix(in srgb, var(--accent) 24%, #c3cece);
     --text: #172326;
     --muted: #4b5563;
     /* Estados en variantes oscuras: legibles sobre fondo claro (AA). */
@@ -127,10 +131,11 @@
 :root[data-theme='light'] {
   --accent: #0f766e;
   --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
-  --bg: color-mix(in srgb, var(--accent) 6%, #e9eeee);
-  --surface: color-mix(in srgb, var(--bg) 40%, white);
-  --surface-2: color-mix(in srgb, var(--bg) 12%, white);
-  --border: color-mix(in srgb, var(--bg) 78%, var(--text));
+  /* Misma escalera que el bloque de prefers-color-scheme (ver comentario arriba). */
+  --bg: color-mix(in srgb, var(--accent) 10%, #e1e7e7);
+  --surface: color-mix(in srgb, var(--accent) 13%, #edf1f1);
+  --surface-2: color-mix(in srgb, var(--accent) 16%, #f8fafa);
+  --border: color-mix(in srgb, var(--accent) 24%, #c3cece);
   --text: #172326;
   --muted: #4b5563;
   --danger: #b91c1c;
