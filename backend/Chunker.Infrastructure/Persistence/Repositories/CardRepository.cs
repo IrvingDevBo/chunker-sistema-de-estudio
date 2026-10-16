@@ -24,7 +24,8 @@ public class CardRepository : Repository<Card>, ICardRepository
             .ToListAsync(ct);
 
     public async Task<List<Card>> ListDueAsync(
-        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default)
+        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null,
+        IReadOnlyCollection<Guid>? topicIds = null, CancellationToken ct = default)
     {
         var consulta = Context.Cards
             .AsNoTracking()
@@ -41,6 +42,15 @@ public class CardRepository : Repository<Card>, ICardRepository
             // ToList() materializa la colección para que EF la traduzca a IN (...).
             var ids = subjectIds.ToList();
             consulta = consulta.Where(c => ids.Contains(c.Note!.Topic!.SubjectId));
+        }
+
+        // FILTRO POR TEMAS (cierre guiado de ronda). Qué: WHERE Note.TopicId IN (...).
+        // Por qué: "Calificá en repaso" desde una ronda debe acotar a los temas de la ronda.
+        // Se encadena con el de materias => intersección (AND). Null o vacío = sin WHERE extra.
+        if (topicIds is { Count: > 0 })
+        {
+            var tids = topicIds.ToList();
+            consulta = consulta.Where(c => tids.Contains(c.Note!.TopicId));
         }
 
         // El orden por ProximoRepaso se conserva aquí; el BARAJADO entre materias

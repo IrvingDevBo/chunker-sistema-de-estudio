@@ -27,7 +27,9 @@ public static class SubjectMappings
             agregado?.ReviewsDue ?? 0,
             agregado?.NextReview,
             agregado?.LastActivity,
-            urgencia ?? SuggestionUrgency.OnTime.Name());
+            urgencia ?? SuggestionUrgency.OnTime.Name(),
+            agregado?.LastTopicId,
+            agregado?.LastTopicName);
 
     public static Subject ToEntity(this CreateSubjectDto dto) => new()
     {

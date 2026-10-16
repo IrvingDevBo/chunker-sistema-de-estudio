@@ -430,6 +430,69 @@ public class CourseImportServiceTests
         Assert.Equal(6, esc.Schedules.Items.Count); // una agenda por tarjeta
     }
 
+    // ---------- Importar DESDE una materia (subjectId fuerza el destino) ----------
+
+    [Fact]
+    public async Task Con_SubjectId_Todo_Queda_En_La_Materia_Destino_Ignorando_El_Nombre_Del_Archivo()
+    {
+        var esc = new Escenario();
+        var destino = new Subject
+        {
+            Id = Guid.NewGuid(), Name = "[TEST] Destino", Type = SubjectType.Study, CreatedAt = DateTime.UtcNow
+        };
+        await esc.Subjects.AddAsync(destino);
+
+        var resumen = await esc.Servicio.ImportCourseAsync(
+            CursoDeUnaTarjeta("[TEST] Otra Materia", Fecha(-2)), destino.Id);
+
+        Assert.True(resumen.Accepted);
+        Assert.Equal("[TEST] Destino", resumen.SubjectName);
+        Assert.True(resumen.SubjectReused);
+        // No se creó ninguna materia nueva: solo existe el destino.
+        Assert.Single(esc.Subjects.Items);
+        var tema = Assert.Single(esc.Topics.Items);
+        Assert.Equal(destino.Id, tema.SubjectId);
+        Assert.Equal(1, resumen.TopicsCreated);
+        Assert.Equal(1, resumen.NotesCreated);
+        Assert.Equal(1, resumen.CardsCreated);
+        // Backdating reutilizado: hay agenda para la tarjeta.
+        Assert.Single(esc.Schedules.Items);
+    }
+
+    [Fact]
+    public async Task Con_SubjectId_Inexistente_Se_Rechaza_Sin_Crear_Nada()
+    {
+        var esc = new Escenario();
+
+        var resumen = await esc.Servicio.ImportCourseAsync(
+            CursoDeUnaTarjeta("[TEST] X", Fecha(-2)), Guid.NewGuid());
+
+        Assert.False(resumen.Accepted);
+        Assert.False(string.IsNullOrWhiteSpace(resumen.RejectionReason));
+        Assert.True(esc.SinEscrituras);
+        Assert.Equal(0, esc.UnitOfWork.SaveChangesCalls);
+    }
+
+    [Fact]
+    public async Task Con_SubjectId_Y_Formato_Invalido_Se_Rechaza_Sin_Crear_Nada()
+    {
+        var esc = new Escenario();
+        var destino = new Subject
+        {
+            Id = Guid.NewGuid(), Name = "[TEST] Destino", Type = SubjectType.Study, CreatedAt = DateTime.UtcNow
+        };
+        await esc.Subjects.AddAsync(destino);
+
+        var resumen = await esc.Servicio.ImportCourseAsync("esto no es un curso", destino.Id);
+
+        Assert.False(resumen.Accepted);
+        Assert.NotNull(resumen.RejectionReason);
+        Assert.Empty(esc.Topics.Items);
+        Assert.Empty(esc.Notes.Items);
+        Assert.Empty(esc.Cards.Items);
+        Assert.Equal(0, esc.UnitOfWork.SaveChangesCalls);
+    }
+
     // Curso mínimo de Estudio con un tema, una nota y una sola tarjeta.
     private static string CursoDeUnaTarjeta(string materia, string fechaEstudio) =>
         "---\n" +

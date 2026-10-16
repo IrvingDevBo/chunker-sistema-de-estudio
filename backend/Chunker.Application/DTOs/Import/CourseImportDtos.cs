@@ -8,7 +8,7 @@ namespace Chunker.Application.DTOs.Import;
 /// POR QUÉ solo <c>Content</c>: la jerarquía (materia/tipo/fecha) vive DENTRO del
 /// frontmatter del propio .md, que el servicio parsea; el servidor no necesita más datos.
 /// </summary>
-public record CourseImportRequestDto(string Content);
+public record CourseImportRequestDto(string Content, Guid? SubjectId = null);
 
 /// <summary>
 /// CONCEPTO: resumen del resultado de la CARGA EN BLOQUE de un curso (spec

@@ -247,7 +247,8 @@ public class RoundService : IRoundService
                 x.MetaphorFlagged,
                 x.Remark,
                 x.Card?.Marker))
-            .ToList());
+            .ToList(),
+        r.Topics.Where(t => t.TopicId.HasValue).Select(t => t.TopicId!.Value).ToList());
 
     private static RoundSummaryDto ToResumen(PracticeRound r) => new(
         r.Id,

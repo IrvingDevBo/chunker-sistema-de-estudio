@@ -19,9 +19,12 @@ public interface ICardRepository : IRepository<Card>
     /// contexto (nota→tema→materia) para mostrarlo al repasar.
     /// <paramref name="subjectIds"/> opcional: null o vacío = todas las materias;
     /// con ids, solo las vencidas de esas materias (el orden lo decide el servicio).
+    /// <paramref name="topicIds"/> opcional (cierre guiado de ronda): acota además a esos temas;
+    /// combinado con <paramref name="subjectIds"/> es la INTERSECCIÓN (AND). Null o vacío = sin filtro.
     /// </summary>
     Task<List<Card>> ListDueAsync(
-        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default);
+        DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null,
+        IReadOnlyCollection<Guid>? topicIds = null, CancellationToken ct = default);
 
     /// <summary>
     /// Cuántas tocan hoy (para el badge del tablero, sin traer datos).

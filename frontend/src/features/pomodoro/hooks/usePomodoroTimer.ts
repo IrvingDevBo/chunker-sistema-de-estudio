@@ -198,10 +198,12 @@ export function usePomodoroTimer() {
     })
   }, [])
 
-  const marcarNotaGuardada = useCallback(() => {
+  // QUÉ: además del contador, recuerda el id de la nota recién escrita. POR QUÉ: el cierre
+  // guiado necesita llevar a ESA nota para crear sus tarjetas (el paso que cierra el ciclo).
+  const marcarNotaGuardada = useCallback((noteId?: string) => {
     setEstado((actual) => {
       if (!actual) return actual
-      const nuevo = { ...actual, notesSaved: actual.notesSaved + 1 }
+      const nuevo = { ...actual, notesSaved: actual.notesSaved + 1, lastNoteId: noteId ?? actual.lastNoteId }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
       return nuevo
     })
@@ -238,6 +240,8 @@ export function usePomodoroTimer() {
         // y volver a abrir.
         achieved: undefined,
         journal: undefined,
+        // La nota del pomodoro anterior no es "la nota recién escrita" del nuevo.
+        lastNoteId: undefined,
       }),
     [cambiarFase],
   )

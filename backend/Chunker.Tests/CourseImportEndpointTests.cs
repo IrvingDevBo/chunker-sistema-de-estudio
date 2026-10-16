@@ -96,4 +96,35 @@ public class CourseImportEndpointTests : IClassFixture<ChunkerWebApplicationFact
         Assert.Equal(0, raiz.GetProperty("notesCreated").GetInt32());
         Assert.Equal(0, raiz.GetProperty("cardsCreated").GetInt32());
     }
+
+    [Fact]
+    public async Task Post_Con_SubjectId_Deja_Todo_En_Esa_Materia_Ignorando_El_Nombre_Del_Archivo()
+    {
+        var ayer = DateTime.UtcNow.Date.AddDays(-1).ToString("yyyy-MM-dd");
+        string Curso(string materia) =>
+            "---\n" + $"materia: {materia}\n" + "tipo: Estudio\n" + $"fecha-estudio: {ayer}\n" + "---\n" +
+            "## Tema: T\n### Nota: N\nCuerpo.\n#flashcards\n¿P? :: R\n";
+
+        var cliente = _factory.CreateClient();
+        // Se crea la materia destino cargando un curso y se busca su id por nombre.
+        await cliente.PostAsJsonAsync(Ruta, new { content = Curso("[TEST] Destino Endpoint") });
+        using var lista = JsonDocument.Parse(await cliente.GetStringAsync("/api/subjects"));
+        var destinoId = lista.RootElement.EnumerateArray()
+            .First(s => s.GetProperty("name").GetString() == "[TEST] Destino Endpoint")
+            .GetProperty("id").GetGuid();
+
+        var respuesta = await cliente.PostAsJsonAsync(Ruta,
+            new { content = Curso("[TEST] Nombre Ignorado"), subjectId = destinoId });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var json = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal("[TEST] Destino Endpoint", json.RootElement.GetProperty("subjectName").GetString());
+        Assert.True(json.RootElement.GetProperty("subjectReused").GetBoolean());
+        Assert.Equal(1, json.RootElement.GetProperty("cardsCreated").GetInt32());
+
+        // La materia del nombre del archivo NO se creó.
+        using var despues = JsonDocument.Parse(await cliente.GetStringAsync("/api/subjects"));
+        Assert.DoesNotContain(despues.RootElement.EnumerateArray(),
+            s => s.GetProperty("name").GetString() == "[TEST] Nombre Ignorado");
+    }
 }

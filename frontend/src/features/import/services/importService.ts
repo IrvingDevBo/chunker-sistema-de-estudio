@@ -50,8 +50,8 @@ export const importService = {
    * round-trip (que reconcilia notas existentes por GUID). Manda solo el contenido,
    * mismo patrón copiar/pegar que importMarkdown (sin acceso al vault).
    */
-  importCourse: async (content: string): Promise<CourseImportSummary> => {
-    const res = await axiosClient.post<CourseImportSummary>('/import/course', { content })
+  importCourse: async (content: string, subjectId?: string): Promise<CourseImportSummary> => {
+    const res = await axiosClient.post<CourseImportSummary>('/import/course', { content, subjectId })
     return res.data
   },
 }

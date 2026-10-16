@@ -81,3 +81,25 @@ crear sus tarjetas igual que una nota escrita durante un pomodoro.
 - **WHEN** el usuario ya estudió offline y crea sus notas a mano en la materia
 - **THEN** esas notas aparecen en la materia como cualquier otra, con su estado de
   cierre
+
+### Requirement: Importar notas y tarjetas desde una materia
+
+La página de una materia SHALL ofrecer "Importar notas y tarjetas", que carga un
+archivo o texto en el formato de `FORMATO-CARGA-IA.md` (temas > notas > tarjetas
+`pregunta :: respuesta`). Todo lo importado SHALL quedar asociado a LA MATERIA ACTUAL,
+ignorando el nombre `materia:` del encabezado. La UI SHALL mostrar el resumen de
+conteos (temas, notas, tarjetas) o, si el formato es inválido, el motivo del rechazo
+sin crear nada.
+
+#### Scenario: Todo queda en la materia actual
+
+- **WHEN** el usuario importa desde una materia un archivo cuyo encabezado nombra otra materia
+- **THEN** los temas, notas y tarjetas quedan en la materia actual
+- **AND** no se crea ni se usa la materia nombrada en el archivo
+- **AND** se muestra el resumen de conteos
+
+#### Scenario: Formato inválido no crea nada
+
+- **WHEN** el archivo importado tiene un formato inválido
+- **THEN** la UI muestra el motivo del rechazo
+- **AND** no se crea ningún tema, nota ni tarjeta

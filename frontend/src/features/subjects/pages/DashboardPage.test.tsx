@@ -9,9 +9,11 @@
 // tarjeta); mockearlas aísla el test en lo que importa — qué recibe y
 // renderiza por materia — sin levantar un backend real.
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Subject } from '../types'
+import type { NotasSinTarjetas } from '../../study/types'
 
 vi.mock('../../auth/hooks/useAuth', () => ({
   useAuth: () => ({ user: { userId: 'u1', email: 'test@test.local', name: '[TEST] Irving' }, logout: vi.fn() }),
@@ -115,9 +117,19 @@ vi.mock('../../stats/services/statsService', () => ({
 vi.mock('../../metrics/services/metricsService', () => ({
   metricsService: { get: vi.fn().mockRejectedValue(new Error('sin metricas')) },
 }))
+// Notas sin tarjeta configurables por test (grupo 2.1). Por defecto falla, como antes.
+let notasSinTarjetasParaTest: NotasSinTarjetas | null = null
 vi.mock('../../study/services/studyService', () => ({
-  studyService: { getNotasSinTarjetas: vi.fn().mockRejectedValue(new Error('sin notas')) },
+  studyService: {
+    getNotasSinTarjetas: vi.fn(() =>
+      notasSinTarjetasParaTest ? Promise.resolve(notasSinTarjetasParaTest) : Promise.reject(new Error('sin notas')),
+    ),
+  },
 }))
+
+beforeEach(() => {
+  notasSinTarjetasParaTest = null
+})
 
 async function renderDashboard() {
   const { DashboardPage } = await import('./DashboardPage')
@@ -253,5 +265,152 @@ describe('DashboardPage — robustez del texto de reviewsDue', () => {
     const tarjeta = screen.getByText('[TEST] Negativa').closest('li')!
     expect(tarjeta).not.toHaveTextContent('para repasar hoy')
     expect(tarjeta).toHaveTextContent(/25\/12\/2026|2026-12-25/)
+  })
+})
+
+// Tarea 2.1 (ui-hub-jerarquia-y-cierre-guiado): el chip de cierre es un estado
+// quieto — aparece SOLO si la materia tiene notas sin tarjetas (LHTL: la señal de
+// recuperación pendiente, sin ruido cuando no hay nada que cerrar).
+describe('DashboardPage — chip "N sin tarjetas" en la tarjeta calma', () => {
+  const nota = (id: string, subjectId: string) => ({
+    id,
+    title: `Nota ${id}`,
+    subjectName: 'x',
+    topicName: 't',
+    topicId: 'tema-1',
+    subjectId,
+    daysSinceCreation: 2,
+  })
+
+  it('muestra "2 sin tarjetas" solo en la materia que tiene notas sin tarjetas', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes, materiaSinRepasosPendientes]
+    notasSinTarjetasParaTest = {
+      total: 2,
+      notes: [nota('n1', 'materia-1'), nota('n2', 'materia-1')],
+    }
+    await renderDashboard()
+    const conNotas = (await screen.findByText('2 sin tarjetas')).closest('li')!
+    expect(conNotas).toHaveTextContent('[TEST] Con repasos')
+    const alDia = screen.getByText('[TEST] Al día').closest('li')!
+    expect(alDia).not.toHaveTextContent(/sin tarjetas/)
+  })
+
+  it('sin notas sin tarjetas no hay chip en ninguna tarjeta', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    notasSinTarjetasParaTest = { total: 0, notes: [] }
+    await renderDashboard()
+    const tarjeta = screen.getByText('[TEST] Con repasos').closest('li')!
+    expect(tarjeta).not.toHaveTextContent(/sin tarjetas/)
+  })
+})
+
+// Tarea 2.3: acción destructiva fuera del hub (calma + evita borrados por error).
+describe('DashboardPage — tarjeta sin "Eliminar"', () => {
+  it('la tarjeta de materia no ofrece "Eliminar"', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    await renderDashboard()
+    expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument()
+  })
+})
+
+// Tarea 1.3: el alta se oculta hasta pedirla (el hub se dedica a estudiar, no a administrar).
+describe('DashboardPage — "+ Nueva materia" colapsado', () => {
+  it('el formulario está oculto y se expande al activar el botón', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    const user = userEvent.setup()
+    await renderDashboard()
+    expect(screen.queryByPlaceholderText(/Ej\. React/i)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '+ Nueva materia' }))
+    expect(screen.getByPlaceholderText(/Ej\. React/i)).toBeInTheDocument()
+  })
+})
+
+vi.mock('../../videos/services/videosService', () => ({
+  videosService: { getAll: vi.fn().mockResolvedValue([]) },
+}))
+
+// Tarea 4.3: el cuerpo de la tarjeta abre el modal; "Empezar" no.
+describe('DashboardPage — tarjeta abre el modal informativo', () => {
+  it('clic en el nombre abre el modal; "Empezar" no lo abre; la tarjeta es un botón enfocable', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    const user = userEvent.setup()
+    await renderDashboard()
+    await user.click(screen.getByRole('link', { name: /▶ Empezar/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '[TEST] Con repasos' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('3 para repasar hoy')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('clic en el cuerpo de la tarjeta (fuera del nombre) abre el modal', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    const user = userEvent.setup()
+    await renderDashboard()
+    await user.click(screen.getByText(/3 para repasar hoy/))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+// Tarea 5.2: puerta canónica "Continuar".
+describe('DashboardPage — acción primaria "Continuar"', () => {
+  it('muestra "▶ Continuar: [materia]" con la de lastActivity más reciente', async () => {
+    subjectsParaTest = [
+      { ...materiaConRepasosPendientes, lastActivity: '2026-10-01T10:00:00Z' },
+      { ...materiaSinRepasosPendientes, lastActivity: '2026-10-10T10:00:00Z' },
+    ]
+    await renderDashboard()
+    const link = screen.getByRole('link', { name: '▶ Continuar: [TEST] Al día' })
+    expect(link).toHaveAttribute('href', '/estudiar?subject=materia-2')
+  })
+
+  it('sin actividad muestra el fallback "Empezá a estudiar — elegí una materia"', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    await renderDashboard()
+    expect(screen.getByRole('link', { name: 'Empezá a estudiar — elegí una materia' })).toHaveAttribute('href', '/estudiar')
+    expect(screen.queryByText(/Continuar:/)).not.toBeInTheDocument()
+  })
+})
+
+// Pasada independiente (modo B): bordes del chip "sin tarjetas" y de "Continuar".
+describe('DashboardPage — bordes del chip y de Continuar', () => {
+  const nota = (id: string, subjectId: string) => ({
+    id, title: `Nota ${id}`, subjectName: 'x', topicName: 't', topicId: 'tema-1', subjectId, daysSinceCreation: 2,
+  })
+
+  it('con una sola nota sin tarjetas el chip dice "1 sin tarjetas"', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    notasSinTarjetasParaTest = { total: 1, notes: [nota('n1', 'materia-1')] }
+    await renderDashboard()
+    expect(await screen.findByText('1 sin tarjetas')).toBeInTheDocument()
+  })
+
+  it('las notas de una materia inexistente en el hub no generan chip en ninguna tarjeta', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    notasSinTarjetasParaTest = { total: 2, notes: [nota('n1', 'otra'), nota('n2', 'otra')] }
+    await renderDashboard()
+    const tarjeta = screen.getByText('[TEST] Con repasos').closest('li')!
+    expect(tarjeta).not.toHaveTextContent(/sin tarjetas/)
+  })
+
+  it('cada materia muestra su propio conteo, no el total', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes, materiaSinRepasosPendientes]
+    notasSinTarjetasParaTest = {
+      total: 3, notes: [nota('n1', 'materia-1'), nota('n2', 'materia-1'), nota('n3', 'materia-2')],
+    }
+    await renderDashboard()
+    const a = (await screen.findByText('2 sin tarjetas')).closest('li')!
+    expect(a).toHaveTextContent('[TEST] Con repasos')
+    expect(screen.getByText('1 sin tarjetas').closest('li')).toHaveTextContent('[TEST] Al día')
+  })
+
+  it('Continuar con empate de lastActivity elige la primera de la lista y no usa barras ni %', async () => {
+    const t = '2026-10-10T10:00:00Z'
+    subjectsParaTest = [
+      { ...materiaConRepasosPendientes, lastActivity: t },
+      { ...materiaSinRepasosPendientes, lastActivity: t },
+    ]
+    await renderDashboard()
+    expect(screen.getAllByRole('link', { name: /▶ Continuar:/ })).toHaveLength(1)
   })
 })

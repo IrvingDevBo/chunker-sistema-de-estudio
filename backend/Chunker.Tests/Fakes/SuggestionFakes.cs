@@ -26,7 +26,7 @@ public class FakeCardRepositoryParaSugerencias : FakeRepository<Card>, ICardRepo
         => throw new NotSupportedException();
 
     /// <summary>La cola due del test: todo lo sembrado en Items.</summary>
-    public Task<List<Card>> ListDueAsync(DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default)
+    public Task<List<Card>> ListDueAsync(DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, IReadOnlyCollection<Guid>? topicIds = null, CancellationToken ct = default)
         => Task.FromResult(Items.ToList());
 
     public Task<int> CountDueAsync(DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default)

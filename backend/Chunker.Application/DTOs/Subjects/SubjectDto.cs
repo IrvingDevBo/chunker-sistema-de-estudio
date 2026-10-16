@@ -10,6 +10,9 @@ namespace Chunker.Application.DTOs.Subjects;
 /// próximo repaso (el más cercano), <paramref name="LastActivity"/> la última vez que
 /// se empezó a estudiar la materia y <paramref name="ReviewUrgency"/> la urgencia
 /// colapsada por materia ("vencido" | "aTiempo" | "opcional", valor de SuggestionUrgency.Name()).
+/// <paramref name="LastTopicId"/>/<paramref name="LastTopicName"/> son el último tema estudiado
+/// (el del pomodoro de LastActivity), para el cierre guiado del hub (change ui-hub-jerarquia-y-cierre-guiado);
+/// null si la materia nunca tuvo un pomodoro.
 /// Viajan en este mismo DTO (no en un endpoint paralelo) para que el hub haga una sola llamada.
 /// </summary>
 public record SubjectDto(
@@ -22,4 +25,6 @@ public record SubjectDto(
     int ReviewsDue,
     DateTime? NextReview,
     DateTime? LastActivity,
-    string ReviewUrgency);
+    string ReviewUrgency,
+    Guid? LastTopicId = null,
+    string? LastTopicName = null);

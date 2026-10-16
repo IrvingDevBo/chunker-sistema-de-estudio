@@ -19,6 +19,10 @@ public interface ICardService
     /// </summary>
     Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default);
 
+    /// <summary>Cola acotada por materias Y/O temas (intersección). Null o vacío = sin ese filtro.</summary>
+    Task<List<DueCardDto>> GetDueAsync(
+        IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, CancellationToken ct = default);
+
     Task<int> CountDueAsync(CancellationToken ct = default);
 
     /// <summary>Conteo de repasos pendientes de las materias dadas (null o vacío = todas).</summary>

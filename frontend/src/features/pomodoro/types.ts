@@ -78,6 +78,8 @@ export interface PomodoroState {
   completed: number
   /** Notas guardadas durante esta sesión de estudio. */
   notesSaved: number
+  /** Cierre guiado: id de la última nota escrita en este pomodoro (para ir a crear sus tarjetas). */
+  lastNoteId?: string
   /** Fase 7.3: duraciones REALES medidas, en segundos (se mandan al completar). */
   actualFocusSec?: number
   actualNotesSec?: number

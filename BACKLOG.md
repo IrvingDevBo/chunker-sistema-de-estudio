@@ -34,6 +34,9 @@
 - **Exportar `Card.Metaphor` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (decisión pendiente desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
 - **Deuda cosmética: identificadores locales en español** — hacer oportunistamente (no amerita una fase dedicada).
 
+- **Marca con/sin pomodoro por nota y estadísticas de pomodoros por nota** — candidato a change aparte. Hoy `PomodoroSession` liga a `Subject` y `Topic` pero no a `Note`, y `Note` no sabe su origen; requeriría campo nuevo con migración. Evaluar contra LHTL ficha 14 (métricas de producto) en un explore antes de proponer.
+- **Puente ronda -> repaso (matiz tras `ui-hub-jerarquia-y-cierre-guiado`):** el cierre guiado de la ronda ya ofrece "Calificá en repaso" acotado a los TEMAS de la ronda (`/repaso?topics=`), pero NO precarga solo las tarjetas falladas. El candidato original (Prioridad 1) sigue en espera; revisar si este enlace ya alcanza antes de retomarlo.
+
 ### Prioridad 3 — Bloqueado o largo plazo
 
 - **Fase 5.5 — FSRS + vista de grafo**: entrenar FSRS con `ReviewLog` real y agregar vista de grafo de `NoteLink`. Bloqueada hasta autorizar librerías (D-29/D-30) y acumular semanas de `ReviewLog`.

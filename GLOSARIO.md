@@ -150,6 +150,16 @@ Solo cambian los nombres de componentes, hooks y carpetas. **Las rutas de React 
 | Alternador de tema | `ThemeToggle` / `ThemeProvider` | Nuevo (change `tema-claro-oscuro-y-paleta`): `shared/theme`; botón en cada cabecera |
 | Señal de enfoque | `FocusSignal` | Nuevo: `shared/focus`; cabecera teal estática solo mientras se recupera de memoria |
 | Preset de color de materia | `SUBJECT_PRESETS` / `nearestPreset` | Nuevo: `shared/subjectColor`; 7 colores Okabe-Ito, mapeo en el render |
+| Continuar (materia) | `pickContinueSubject` / `ContinueTarget` | Nuevo (change `ui-hub-jerarquia-y-cierre-guiado`): `subjects/lib/continueSubject.ts`; materia de `lastActivity` más reciente |
+| Último tema | `LastTopicId` / `LastTopicName` | Nuevo: en `SubjectAggregate`/`SubjectDto`; tema del pomodoro que fija `LastActivity`; derivado, no persistido |
+| Modal informativo (peek) | `SubjectPeekModal` | Nuevo: `subjects/components`; solo lectura, abre desde la tarjeta de materia |
+| Importar a materia existente | `ImportIntoSubject` / `subjectId` | Nuevo: `CourseImportRequestDto.SubjectId` opcional; ignora el `materia:` del archivo |
+| Etapas de cierre (nota) | `NoteStages` / `noteStages` | Nuevo: `notes/components` + `notes/utils/closure.ts`; estudiada · nota · tarjetas, nunca % |
+| Conteo de cierre (tema) | `TopicClosureCount` / `topicClosureLabel` | Nuevo: "N notas · M sin cerrar" |
+| Nueva nota (formulario) | `NewNoteForm` | Nuevo: alta de nota directo en un tema, colapsada |
+| Lote de tarjetas (parser) | `parseCardLines` | Nuevo: `pregunta :: respuesta`, parte en el primer `::`, devuelve válidas e inválidas |
+| Cierre guiado | (sin símbolo único) | Concepto: paso siguiente ofrecido tras pomodoro/ronda, nunca obligatorio. Vive en `StudyPage` y `RoundsPage` |
+| Filtro por tema (repaso) | `topics` (query) / `topicIds` | Nuevo: `GET /reviews/due?topics=`; `RoundDto.TopicIds` derivado de `RoundTopic` |
 
 ### A.5 Controllers y servicios (backend)
 

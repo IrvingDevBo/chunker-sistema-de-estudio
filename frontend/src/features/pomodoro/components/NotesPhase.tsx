@@ -11,7 +11,7 @@ interface Props {
   estado: PomodoroState
   /** Fase 7.3: las notas ahora se CRONOMETRAN hacia arriba, no hacia abajo. */
   msTranscurridos: number
-  onNotaGuardada: () => void
+  onNotaGuardada: (noteId?: string) => void
   onDescansar: () => void
 }
 
@@ -48,14 +48,14 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
     setGuardando(true)
     try {
       if (dictado.escuchando) dictado.detener()
-      await notesService.create({
+      const nota = await notesService.create({
         topicId: estado.topicId,
         title: titulo.trim(),
         body: cuerpo.trim(),
         metaphor: metafora.trim() || null,
         difficulty: dificultad === '' ? null : dificultad,
       })
-      onNotaGuardada() // suma al contador y pasa al descanso
+      onNotaGuardada(nota?.id) // suma al contador, recuerda la nota y pasa al descanso
     } catch (err) {
       setError(getApiErrorMessage(err))
       setGuardando(false)

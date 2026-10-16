@@ -374,17 +374,44 @@ export function RoundsPage() {
         </header>
         <main className="content estrecho">
           {ronda.closedAt && (
-            <section className="card banner-evaluar">
+            /* CIERRE GUIADO DE RONDA. QUÉ: secuencia corta de pasos que cierran el ciclo, con
+               "Calificá en repaso" como paso final destacado (teal) acotado a los temas de la
+               ronda. POR QUÉ (LHTL, recuperación + repaso espaciado): la ronda sola NO escribe en
+               la agenda SM-2; sin calificar en repaso ese esfuerzo no entra al espaciado. Se
+               ofrece en el momento natural, sin obligar (todo lo demás sigue disponible). */
+            <section className="card banner-evaluar" aria-label="Cerrá la ronda">
               <strong>✅ Ronda lista para evaluar</strong>
-              <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
-              <div className="acciones-nota">
-                <button onClick={() => copiar(true)}>
-                  {promptCopiado ? '✅ Copiado' : '📋 Copiar para evaluar'}
-                </button>
-                <button className="ghost pequeno" onClick={() => copiar(false)}>
-                  {mdCopiado ? '✅ Copiado' : '📋 Copiar solo la ronda'}
-                </button>
-              </div>
+              <ol className="cierre-ronda-pasos">
+                <li>
+                  <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
+                  <div className="acciones-nota">
+                    <button onClick={() => copiar(true)}>
+                      {promptCopiado ? '✅ Copiado' : '📋 Copiar para evaluar'}
+                    </button>
+                    <button className="ghost pequeno" onClick={() => copiar(false)}>
+                      {mdCopiado ? '✅ Copiado' : '📋 Copiar solo la ronda'}
+                    </button>
+                  </div>
+                </li>
+                <li className="cierre-ronda-final">
+                  <p className="muted">
+                    La ronda sola no entra a la agenda de repaso: califica estas tarjetas en repaso
+                    para que el espaciado las programe.
+                  </p>
+                  <p className="cierre-guiado">
+                    <Link className="boton-link" to={ronda.topicIds && ronda.topicIds.length > 0 ? `/repaso?topics=${ronda.topicIds.join(',')}` : '/repaso'}>
+                      🔁 Calificá en repaso
+                    </Link>
+                  </p>
+                  {/* METODOLOGÍA (LHTL fichas 5 y 7): breve y calmo; orienta sin imponer. */}
+                  <p className="microtexto-pedagogico cierre-ronda-metodo">
+                    Mientras estás entendiendo un tema, enfocarte en él tiene sentido. Cuando ya lo
+                    manejas, la metodología sugiere repasar todo mezclado: el repaso espaciado e
+                    intercalado enseña a elegir qué estrategia usar, no solo a ejecutarla.{' '}
+                    <Link to="/repaso">Repasar todo</Link>
+                  </p>
+                </li>
+              </ol>
             </section>
           )}
           <section className="card">

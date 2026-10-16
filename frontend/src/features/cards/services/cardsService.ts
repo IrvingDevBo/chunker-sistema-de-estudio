@@ -51,9 +51,11 @@ export const cardsService = {
    * (D4/D7 de ui-hub-repaso-y-mezclas: lanzar una mezcla o "Repasar esta
    * materia" es el mismo filtro, solo cambia cuántas materias entran).
    */
-  getDue: async (subjectIds?: string[]): Promise<DueCard[]> => {
+  getDue: async (subjectIds?: string[], topicIds?: string[]): Promise<DueCard[]> => {
     const subjects = subjectIds && subjectIds.length > 0 ? subjectIds.join(',') : undefined
-    const res = await axiosClient.get<DueCard[]>('/reviews/due', { params: { subjects } })
+    // Cierre guiado de ronda: `topics` acota además por tema (intersección con materias en el backend).
+    const topics = topicIds && topicIds.length > 0 ? topicIds.join(',') : undefined
+    const res = await axiosClient.get<DueCard[]>('/reviews/due', { params: { subjects, topics } })
     return res.data
   },
 

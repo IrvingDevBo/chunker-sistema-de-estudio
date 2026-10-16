@@ -61,7 +61,11 @@ public record RoundDetailDto(
     DateTime CreatedAt,
     DateTime? ClosedAt,
     List<string> Topics,
-    List<RoundItemDto> Items);
+    List<RoundItemDto> Items,
+    // Cierre guiado: ids de los temas ancla de la ronda (derivado de RoundTopic, sin columna
+    // nueva). Permite que "Calificá en repaso" acote /repaso a esos temas. Opcional y al final
+    // para no romper a quien construye el DTO a mano.
+    List<Guid>? TopicIds = null);
 
 /// <summary>Fila del historial de rondas (lista de /rondas).</summary>
 public record RoundSummaryDto(

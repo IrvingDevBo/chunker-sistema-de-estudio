@@ -120,9 +120,13 @@ public class CardService : ICardService
     public Task<List<DueCardDto>> GetDueAsync(CancellationToken ct = default) =>
         GetDueAsync(null, ct);
 
-    public async Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
+    public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default) =>
+        GetDueAsync(subjectIds, null, ct);
+
+    public async Task<List<DueCardDto>> GetDueAsync(
+        IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, CancellationToken ct = default)
     {
-        var due = await _cards.ListDueAsync(DateTime.UtcNow, subjectIds, ct);
+        var due = await _cards.ListDueAsync(DateTime.UtcNow, subjectIds, topicIds, ct);
         if (due.Count == 0) return new();
 
         // Señal anti-ilusión (Fase 5.4d): se calcula por tarjeta desde su

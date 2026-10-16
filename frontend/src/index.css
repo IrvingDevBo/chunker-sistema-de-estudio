@@ -411,11 +411,14 @@ button.ghost.danger:hover:not(:disabled) {
 @media (min-width: 900px) {
   .content.tablero {
     display: grid;
-    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+    /* QUÉ: acción de estudio arriba a todo el ancho, materias como columna principal
+       y stats/alta como columna lateral subordinada. POR QUÉ: la lectura va de lo que
+       se HACE (estudiar) a lo que se MIRA (cifras), no al revés (hub-jerarquía 1.2). */
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
     grid-template-areas:
-      "top top"
-      "cta principal"
-      "nueva principal"
+      "cta cta"
+      "principal top"
+      "principal nueva"
       "footer footer";
     align-items: start;
   }
@@ -426,12 +429,6 @@ button.ghost.danger:hover:not(:disabled) {
 
   .content.tablero > .cta-estudiar {
     grid-area: cta;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .content.tablero > .cta-estudiar .cta-botones {
-    flex-direction: column;
   }
 
   .content.tablero > .nueva-materia {
@@ -788,9 +785,40 @@ button.mic.activo {
   white-space: nowrap;
 }
 
+/* QUÉ: la acción de estudio del hub es el elemento dominante (tamaño mayor). POR QUÉ:
+   jerarquía por tamaño reusando tokens, sin paleta nueva (1.1). */
+.cta-estudiar h2 {
+  font-size: var(--text-xl);
+}
+
+.cta-estudiar .boton-link:first-child {
+  font-size: var(--text-lg);
+  padding: var(--space-4) var(--space-8);
+}
+
+/* Chip quieto de cierre en la tarjeta calma (2.2): informativo, sin color de alarma. */
+.chip-quieto {
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-3);
+  color: var(--muted);
+  width: fit-content;
+}
+
 .boton-link:hover {
   background: color-mix(in srgb, var(--accent-fill) 80%, black);
   color: white;
+}
+
+/* Cierre guiado (6.2): la acción principal del cierre de estudio, más grande que las salidas. */
+.cierre-guiado {
+  margin: var(--space-3) 0;
+  text-align: center;
+}
+
+.cierre-guiado .boton-link {
+  display: inline-block;
+  font-size: var(--text-lg);
+  padding: var(--space-4) var(--space-8);
 }
 
 /* ==================== Fase 2 — Biblioteca / chunking ==================== */
@@ -1143,9 +1171,13 @@ input[type='file'] {
   gap: var(--space-1);
 }
 
+/* QUÉ: cifras chicas y apagadas. POR QUÉ: invertir la jerarquía (1.1): las métricas
+   dejan de ser lo más grande del hub y la acción de estudio pasa a dominar; despriorizar
+   el producto también en lo visual (LHTL ficha 14). */
 .stat-numero {
-  font-size: var(--text-lg);
-  font-weight: var(--fw-bold);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2042,4 +2074,101 @@ input[type='file'] {
   font-size: var(--text-sm);
   font-weight: var(--fw-bold);
   text-align: center;
+}
+
+/* --- Modal informativo de materia (ui-hub-jerarquia-y-cierre-guiado, 4.4) ---
+   QUÉ: tarjeta abrible + modal peek solo lectura. POR QUÉ: teal (--accent-fill) solo para
+   la puerta "Entrar a la materia"; pendientes con color de estado; lo informativo en gris
+   calmo (--muted). Sin barras ni %. */
+.subject-card-abrible { cursor: pointer; }
+.subject-card-abrir {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.subject-card-abrir:hover { text-decoration: underline; }
+.peek-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, black 55%, transparent);
+}
+.peek-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5, var(--space-4));
+  width: min(32rem, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.peek-pendiente { color: var(--danger-text); font-weight: var(--fw-semibold); }
+.peek-temas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.peek-contexto { font-size: var(--text-sm); }
+.peek-acciones { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.peek-entrar { background: var(--accent-fill); color: #fff; }
+
+/* ==================== Vista nota-protagonista (grupos 8 y 9) ==================== */
+.nota-protagonista {
+  font-size: var(--text-lg);
+  white-space: pre-wrap;
+}
+
+/* Pipeline por nota: etapas quietas, sin barra ni porcentaje. */
+.nota-etapas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.nota-etapas .etapa-pendiente {
+  font-weight: 600;
+}
+
+.conteo-tema {
+  font-size: var(--text-xs);
+}
+
+.lote-tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lote-tarjetas textarea {
+  width: 100%;
+}
+
+/* Cierre guiado de ronda (7.2): secuencia corta; el paso final (repaso) va destacado en teal
+   mediante .cierre-guiado .boton-link (ya definido). Solo layout aquí. */
+.cierre-ronda-pasos {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cierre-ronda-final .cierre-guiado {
+  text-align: left;
+}
+
+.cierre-ronda-metodo {
+  margin-top: var(--space-2);
 }

@@ -40,7 +40,7 @@ SHALL ser obligatorio: el usuario puede continuar o cerrar sin crear las tarjeta
 En la pantalla de cierre de una ronda, además de la exportación para evaluación que
 ya existe, la UI SHALL mostrar la secuencia de pasos que cierran la ronda, con el
 paso final —calificar en repaso— destacado y accionable (lleva a repaso acotado a
-los temas de la ronda). El paso NO SHALL ser obligatorio. La ronda por sí sola no
+los temas de la ronda, mediante el filtro opcional `topics` de la cola de repaso). El paso NO SHALL ser obligatorio. La ronda por sí sola no
 escribe en la agenda de repaso; la señal deja claro que sin calificar en repaso ese
 trabajo no entra en la agenda.
 
@@ -59,3 +59,23 @@ trabajo no entra en la agenda.
 
 - **WHEN** la pantalla de cierre muestra la secuencia
 - **THEN** el usuario puede salir sin calificar en repaso (la señal no bloquea)
+
+#### Scenario: Mensaje de metodología en el cierre de ronda
+
+- **WHEN** el usuario ve la pantalla de cierre de una ronda
+- **THEN** ve un mensaje breve y calmo: enfocar por tema tiene sentido mientras se está
+  entendiendo; una vez sólido, la metodología sugiere repasar todo mezclado (repaso
+  espaciado e intercalado)
+
+#### Scenario: Opción de repasar todo sin filtro de tema
+
+- **WHEN** el usuario ve el cierre de la ronda
+- **THEN** junto a la acción principal acotada hay una acción secundaria "Repasar todo"
+  que lleva a repaso sin filtro de tema
+
+#### Scenario: Filtro de repaso por tema
+
+- **WHEN** se pide la cola de repaso con `topics` (ids de tema)
+- **THEN** solo entran las vencidas de esos temas; combinado con `subjects` es la
+  intersección; sin el parámetro el comportamiento no cambia; `topics` sin ningún id
+  válido devuelve cola vacía

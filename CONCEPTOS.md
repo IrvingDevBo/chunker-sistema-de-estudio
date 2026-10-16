@@ -1022,3 +1022,50 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
 - **D5 — Los hex de la spec son relleno/marca; el TEXTO puede usar una variante más clara del mismo matiz** (`--accent-text`) cuando el hex fijado no alcanza AA sobre el fondo (p. ej. en oscuro). Registrado en la spec `visual-theme`, requisito de contraste.
 
 - **Resumen para repasar:** (1) tokens + atributo > clases por componente; (2) anti-flash = decidir el tema antes del render; (3) lógica pura de tema (`resolveInitialTheme`) = testeable; (4) mapear en render > migrar datos; (5) paleta Okabe-Ito por accesibilidad; (6) la señal de enfoque marca el momento de recuperar, no decora; (7) el contraste AA se verifica por par texto/fondo en cada tema.
+
+## Novedades — Conceptos del change `ui-hub-jerarquia-y-cierre-guiado`
+
+*(2026-10-16 — resumen breve para repasar; el detalle vive en `openspec/changes/ui-hub-jerarquia-y-cierre-guiado/design.md`. Aquí solo las decisiones de ALCANCE: qué se decidió, la alternativa descartada y por qué. El código lleva comentarios QUÉ/POR QUÉ; esto es el índice.)*
+
+- **Jerarquía del hub por tamaño, reusando tokens.**
+  - *Qué:* la acción de estudio pasa a ser lo más grande; las estadísticas bajan a `--text-sm`/`--muted`. Se editan tamaños y grilla, sin paleta nueva.
+  - *Alternativa descartada:* clases nuevas por componente.
+  - *Por qué:* no escala y duplica el sistema. LHTL ficha 14: despriorizar métricas de producto también en lo visual, no solo en el dato.
+
+- **Tarjeta calma + modal informativo "peek" (solo lectura).**
+  - *Qué:* la tarjeta muestra nombre, "Empezar", chip quieto "N sin tarjetas" y repaso del día; el detalle (desglose por tema, última vez, contexto) vive en `SubjectPeekModal`, que se abre desde el cuerpo de la tarjeta. Es un control enfocable real; "Empezar" usa `stopPropagation`; cierra con clic afuera o Escape.
+  - *Alternativa descartada:* que el modal reemplace `/materia/:id`, o un `div` clickeable sin foco.
+  - *Por qué:* mezclaría MIRAR con ACTUAR (la página sigue siendo la accionable; "Eliminar" salió del hub hacia ella) y un `div` sin foco rompe teclado y lectores de pantalla.
+
+- **"Continuar" sobre `LastActivity` + "último tema" derivado.**
+  - *Qué:* `pickContinueSubject` (función pura) elige la materia de actividad más reciente; el backend suma `LastTopicId`/`LastTopicName` al agregado, tomados del MISMO pomodoro que fija `LastActivity` (StartedAt máximo). Derivado por consulta, sin columna ni migración.
+  - *Alternativa descartada:* endpoint nuevo de sesiones.
+  - *Por qué:* casi todo el dato ya estaba servido; y una sola puerta "Continuar" elimina dos botones con la misma etiqueta (rastro de información, Nielsen #4). Al salir ambos campos de la misma fila, no pueden contradecirse.
+
+- **Cierre guiado: prominente, nunca obligatorio.**
+  - *Qué:* tras el pomodoro, "crear tarjetas de esta nota" es la acción principal; tras la ronda, una secuencia corta que termina en "Calificá en repaso" (`/repaso?topics=`).
+  - *Alternativa descartada:* forzar el paso.
+  - *Por qué:* rompería "nota ahora, tarjetas después" y suma carga justo tras el foco. Se asegura la recuperación activa guiando, sin coaccionar; una ronda sin calificar no entra a SM-2, y la señal lo hace explícito.
+
+- **Estado de cierre como ETAPAS por nota y CONTEO agregado, nunca barra ni %.**
+  - *Qué:* `NoteStages` ("estudiada · nota · tarjetas pendientes") solo a nivel nota; `TopicClosureCount` ("N notas · M sin cerrar") por tema; chip "N sin tarjetas" por materia. Lógica pura en `closure.ts`.
+  - *Alternativa descartada:* barra de progreso, % o línea de tiempo.
+  - *Por qué:* un % premia "llenar la barra" (ilusión de competencia, ficha 14). Se muestra qué falta, no cuánto se logró.
+
+- **Pegar lote: pegar -> revisar -> guardar.**
+  - *Qué:* `CardsEditor` parsea `pregunta :: respuesta` (parte en el PRIMER `::`), muestra un preview con las líneas inválidas señaladas y guarda solo las válidas, una por una sobre ESTA nota (`POST /notes/{id}/cards`).
+  - *Alternativa descartada:* `cards/lote` (crea una nota contenedora NUEVA, no sirve aquí) y auto-importar sin revisión.
+  - *Por qué:* decidir qué merece recuperarse es la mitad del estudio; el usuario cura.
+
+- **Importar a una materia existente (`subjectId` opcional en `POST /import/course`).**
+  - *Qué:* `ImportIntoSubject` manda el id; el servicio asocia TODO a esa materia e IGNORA el `materia:` del archivo. Id inexistente = rechazo sin escribir. Si la materia destino es de Trabajo, no se crean tarjetas aunque haya `fecha-estudio`.
+  - *Alternativa descartada:* endpoint nuevo, o dejar que el nombre del archivo decida.
+  - *Por qué:* reusa parser y backdating sin duplicarlos; estando dentro de una materia el archivo no debe apuntar a otra. Al ser opcional, el comportamiento histórico no cambia.
+
+- **Filtro por tema en repaso (`topics=`, `topicIds`).**
+  - *Qué:* `GET /reviews/due?topics=A,B` acota por tema; con `subjects` es la INTERSECCIÓN (AND). Mismo parseo tolerante y fail-closed que `subjects` (un `topics` presente pero sin ids válidos devuelve cola vacía, nunca "todo"). `RoundDto.TopicIds` (derivado de `RoundTopic`, sin columna) alimenta el enlace "Calificá en repaso".
+  - *Alternativa descartada:* un endpoint propio para "repasar esta ronda".
+  - *Por qué:* mismo patrón que las mezclas (un filtro, varias pantallas). Fail-closed: ante un filtro roto es más seguro no mostrar nada que mostrar tarjetas ajenas.
+
+- **Resumen para repasar:** (1) jerarquía visual = tamaño, no paleta nueva; (2) calma en la tarjeta, detalle on-demand; (3) mirar (modal) != actuar (página); (4) derivar por consulta > guardar columnas; (5) guiar el cierre sin obligarlo; (6) etapas/conteos, jamás % ni barras; (7) revisar antes de guardar un lote; (8) filtros opcionales y compatibles hacia atrás, fail-closed.
+- **Pendiente:** la verificación en navegador (grupo 10) sigue sin hacerse; no se registraron bugs en el apply.

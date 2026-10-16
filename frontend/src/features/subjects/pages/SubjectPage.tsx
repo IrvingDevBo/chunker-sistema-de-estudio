@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../services/subjectsService'
 import { statsService } from '../../stats/services/statsService'
@@ -9,6 +9,10 @@ import type { Metrics } from '../../metrics/types'
 import { videosService } from '../../videos/services/videosService'
 import type { Video } from '../../videos/types'
 import type { Subject } from '../types'
+import { topicsService } from '../../topics/services/topicsService'
+import { notesService } from '../../notes/services/notesService'
+import { ImportIntoSubject } from '../components/ImportIntoSubject'
+import { TopicClosureCount } from '../../notes/components/TopicClosureCount'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 /**
@@ -18,6 +22,7 @@ import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
  */
 export function SubjectPage() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [materia, setMateria] = useState<Subject | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -73,10 +78,55 @@ export function SubjectPage() {
       .catch((err) => setErrorVideos(getApiErrorMessage(err)))
   }
 
+  // Conteo de cierre por tema ("N notas · M sin cerrar"). QUÉ: texto quieto sobre
+  // cuántas notas faltan por cerrar con tarjetas. POR QUÉ: señala el siguiente paso
+  // sin barra ni % (nada que "llenar"). Tolera fallos: sin conteo, la página sigue igual.
+  const [temasCierre, setTemasCierre] = useState<{ id: string; name: string; notes: { cards: number }[] }[]>([])
+  useEffect(() => {
+    if (!materiaId) return
+    let vigente = true
+    topicsService
+      .getBySubject(materiaId)
+      .then((temas) =>
+        Promise.all(
+          temas.map((t) =>
+            notesService
+              .getByTopic(t.id)
+              .catch(() => [])
+              .then((notes) => ({ id: t.id, name: t.name, notes })),
+          ),
+        ),
+      )
+      .then((r) => {
+        if (vigente) setTemasCierre(r)
+      })
+      .catch(() => {
+        if (vigente) setTemasCierre([])
+      })
+    return () => {
+      vigente = false
+    }
+  }, [materiaId])
+
   const resumenTiempo = (m: Metrics | null): string => {
     if (!m) return '—'
     if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min de foco (sin estimar)`
     return `${m.totalActualMin} min de foco, de ${m.totalEstimatedMin} estimados`
+  }
+
+  // QUÉ: "Eliminar" vive aquí, no en la tarjeta del hub (grupo 2.3). POR QUÉ: es una
+  // acción destructiva y poco frecuente; sacarla del hub lo deja calmo y evita
+  // borrados por error. Se conserva el confirm nativo de antes.
+  async function eliminar() {
+    if (!materia) return
+    const etiqueta = materia.type === 'Trabajo' ? 'el proyecto' : 'la materia'
+    if (!window.confirm(`¿Eliminar ${etiqueta} "${materia.name}"?`)) return
+    try {
+      await subjectsService.remove(materia.id)
+      navigate('/')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
   }
 
   useEffect(() => {
@@ -142,6 +192,11 @@ export function SubjectPage() {
                 </Link>
               </div>
             </div>
+            <div className="materia-accesos">
+              <button type="button" className="ghost danger pequeno" onClick={eliminar}>
+                Eliminar
+              </button>
+            </div>
           </section>
         )}
 
@@ -151,7 +206,7 @@ export function SubjectPage() {
             {materia.description && <p className="muted">{materia.description}</p>}
             <div className="cta-botones">
               <Link to={`/estudiar?subject=${materia.id}`} className="boton-link">
-                🍅 Empezar a estudiar
+                🍅 Estudiar esta materia
               </Link>
             </div>
 
@@ -206,6 +261,24 @@ export function SubjectPage() {
               </div>
             </div>
 
+            {temasCierre.some((t) => t.notes.length > 0) && (
+              <div className="materia-accesos">
+                <p className="muted">
+                  <strong>Temas</strong>
+                </p>
+                <ul className="plan-hoy-lista">
+                  {temasCierre.map((t) => (
+                    <li key={t.id}>
+                      {t.name} <TopicClosureCount notes={t.notes} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Grupo 11.2: importar notas/tarjetas a ESTA materia (ignora `materia:` del archivo). */}
+            <ImportIntoSubject subjectId={materia.id} />
+
             {mostrarVideos && (
               <div className="materia-accesos materia-videos">
                 <p className="muted">
@@ -230,6 +303,11 @@ export function SubjectPage() {
                 )}
               </div>
             )}
+            <div className="materia-accesos">
+              <button type="button" className="ghost danger pequeno" onClick={eliminar}>
+                Eliminar
+              </button>
+            </div>
           </section>
         )}
       </main>

@@ -235,6 +235,21 @@ export function StudyPage() {
               cerrando ciclos, no con sesiones heroicas.
             </p>
             {error && <p className="error">{error}</p>}
+            {/* CIERRE GUIADO (LHTL: recuperación activa). QUÉ: acción principal teal que lleva
+                a la nota recién escrita para crear sus tarjetas. POR QUÉ: la nota sin tarjetas
+                no entra a repaso; se ofrece en el momento natural, sin forzar (abajo siguen
+                "otro pomodoro" y "terminar"). Solo en estudio y si el pomodoro dejó nota. */}
+            {!estado.isWork && estado.lastNoteId && (
+              <p className="cierre-guiado">
+                <Link
+                  className="boton-link"
+                  to={`/biblioteca?subject=${estado.subjectId}&topic=${estado.topicId}&note=${estado.lastNoteId}`}
+                  onClick={() => timer.salir()}
+                >
+                  ✍️ Crear las tarjetas de esta nota
+                </Link>
+              </p>
+            )}
             <div className="acciones-nota">
               <button onClick={otroPomodoro}>
                 {estado.isWork ? '💼 Otro bloque' : '🍅 Otro pomodoro'}
@@ -319,8 +334,8 @@ export function StudyPage() {
           <NotesPhase
             estado={estado}
             msTranscurridos={timer.msTranscurridos}
-            onNotaGuardada={() => {
-              timer.marcarNotaGuardada()
+            onNotaGuardada={(noteId) => {
+              timer.marcarNotaGuardada(noteId)
               pasarADescanso()
             }}
             onDescansar={pasarADescanso}

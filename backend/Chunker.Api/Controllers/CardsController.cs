@@ -72,16 +72,21 @@ public class CardsController : ControllerBase
     [HttpGet("reviews/due")]
     [ProducesResponseType(typeof(List<DueCardDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DueCardDto>>> GetDue(
-        [FromQuery] string? subjects, CancellationToken ct)
+        [FromQuery] string? subjects, [FromQuery] string? topics, CancellationToken ct)
     {
         var ids = ParseSubjectIds(subjects);
+        // `topics=A,B` (ids de tema): acota además por tema; con `subjects` es la intersección.
+        // Mismo parseo tolerante y mismo fail-closed que `subjects`. Sin él, nada cambia.
+        var topicIds = ParseSubjectIds(topics);
+        if (!string.IsNullOrWhiteSpace(topics) && topicIds!.Count == 0)
+            return Ok(new List<DueCardDto>());
         // CONCEPTO: filtro fail-closed. Si `subjects` se envió pero ningún id es válido,
         // la respuesta es VACÍA; no se llama al servicio con "sin filtro". Por qué: un filtro
         // que se rompe no debe ensancharse en silencio y mostrar tarjetas de materias no pedidas.
         if (!string.IsNullOrWhiteSpace(subjects) && ids!.Count == 0)
             return Ok(new List<DueCardDto>());
 
-        return Ok(await _cards.GetDueAsync(ids, ct));
+        return Ok(await _cards.GetDueAsync(ids, topicIds, ct));
     }
 
     /// <summary>Cuántas tocan hoy (badge del tablero). Acepta el mismo filtro `subjects` que la cola.</summary>

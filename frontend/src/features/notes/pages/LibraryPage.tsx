@@ -9,6 +9,7 @@ import { vocabulario, type Subject, type SubjectType } from '../../subjects/type
 import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { NoteDetail } from '../components/NoteDetail'
+import { NewNoteForm } from '../components/NewNoteForm'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { journalService, type JournalEntry } from '../../pomodoro/services/journalService'
 import { notesService } from '../services/notesService'
@@ -369,6 +370,18 @@ export function LibraryPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {/* 9.3: nota nueva directo en el tema (sin pomodoro); queda abierta, lista
+            para crearle sus tarjetas. */}
+        {topicId && (
+          <NewNoteForm
+            topicId={topicId}
+            onCreada={(n) => {
+              setNotas((prev) => [n, ...prev])
+              setAbierta(n.id)
+            }}
+          />
         )}
 
         {topicId && notas.length === 0 && !error && (

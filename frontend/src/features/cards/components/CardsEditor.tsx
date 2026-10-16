@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { cardsService } from '../services/cardsService'
+import { parseCardLines } from '../../notes/utils/closure'
 import type { Card } from '../types'
 
 interface Props {
@@ -34,6 +35,10 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   const [metaphor, setMetaphor] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // --- Lote `pregunta :: respuesta`: pegar -> revisar (preview) -> guardar.
+  const [loteAbierto, setLoteAbierto] = useState(false)
+  const [loteTexto, setLoteTexto] = useState('')
+  const [loteRevision, setLoteRevision] = useState<ReturnType<typeof parseCardLines> | null>(null)
 
   useEffect(() => {
     cardsService
@@ -56,6 +61,34 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
       setQuestion('')
       setAnswer('')
       setMetaphor('')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  /**
+   * Guarda las tarjetas VÁLIDAS del lote ya revisado, una por una sobre ESTA nota.
+   * DECISIÓN: se usa POST /notes/{id}/cards y no /topics/{id}/cards/lote porque el
+   * endpoint de lote crea una nota contenedora NUEVA; aquí las tarjetas deben
+   * colgar de la nota protagonista. Las inválidas nunca se envían.
+   */
+  async function guardarLote() {
+    if (!loteRevision || loteRevision.cards.length === 0) return
+    setError(null)
+    setGuardando(true)
+    let lista = cards
+    try {
+      for (const c of loteRevision.cards) {
+        const nueva = await cardsService.create(noteId, c.question, c.answer)
+        lista = [...lista, nueva]
+        setCards(lista)
+        onTotalCambio(lista.length)
+      }
+      setLoteTexto('')
+      setLoteRevision(null)
+      setLoteAbierto(false)
     } catch (err) {
       setError(getApiErrorMessage(err))
     } finally {
@@ -138,7 +171,94 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
 
   return (
     <div className="cards-editor">
-      <p className="muted etiqueta-seccion">🃏 Tarjetas de repaso:</p>
+      <p className="muted etiqueta-seccion">🃏 Crear tarjetas (preguntas para recuperar de memoria):</p>
+
+      {/* ACCIÓN PRINCIPAL de la vista: crear tarjetas. Va ANTES de la lista de
+          existentes, que queda como estado calmo. */}
+      <form className="agregar-card" onSubmit={crear}>
+        <input
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Pregunta (sin '::')"
+          maxLength={500}
+          required
+        />
+        <input
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
+          placeholder="Respuesta"
+          maxLength={8000}
+          required
+        />
+        {/* Fase 7.5: opcional. Se revela SOLO tras la respuesta al repasar —
+            verla antes sería una pista gratis. */}
+        <input
+          value={metaphor}
+          onChange={(e) => setMetaphor(e.target.value)}
+          placeholder="💡 Metáfora (opcional)"
+          maxLength={2000}
+        />
+        <button type="submit" disabled={guardando || !question.trim() || !answer.trim()}>
+          + Tarjeta
+        </button>
+      </form>
+
+      {/* Lote: secundario respecto del formulario. Flujo pegar -> revisar -> guardar. */}
+      <button type="button" className="ghost pequeno" onClick={() => setLoteAbierto(!loteAbierto)}>
+        📥 Importar tarjetas
+      </button>
+      {loteAbierto && (
+        <div className="lote-tarjetas">
+          <label>
+            Lote de tarjetas
+            <textarea
+              value={loteTexto}
+              onChange={(e) => {
+                setLoteTexto(e.target.value)
+                setLoteRevision(null)
+              }}
+              rows={5}
+              placeholder="pregunta :: respuesta (una por línea)"
+            />
+          </label>
+          <button
+            type="button"
+            className="ghost"
+            disabled={!loteTexto.trim()}
+            onClick={() => setLoteRevision(parseCardLines(loteTexto))}
+          >
+            Revisar
+          </button>
+          {loteRevision && (
+            <div className="lote-revision">
+              <ul className="lista-cards">
+                {loteRevision.cards.map((c, i) => (
+                  <li key={i}>
+                    <div className="card-texto">
+                      <strong>{c.question}</strong>
+                      <span className="muted">{c.answer}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {loteRevision.invalid.map((l) => (
+                <p key={l.line} className="error">
+                  Línea {l.line} inválida (falta «pregunta :: respuesta»): {l.text}
+                </p>
+              ))}
+              <button
+                type="button"
+                disabled={guardando || loteRevision.cards.length === 0}
+                onClick={guardarLote}
+              >
+                {guardando
+                  ? 'Guardando…'
+                  : `Guardar ${loteRevision.cards.length} ${loteRevision.cards.length === 1 ? 'tarjeta' : 'tarjetas'}`}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {cards.length === 0 && (
         <span className="muted">— sin tarjetas; convierte lo esencial en pregunta/respuesta —</span>
@@ -206,33 +326,6 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
         ))}
       </ul>
 
-      <form className="agregar-card" onSubmit={crear}>
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Pregunta (sin '::')"
-          maxLength={500}
-          required
-        />
-        <input
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          placeholder="Respuesta"
-          maxLength={8000}
-          required
-        />
-        {/* Fase 7.5: opcional. Se revela SOLO tras la respuesta al repasar —
-            verla antes sería una pista gratis. */}
-        <input
-          value={metaphor}
-          onChange={(e) => setMetaphor(e.target.value)}
-          placeholder="💡 Metáfora (opcional)"
-          maxLength={2000}
-        />
-        <button type="submit" className="ghost" disabled={guardando || !question.trim() || !answer.trim()}>
-          + Tarjeta
-        </button>
-      </form>
       {error && <p className="error">{error}</p>}
     </div>
   )

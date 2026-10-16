@@ -7,10 +7,10 @@ import { plansService } from '../../plans/services/plansService'
 import type { DailyPlan } from '../../plans/types'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { statsService, type Stats } from '../../stats/services/statsService'
-import { metricsService } from '../../metrics/services/metricsService'
-import type { Metrics } from '../../metrics/types'
 import { studyService } from '../../study/services/studyService'
-import type { NotasSinTarjetas } from '../../study/types'
+import type { NotaSinTarjetas, NotasSinTarjetas } from '../../study/types'
+import { SubjectPeekModal } from '../components/SubjectPeekModal'
+import { pickContinueSubject } from '../lib/continueSubject'
 import { useSubjects } from '../hooks/useSubjects'
 import type { Subject, SubjectType } from '../types'
 import { SubjectColorPicker } from '../../../shared/subjectColor/SubjectColorPicker'
@@ -32,13 +32,6 @@ function leerPestana(): PestanaHub {
   } catch {
     return 'Materias'
   }
-}
-
-/** Resumen estimado-vs-real de una tarjeta. `undefined` = aún cargando o falló. */
-function resumenMetricas(m: Metrics | undefined): string {
-  if (!m) return '—'
-  if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min reales (sin estimar)`
-  return `${m.totalActualMin} de ${m.totalEstimatedMin} min estimados`
 }
 
 /**
@@ -76,42 +69,63 @@ function ordenarPorUrgencia(items: Subject[]): Subject[] {
  * Lista de materias o de proyectos (Fase 8.1), en tarjetas de grilla (tarea 1.3
  * de navegacion-por-materia). Se extrae como componente porque el tablero pinta
  * la misma vista con distinto filtro. Si está vacía no se renderiza.
- * `pomodorosPorNombre` es null mientras /stats no llegó; la relación es por
- * NOMBRE porque el DTO de /stats no trae id (limitación conocida).
  */
 function ListaSubjects({
   titulo,
   items,
-  onDelete,
-  pomodorosPorNombre,
-  metricas,
+  sinTarjetasPorMateria,
+  notasSinTarjetas,
 }: {
   titulo: string
   items: Subject[]
-  onDelete: (id: string, name: string) => void
-  pomodorosPorNombre: Record<string, number> | null
-  metricas: Record<string, Metrics>
+  sinTarjetasPorMateria: Record<string, number>
+  notasSinTarjetas: NotaSinTarjetas[]
 }) {
+  // QUÉ: materia cuyo modal informativo está abierto (null = ninguno). POR QUÉ: estado
+  // local y descartable; el modal es solo lectura, no cambia datos (4.3).
+  const [abierta, setAbierta] = useState<Subject | null>(null)
   if (items.length === 0) return null
   return (
     <section className="card">
       <h2>{titulo}</h2>
       <ul className="subjects-grid">
         {items.map((s) => (
-          <li key={s.id} className="subject-card subject-tint" style={subjectColorStyle(s.color)}>
+          <li
+            key={s.id}
+            className="subject-card subject-tint subject-card-abrible"
+            style={subjectColorStyle(s.color)}
+            onClick={() => setAbierta(s)}
+          >
+            {/* QUÉ: tarjeta calma (2.2) cuyo CUERPO abre el modal informativo (4.3). Siempre
+                visible: nombre + color, "Empezar", chip quieto de cierre y repaso del día.
+                POR QUÉ: el detalle (pomodoros, min, métricas) vive en el modal. El control
+                enfocable REAL es el botón del nombre (teclado/lectores); el onClick del <li>
+                solo extiende el área de clic para el mouse. "Empezar" hace stopPropagation
+                para no abrir el modal. */}
             <div className="subject-card-cabecera">
               <strong>
-                {/* Tareas 3.1 y 4.1: materias y proyectos abren su pantalla de detalle. */}
-                <Link to={`/materia/${s.id}`}>{s.name}</Link>
+                <button
+                  type="button"
+                  className="subject-card-abrir"
+                  aria-haspopup="dialog"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setAbierta(s)
+                  }}
+                >
+                  {s.name}
+                </button>
               </strong>
             </div>
-            {s.description && <span className="muted">{s.description}</span>}
             <div className="subject-card-datos muted">
-              <span>🍅 {pomodorosPorNombre === null ? '—' : (pomodorosPorNombre[s.name] ?? 0)} pomodoros</span>
-              <span>{resumenMetricas(metricas[s.id])}</span>
               {/* D1/D2 (ui-hub-repaso-y-mezclas): el dato de repaso se SUMA, no decora;
                   sin badge ni color de alarma, aunque la urgencia sea "vencido". */}
               {lineaRepaso(s) && <span>{lineaRepaso(s)}</span>}
+              {/* 2.1/2.2: chip QUIETO de cierre — solo si hay notas sin tarjetas
+                  (recuperación pendiente, LHTL). Sin color de alarma. */}
+              {(sinTarjetasPorMateria[s.id] ?? 0) > 0 && (
+                <span className="chip chip-quieto">{sinTarjetasPorMateria[s.id]} sin tarjetas</span>
+              )}
             </div>
             <div className="subject-card-acciones">
               {/* Tarea 1.4: empezar directo, con esta materia ya elegida en el setup. */}
@@ -119,20 +133,22 @@ function ListaSubjects({
                 to={`/estudiar?subject=${s.id}`}
                 className="boton-link pequeno"
                 title="Empezar a estudiar esta materia"
+                onClick={(e) => e.stopPropagation()}
               >
                 ▶ Empezar
               </Link>
-              {/* Fase 8.4: acceso directo al estimado-vs-real de esta materia. */}
-              <Link to={`/metricas?subject=${s.id}`} className="boton-link secundario pequeno" title="Métricas">
-                📊
-              </Link>
-              <button className="ghost danger pequeno" onClick={() => onDelete(s.id, s.name)}>
-                Eliminar
-              </button>
+              {/* 2.3: "Eliminar" salió del hub; vive en SubjectPage (zona de administración). */}
             </div>
           </li>
         ))}
       </ul>
+      {abierta && (
+        <SubjectPeekModal
+          subject={abierta}
+          notesWithoutCards={notasSinTarjetas.filter((n) => n.subjectId === abierta.id)}
+          onClose={() => setAbierta(null)}
+        />
+      )}
     </section>
   )
 }
@@ -146,7 +162,7 @@ function ListaSubjects({
  */
 export function DashboardPage() {
   const { user, logout } = useAuth()
-  const { subjects, loading, error, create, remove } = useSubjects()
+  const { subjects, loading, error, create } = useSubjects()
 
   // Tarea 1.2: el tablero muestra UNA lista a la vez (materias o proyectos),
   // con selector que cuenta cada una. La pestaña elegida se recuerda.
@@ -161,37 +177,13 @@ export function DashboardPage() {
   }
   const materias = ordenarPorUrgencia(subjects.filter((s) => s.type !== 'Trabajo'))
   const proyectos = subjects.filter((s) => s.type === 'Trabajo')
-
-  // Tarea 1.3: estimado-vs-real por tarjeta. Una petición por materia; si una
-  // falla, su tarjeta muestra "—" y no afecta a las demás.
-  const [metricas, setMetricas] = useState<Record<string, Metrics>>({})
-  const idsKey = subjects.map((s) => s.id).join(',')
-  useEffect(() => {
-    const ids = idsKey ? idsKey.split(',') : []
-    let vigente = true
-    Promise.allSettled(ids.map((id) => metricsService.get(id))).then((resultados) => {
-      if (!vigente) return
-      const mapa: Record<string, Metrics> = {}
-      for (const r of resultados) {
-        if (r.status === 'fulfilled') mapa[r.value.subjectId] = r.value
-      }
-      setMetricas(mapa)
-    })
-    return () => {
-      vigente = false
-    }
-  }, [idsKey])
+  const destinoContinuar = pickContinueSubject(subjects)
 
   // Seguimiento (PRD §5.7): racha, repasos de hoy, totales.
   const [stats, setStats] = useState<Stats | null>(null)
   useEffect(() => {
     statsService.get().then(setStats).catch(() => setStats(null))
   }, [])
-
-  // Pomodoros por materia, desde /stats (relación por nombre; ver ListaSubjects).
-  const pomodorosPorNombre = stats
-    ? Object.fromEntries(stats.bySubject.map((x) => [x.subject, x.pomodoros]))
-    : null
 
   // Plan de HOY (Fase 5.3): lo que planeaste anoche. Se muestra como accesos
   // directos a esos temas — retoma el hilo sin pensar qué tocaba.
@@ -207,6 +199,18 @@ export function DashboardPage() {
   useEffect(() => {
     studyService.getNotasSinTarjetas().then(setSinTarjetas).catch(() => setSinTarjetas(null))
   }, [])
+
+  // QUÉ: conteo de notas sin tarjetas AGRUPADO por materia (grupo 2.1). POR QUÉ: la
+  // tarjeta calma muestra un chip quieto "N sin tarjetas" solo donde hay algo por
+  // cerrar; reusa el endpoint existente en vez de sumar uno nuevo.
+  const sinTarjetasPorMateria: Record<string, number> = {}
+  for (const n of sinTarjetas?.notes ?? []) {
+    sinTarjetasPorMateria[n.subjectId] = (sinTarjetasPorMateria[n.subjectId] ?? 0) + 1
+  }
+
+  // QUÉ: el alta de materia/proyecto arranca COLAPSADA (1.3). POR QUÉ: crear materias
+  // es administración, ocasional; el hub debe dedicarse a empezar a estudiar.
+  const [mostrarAlta, setMostrarAlta] = useState(false)
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -224,21 +228,11 @@ export function DashboardPage() {
       await create({ name, description: description || null, color, type })
       setName('')
       setDescription('')
+      setMostrarAlta(false)
     } catch (err) {
       setFormError(getApiErrorMessage(err))
     } finally {
       setSaving(false)
-    }
-  }
-
-  async function handleDelete(id: string, subjectName: string) {
-    // confirm nativo: suficiente para la Fase 0; se reemplazará por un
-    // modal propio cuando exista el sistema de diseño.
-    if (!window.confirm(`¿Eliminar la materia "${subjectName}"?`)) return
-    try {
-      await remove(id)
-    } catch (err) {
-      setFormError(getApiErrorMessage(err))
     }
   }
 
@@ -266,9 +260,19 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="cta-botones">
-            <Link to="/estudiar" className="boton-link">
-              🍅 Empezar a estudiar
-            </Link>
+            {/* QUÉ: puerta canónica (5.2). POR QUÉ: una sola acción primaria que retoma la
+                última materia; las demás puertas llevan etiquetas distintas (tarjeta:
+                "Empezar"; SubjectPage: "Estudiar esta materia") para que no haya dos
+                iguales con distinto comportamiento (rastro de información, Nielsen #4). */}
+            {destinoContinuar.kind === 'continue' ? (
+              <Link to={`/estudiar?subject=${destinoContinuar.subject.id}`} className="boton-link">
+                ▶ Continuar: {destinoContinuar.subject.name}
+              </Link>
+            ) : (
+              <Link to="/estudiar" className="boton-link">
+                Empezá a estudiar — elegí una materia
+              </Link>
+            )}
             <Link to="/videos" className="boton-link secundario">
               🎬 Videos
             </Link>
@@ -279,6 +283,68 @@ export function DashboardPage() {
             <Link to="/metodologia#flujos">¿Cómo se usa esto?</Link>
           </p>
         </section>
+
+        {/* 1.2: orden de lectura = acción de estudio (arriba) → materias → stats y alta
+            (subordinadas). Mismo orden en móvil (DOM) y en escritorio (grid-areas). */}
+        {/* Columna principal del tablero (layout en pantalla ancha): materias y proyectos. */}
+        <div className="tablero-principal">
+        {/* Fase 8.1: materias y proyectos van en secciones SEPARADAS — son dos
+            flujos distintos (adquirir vs. desempeñar) y mezclarlos en una lista
+            obliga a leer el chip para saber qué abre cada uno. */}
+        {loading && <p className="muted">Cargando…</p>}
+        {error && <p className="error">{error}</p>}
+        {!loading && !error && subjects.length === 0 && (
+          <section className="card">
+            <p className="muted">
+              Aún no hay materias ni proyectos. Crea el primero: es el primer paso del
+              hábito (y los hábitos se construyen empezando, no planeando).
+            </p>
+          </section>
+        )}
+
+        {!loading && !error && subjects.length > 0 && (
+          <div className="vista-toggle" role="group" aria-label="Ver materias o proyectos">
+            <button
+              type="button"
+              className={`ghost pequeno ${pestana === 'Materias' ? 'activo' : ''}`}
+              aria-pressed={pestana === 'Materias'}
+              onClick={() => elegirPestana('Materias')}
+            >
+              📚 Materias · {materias.length}
+            </button>
+            <button
+              type="button"
+              className={`ghost pequeno ${pestana === 'Proyectos' ? 'activo' : ''}`}
+              aria-pressed={pestana === 'Proyectos'}
+              onClick={() => elegirPestana('Proyectos')}
+            >
+              💼 Proyectos · {proyectos.length}
+            </button>
+          </div>
+        )}
+
+        {pestana === 'Materias' ? (
+          materias.length === 0 ? (
+            <p className="muted">Todavía no tienes materias. Crea una arriba.</p>
+          ) : (
+            <ListaSubjects
+              titulo="📚 Mis materias"
+              items={materias}
+              sinTarjetasPorMateria={sinTarjetasPorMateria}
+              notasSinTarjetas={sinTarjetas?.notes ?? []}
+            />
+          )
+        ) : proyectos.length === 0 ? (
+          <p className="muted">Todavía no tienes proyectos. Crea uno arriba.</p>
+        ) : (
+          <ListaSubjects
+            titulo="💼 Mis proyectos"
+            items={proyectos}
+            sinTarjetasPorMateria={sinTarjetasPorMateria}
+            notasSinTarjetas={sinTarjetas?.notes ?? []}
+          />
+        )}
+        </div>
 
         {/* Seguimiento y hábitos (PRD §5.7): la racha visible es la
             recompensa del hábito ("don't break the chain", técnica 10). */}
@@ -389,6 +455,12 @@ export function DashboardPage() {
         </section>
 
         <section className="card nueva-materia">
+          {!mostrarAlta ? (
+            <button type="button" className="ghost" onClick={() => setMostrarAlta(true)}>
+              + Nueva materia
+            </button>
+          ) : (
+          <>
           <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
           <p className="muted">
             {type === 'Trabajo' ? (
@@ -447,70 +519,13 @@ export function DashboardPage() {
               {saving ? 'Guardando…' : 'Agregar'}
             </button>
           </form>
+          <button type="button" className="ghost pequeno" onClick={() => setMostrarAlta(false)}>
+            Cancelar
+          </button>
+          </>
+          )}
           {formError && <p className="error">{formError}</p>}
         </section>
-
-        {/* Columna principal del tablero (layout en pantalla ancha): materias y proyectos. */}
-        <div className="tablero-principal">
-        {/* Fase 8.1: materias y proyectos van en secciones SEPARADAS — son dos
-            flujos distintos (adquirir vs. desempeñar) y mezclarlos en una lista
-            obliga a leer el chip para saber qué abre cada uno. */}
-        {loading && <p className="muted">Cargando…</p>}
-        {error && <p className="error">{error}</p>}
-        {!loading && !error && subjects.length === 0 && (
-          <section className="card">
-            <p className="muted">
-              Aún no hay materias ni proyectos. Crea el primero: es el primer paso del
-              hábito (y los hábitos se construyen empezando, no planeando).
-            </p>
-          </section>
-        )}
-
-        {!loading && !error && subjects.length > 0 && (
-          <div className="vista-toggle" role="group" aria-label="Ver materias o proyectos">
-            <button
-              type="button"
-              className={`ghost pequeno ${pestana === 'Materias' ? 'activo' : ''}`}
-              aria-pressed={pestana === 'Materias'}
-              onClick={() => elegirPestana('Materias')}
-            >
-              📚 Materias · {materias.length}
-            </button>
-            <button
-              type="button"
-              className={`ghost pequeno ${pestana === 'Proyectos' ? 'activo' : ''}`}
-              aria-pressed={pestana === 'Proyectos'}
-              onClick={() => elegirPestana('Proyectos')}
-            >
-              💼 Proyectos · {proyectos.length}
-            </button>
-          </div>
-        )}
-
-        {pestana === 'Materias' ? (
-          materias.length === 0 ? (
-            <p className="muted">Todavía no tienes materias. Crea una arriba.</p>
-          ) : (
-            <ListaSubjects
-              titulo="📚 Mis materias"
-              items={materias}
-              onDelete={handleDelete}
-              pomodorosPorNombre={pomodorosPorNombre}
-              metricas={metricas}
-            />
-          )
-        ) : proyectos.length === 0 ? (
-          <p className="muted">Todavía no tienes proyectos. Crea uno arriba.</p>
-        ) : (
-          <ListaSubjects
-            titulo="💼 Mis proyectos"
-            items={proyectos}
-            onDelete={handleDelete}
-            pomodorosPorNombre={pomodorosPorNombre}
-            metricas={metricas}
-          />
-        )}
-        </div>
 
         {/* Tarea 2.4 (navegacion-por-materia): "Otros" son funciones de uso ocasional,
             fuera del flujo de estudio. Puente es una vista para el planificador externo

@@ -47,5 +47,5 @@ public class ImportController : ControllerBase
     [ProducesResponseType(typeof(CourseImportSummaryDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<CourseImportSummaryDto>> ImportCourse(
         CourseImportRequestDto request, CancellationToken ct) =>
-        Ok(await _courseImport.ImportCourseAsync(request.Content, ct));
+        Ok(await _courseImport.ImportCourseAsync(request.Content, request.SubjectId, ct));
 }

@@ -72,3 +72,11 @@ describe('ReviewPage — parsing del filtro ?subjects= (D4/D7)', () => {
     expect(getDueMock).toHaveBeenCalledWith([' a ', 'b'])
   })
 })
+
+describe('ReviewPage — filtro ?topics= (cierre guiado de ronda)', () => {
+  it('con ?topics=t1,t2 pasa los ids de tema como segundo argumento', async () => {
+    await renderReviewPage('/repaso?topics=t1,t2')
+    await screen.findByText(/repaso/i)
+    expect(getDueMock).toHaveBeenCalledWith(undefined, ['t1', 't2'])
+  })
+})

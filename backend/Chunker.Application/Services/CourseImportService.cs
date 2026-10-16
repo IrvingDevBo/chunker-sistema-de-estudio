@@ -8,7 +8,7 @@ namespace Chunker.Application.Services;
 
 public interface ICourseImportService
 {
-    Task<CourseImportSummaryDto> ImportCourseAsync(string content, CancellationToken ct = default);
+    Task<CourseImportSummaryDto> ImportCourseAsync(string content, Guid? subjectId = null, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -48,7 +48,7 @@ public class CourseImportService : ICourseImportService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CourseImportSummaryDto> ImportCourseAsync(string content, CancellationToken ct = default)
+    public async Task<CourseImportSummaryDto> ImportCourseAsync(string content, Guid? subjectId = null, CancellationToken ct = default)
     {
         // DETERMINISMO: "hoy" se resuelve una sola vez y se pasa al parser (que lo
         // usa para rechazar fechas futuras). El scheduler recibirá la fecha ya resuelta.
@@ -63,12 +63,28 @@ public class CourseImportService : ICourseImportService
             return new CourseImportSummaryDto(
                 parsed.Subject ?? string.Empty, false, 0, 0, 0, parsed.RejectionReason);
 
-        // CREAR-O-REUTILIZAR la materia por nombre (coincidencia exacta, trim). POR QUÉ:
-        // el usuario puede subir varios archivos de la misma materia; reutilizarla evita
-        // duplicar la jerarquía y acumula los temas bajo la materia ya existente (spec).
-        var subjectName = parsed.Subject!.Trim();
-        var existingSubjects = await _subjects.ListAsync(s => s.Name == subjectName, ct);
-        var subject = existingSubjects.FirstOrDefault();
+        // MATERIA DESTINO FORZADA (importar DESDE una materia): si llega subjectId, todo
+        // se asocia a ESA materia y se IGNORA el nombre `materia:` del archivo. POR QUÉ:
+        // estando dentro de una materia no tiene sentido que el archivo cree o apunte a
+        // otra. Es opcional: sin subjectId el comportamiento histórico no cambia
+        // (compatibilidad hacia atrás). Si el id no existe se rechaza SIN escribir nada.
+        Subject? subject;
+        if (subjectId is not null)
+        {
+            subject = await _subjects.GetByIdAsync(subjectId.Value, ct);
+            if (subject is null)
+                return new CourseImportSummaryDto(
+                    string.Empty, false, 0, 0, 0, "La materia destino no existe.");
+        }
+        else
+        {
+            // CREAR-O-REUTILIZAR la materia por nombre (coincidencia exacta, trim). POR QUÉ:
+            // el usuario puede subir varios archivos de la misma materia; reutilizarla evita
+            // duplicar la jerarquía y acumula los temas bajo la materia ya existente (spec).
+            var subjectName = parsed.Subject!.Trim();
+            var existingSubjects = await _subjects.ListAsync(s => s.Name == subjectName, ct);
+            subject = existingSubjects.FirstOrDefault();
+        }
         bool subjectReused = subject is not null;
         if (subject is null)
         {
@@ -76,7 +92,7 @@ public class CourseImportService : ICourseImportService
             subject = new Subject
             {
                 Id = Guid.NewGuid(),
-                Name = subjectName,
+                Name = parsed.Subject!.Trim(),
                 Type = subjectType,
                 CreatedAt = DateTime.UtcNow
             };
@@ -89,7 +105,9 @@ public class CourseImportService : ICourseImportService
         // así que no se crean tarjetas ni agendas AUNQUE el archivo traiga #flashcards.
         // El parser solo resuelve StudyDate en Estudio; por eso también condiciona el
         // cálculo del primer repaso a este flag (evita el null en Trabajo).
-        bool isStudy = parsed.StudyDate is not null;
+        // También mira el tipo de la materia destino: importar un archivo de Estudio en un
+        // proyecto de Trabajo existente no debe crear tarjetas ni agendas.
+        bool isStudy = parsed.StudyDate is not null && subject.Type == SubjectType.Study;
 
         // Temas resueltos en ESTA corrida (los ya existentes en la materia + los que
         // vamos creando), para no duplicar un tema que aparezca dos veces en el archivo.

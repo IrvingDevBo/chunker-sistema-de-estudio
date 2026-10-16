@@ -36,3 +36,10 @@ describe('cardsService.getDue — armado del filtro por materias', () => {
     expect(axiosClient.get).toHaveBeenCalledWith('/reviews/due', { params: { subjects: 'a,a,b' } })
   })
 })
+
+describe('cardsService.getDue — filtro por temas (cierre guiado de ronda)', () => {
+  it('con topicIds, manda topics unidos con comas', async () => {
+    await cardsService.getDue(undefined, ['t1', 't2'])
+    expect(axiosClient.get).toHaveBeenCalledWith('/reviews/due', { params: { subjects: undefined, topics: 't1,t2' } })
+  })
+})

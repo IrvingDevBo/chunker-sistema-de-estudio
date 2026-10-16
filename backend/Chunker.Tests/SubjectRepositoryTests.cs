@@ -124,6 +124,42 @@ public class SubjectRepositoryTests : IDisposable
         Assert.Null(fila.LastActivity);
     }
 
+    // ---------- Último tema estudiado (pomodoro de StartedAt máximo) ----------
+
+    [Fact]
+    public async Task Ultimo_Tema_Es_El_Del_Pomodoro_De_StartedAt_Maximo_Y_Coincide_Con_LastActivity()
+    {
+        var materia = await CrearMateriaAsync("[TEST] Materia ultimo tema");
+        var temaViejo = await CrearTemaAsync(materia.Id, "[TEST] Tema viejo");
+        var temaNuevo = await CrearTemaAsync(materia.Id, "[TEST] Tema nuevo");
+
+        // El más reciente (abandonado) es del tema nuevo; se siembra primero a propósito
+        // para que el resultado no dependa del orden de inserción.
+        await CrearPomodoroAsync(materia.Id, temaNuevo.Id, Ahora.AddHours(-1), completada: false);
+        await CrearPomodoroAsync(materia.Id, temaViejo.Id, Ahora.AddDays(-2), completada: true);
+
+        var agregados = await _repositorio.GetAggregatesAsync(Ahora);
+
+        var fila = agregados.Single(x => x.SubjectId == materia.Id);
+        Assert.Equal(temaNuevo.Id, fila.LastTopicId);
+        Assert.Equal("[TEST] Tema nuevo", fila.LastTopicName);
+        // Coherencia: el tema sale del MISMO pomodoro que fija LastActivity.
+        Assert.Equal(Ahora.AddHours(-1), fila.LastActivity);
+    }
+
+    [Fact]
+    public async Task Materia_Sin_Pomodoros_Reporta_Ultimo_Tema_Nulo()
+    {
+        var materia = await CrearMateriaAsync("[TEST] Materia sin pomodoros (tema)");
+        await CrearTemaAsync(materia.Id, "[TEST] Tema sin pomodoros");
+
+        var agregados = await _repositorio.GetAggregatesAsync(Ahora);
+
+        var fila = agregados.Single(x => x.SubjectId == materia.Id);
+        Assert.Null(fila.LastTopicId);
+        Assert.Null(fila.LastTopicName);
+    }
+
     // ---------- Helpers de siembra (datos [TEST]) ----------
 
     private async Task<Subject> CrearMateriaAsync(string nombre)

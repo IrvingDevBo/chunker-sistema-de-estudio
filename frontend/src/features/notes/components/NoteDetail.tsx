@@ -5,6 +5,7 @@ import { WhyBox } from '../../../shared/components/WhyBox'
 import { CardsEditor } from '../../cards/components/CardsEditor'
 import type { Topic } from '../../topics/types'
 import { VideoLinker } from '../../videos/components/VideoLinker'
+import { NoteStages } from './NoteStages'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
 
@@ -181,7 +182,10 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         </form>
       ) : (
         <>
-          <p className="nota-cuerpo">{nota.body}</p>
+          {/* Nota PROTAGONISTA: texto completo, antes que cualquier otra cosa.
+              Se ve la nota mientras se escriben las preguntas (recuperación activa). */}
+          <p className="nota-cuerpo nota-protagonista">{nota.body}</p>
+          <NoteStages note={nota} />
           {nota.metaphor && <p className="muted">💡 {nota.metaphor}</p>}
         </>
       )}
@@ -263,7 +267,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
       {error && <p className="error">{error}</p>}
 
       <div className="acciones-nota">
-        <button type="button" onClick={copiarMarkdown}>
+        <button type="button" className="ghost pequeno" onClick={copiarMarkdown}>
           {copiado ? '✅ ¡Copiado!' : '📋 Copiar markdown'}
         </button>
         {!editando && (

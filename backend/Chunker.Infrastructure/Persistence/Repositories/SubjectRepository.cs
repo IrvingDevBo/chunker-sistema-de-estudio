@@ -45,6 +45,13 @@ public class SubjectRepository : ISubjectRepository
             {
                 SubjectId = g.Key,
                 LastActivity = g.Max(p => (DateTime?)p.StartedAt),
+                // Último tema: id + nombre del pomodoro más reciente (mismo criterio que
+                // LastActivity: StartedAt máximo, sin filtrar CompletedAt). Derivado por
+                // consulta, sin columna nueva ni migración. Subconsulta correlacionada
+                // que EF traduce a SQL; el nombre sale del Topic del propio pomodoro.
+                Last = g.OrderByDescending(p => p.StartedAt)
+                    .Select(p => new { p.TopicId, TopicName = p.Topic!.Name })
+                    .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -66,7 +73,9 @@ public class SubjectRepository : ISubjectRepository
                     id,
                     ag?.ReviewsDue ?? 0,
                     ag?.NextReview,
-                    act?.LastActivity);
+                    act?.LastActivity,
+                    act?.Last?.TopicId,
+                    act?.Last?.TopicName);
             })
             .ToList();
     }

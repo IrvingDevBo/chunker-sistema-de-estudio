@@ -26,6 +26,12 @@ export function ReviewPage() {
     return raw ? raw.split(',').filter(Boolean) : undefined
   }, [searchParams])
 
+  // Cierre guiado de ronda: `?topics=` acota a los temas de la ronda recién cerrada.
+  const topicIds = useMemo(() => {
+    const raw = searchParams.get('topics')
+    return raw ? raw.split(',').filter(Boolean) : undefined
+  }, [searchParams])
+
   const [cola, setCola] = useState<DueCard[]>([])
   const [cargando, setCargando] = useState(true)
   const [revelada, setRevelada] = useState(false)
@@ -39,12 +45,12 @@ export function ReviewPage() {
 
   useEffect(() => {
     setCargando(true)
-    const cargar = deliberada ? cardsService.getDeliberate() : cardsService.getDue(subjectIds)
+    const cargar = deliberada ? cardsService.getDeliberate() : (topicIds ? cardsService.getDue(subjectIds, topicIds) : cardsService.getDue(subjectIds))
     cargar
       .then(setCola)
       .catch((err) => setError(getApiErrorMessage(err)))
       .finally(() => setCargando(false))
-  }, [deliberada, subjectIds])
+  }, [deliberada, subjectIds, topicIds])
 
   const actual = cola[0] ?? null
 

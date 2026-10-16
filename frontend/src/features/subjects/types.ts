@@ -26,6 +26,11 @@ export interface Subject {
   /** Próximo repaso agendado (el más cercano); null si la materia no tiene tarjetas agendadas. */
   nextReview: string | null
   reviewUrgency: ReviewUrgency
+  /** Última vez que se empezó a estudiar la materia (max StartedAt de sus pomodoros); null si nunca. */
+  lastActivity?: string | null
+  /** Último tema estudiado (el del pomodoro de lastActivity); null si no hay pomodoros. */
+  lastTopicId?: string | null
+  lastTopicName?: string | null
 }
 
 export interface CreateSubject {

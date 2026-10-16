@@ -22,7 +22,10 @@ let videos: Video[] = []
 const getAllVideosMock = vi.fn(() => Promise.resolve(videos))
 
 vi.mock('../services/subjectsService', () => ({
-  subjectsService: { getById: vi.fn(() => Promise.resolve(materiaBase)) },
+  subjectsService: {
+    getById: vi.fn(() => Promise.resolve(materiaBase)),
+    remove: vi.fn(() => Promise.resolve()),
+  },
 }))
 vi.mock('../../stats/services/statsService', () => ({
   statsService: { get: vi.fn(() => Promise.reject(new Error('sin stats'))) },
@@ -32,6 +35,11 @@ vi.mock('../../metrics/services/metricsService', () => ({
 }))
 vi.mock('../../videos/services/videosService', () => ({
   videosService: { getAll: getAllVideosMock },
+}))
+
+const importCourseMock = vi.fn()
+vi.mock('../../import/services/importService', () => ({
+  importService: { importCourse: (...args: unknown[]) => importCourseMock(...args) },
 }))
 
 beforeEach(() => {
@@ -103,5 +111,61 @@ describe('SubjectPage — repasar esta materia (D7)', () => {
     await renderSubjectPage()
     const boton = await screen.findByRole('link', { name: /repasar esta materia/i })
     expect(boton).toHaveAttribute('href', '/repaso?subjects=materia-1')
+  })
+})
+
+// Tarea 2.3 (ui-hub-jerarquia-y-cierre-guiado): "Eliminar" vive en la página de la
+// materia (zona de administración), no en la tarjeta del hub.
+describe('SubjectPage — eliminar materia', () => {
+  it('ofrece "Eliminar" y pide confirmación antes de borrar', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    await renderSubjectPage()
+    await user.click(await screen.findByRole('button', { name: /eliminar/i }))
+    expect(confirmSpy).toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+})
+
+// Grupo 11.2: importar notas y tarjetas DESDE la materia. Todo queda en la materia
+// actual (se manda su id) sin importar el nombre `materia:` del archivo.
+describe('SubjectPage — importar notas y tarjetas', () => {
+  const ARCHIVO = '---\nmateria: Otra\ntipo: Estudio\nfecha-estudio: 2026-01-01\n---\n## Tema: T\n'
+
+  async function abrirPanel() {
+    const user = userEvent.setup()
+    await renderSubjectPage()
+    await user.click(await screen.findByRole('button', { name: /Importar notas y tarjetas/ }))
+    return user
+  }
+
+  it('manda el contenido con el id de la materia actual y muestra el resumen de conteos', async () => {
+    importCourseMock.mockResolvedValueOnce({
+      subjectName: '[TEST] Álgebra', subjectReused: true, topicsCreated: 2,
+      notesCreated: 3, cardsCreated: 5, rejectionReason: null, accepted: true,
+    })
+    const user = await abrirPanel()
+    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.paste(ARCHIVO)
+    await user.click(screen.getByRole('button', { name: 'Importar' }))
+
+    expect(importCourseMock).toHaveBeenCalledWith(ARCHIVO, 'materia-1')
+    expect(await screen.findByText(/2 tema\(s\)/)).toBeInTheDocument()
+    expect(screen.getByText(/3 nota\(s\)/)).toBeInTheDocument()
+    expect(screen.getByText(/5 tarjeta\(s\)/)).toBeInTheDocument()
+  })
+
+  it('si el formato es inválido muestra el motivo y que no se creó nada', async () => {
+    importCourseMock.mockResolvedValueOnce({
+      subjectName: '', subjectReused: false, topicsCreated: 0, notesCreated: 0,
+      cardsCreated: 0, rejectionReason: 'Falta el campo obligatorio materia.', accepted: false,
+    })
+    const user = await abrirPanel()
+    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.paste('basura')
+    await user.click(screen.getByRole('button', { name: 'Importar' }))
+
+    expect(await screen.findByText(/Falta el campo obligatorio/)).toBeInTheDocument()
+    expect(screen.getByText(/No se creó nada/)).toBeInTheDocument()
   })
 })
