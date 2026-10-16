@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
@@ -228,6 +229,7 @@ export function LibraryPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">📚 Biblioteca</span>
+        <ThemeToggle />
       </header>
 
       <main className="content">

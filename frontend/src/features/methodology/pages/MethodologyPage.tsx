@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useLocation } from 'react-router-dom'
 import { WhyBox } from '../../../shared/components/WhyBox'
 
@@ -82,6 +83,7 @@ export function MethodologyPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">🧭 Metodología</span>
+        <ThemeToggle />
       </header>
 
       <main className="content estrecho">

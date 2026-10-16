@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Anti-flash: fija data-theme ANTES del primer pintado.
+         QUÉ: misma regla que resolveInitialTheme (guardado > sistema).
+         POR QUÉ: si esperara a React, se vería un destello del tema equivocado.
+         La clave debe coincidir con THEME_STORAGE_KEY (src/shared/theme/theme.ts). -->
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('chunker-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
     <title>Chunker — estudia como aprende tu cerebro</title>
   </head>
   <body>

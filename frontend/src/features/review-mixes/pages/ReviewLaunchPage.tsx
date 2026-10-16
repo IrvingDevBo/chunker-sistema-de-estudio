@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../../subjects/services/subjectsService'
@@ -75,6 +76,7 @@ export function ReviewLaunchPage() {
         <Link to="/" className="brand sin-subrayado">
           ← Tablero
         </Link>
+        <ThemeToggle />
       </header>
 
       <main className="content estrecho">

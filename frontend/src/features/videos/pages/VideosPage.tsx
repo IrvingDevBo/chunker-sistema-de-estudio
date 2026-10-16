@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { videosService } from '../services/videosService'
@@ -65,6 +66,7 @@ export function VideosPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">🎬 Videos</span>
+        <ThemeToggle />
       </header>
 
       <main className="content">

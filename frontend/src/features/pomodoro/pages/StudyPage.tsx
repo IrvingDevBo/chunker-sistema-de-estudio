@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { BreakPhase } from '../components/BreakPhase'
@@ -193,6 +194,7 @@ export function StudyPage() {
     <div className="page">
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
+        <ThemeToggle />
       </header>
       <main className="content estrecho">
         <SetupForm onEmpezar={empezar} subjectIdInicial={subjectIdInicial} />

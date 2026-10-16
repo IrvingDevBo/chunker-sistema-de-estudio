@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -83,6 +84,7 @@ export function SettingsPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">⚙️ Ajustes</span>
+        <ThemeToggle />
       </header>
 
       <main className="content estrecho">

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../hooks/useAuth'
@@ -32,6 +33,7 @@ export function RegisterPage() {
     <div className="auth-layout">
       <form className="card auth-card" onSubmit={handleSubmit}>
         <h1 className="brand">🧠 Chunker</h1>
+        <ThemeToggle />
         <p className="muted">Crea tu cuenta (uso local)</p>
 
         <label>

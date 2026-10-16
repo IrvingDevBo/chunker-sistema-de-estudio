@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import {
@@ -106,6 +107,7 @@ export function ImportPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">📥 Importar desde Obsidian</span>
+        <ThemeToggle />
       </header>
 
       <main className="content">
