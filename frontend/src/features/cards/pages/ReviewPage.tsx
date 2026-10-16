@@ -1,10 +1,13 @@
+import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useMemo, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { cardsService } from '../services/cardsService'
 import type { Grade, DueCard } from '../types'
+import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 /**
  * Sesión de repaso espaciado (PRD §5.4). El flujo fuerza el RECUERDO ACTIVO:
@@ -72,6 +75,7 @@ export function ReviewPage() {
         <span className="muted">
           🔁 Repaso · quedan {cola.length} {hechas > 0 && `· hechas ${hechas}`}
         </span>
+        <ThemeToggle />
       </header>
 
       <main className="content estrecho centrado">
@@ -109,12 +113,10 @@ export function ReviewPage() {
 
         {actual && (
           <div className="card tarjeta-repaso">
+            {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
+            {!revelada && <FocusSignal />}
             {/* Contexto del chunk: de qué pieza viene esta tarjeta. */}
-            <p className="chip contexto-chip">
-              <span
-                className="subject-color"
-                style={{ backgroundColor: actual.subjectColor ?? '#64748b' }}
-              />
+            <p className="chip contexto-chip subject-tint" style={subjectColorStyle(actual.subjectColor)}>
               {actual.subjectName} · {actual.topicName} · {actual.noteTitle}
             </p>
 

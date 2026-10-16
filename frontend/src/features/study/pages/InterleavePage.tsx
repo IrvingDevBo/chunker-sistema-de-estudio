@@ -1,4 +1,6 @@
+import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
@@ -7,6 +9,7 @@ import { TextWithCode } from '../../../shared/components/TextWithCode'
 import type { DueCard } from '../../cards/types'
 import { studyService } from '../services/studyService'
 import type { HardStartTopic, InterleavedSession } from '../types'
+import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 const MAX_TEMAS = 3
 
@@ -70,14 +73,16 @@ export function InterleavePage() {
         <header className="topbar">
           <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
           <span className="muted">🔀 Intercalando · {idx + 1}/{sesion.cards.length}</span>
+          <ThemeToggle />
         </header>
         <main className="content estrecho centrado">
           <p className="chip contexto-chip intercalando-chip">
             🔀 Intercalando: {sesion.topics.join(' · ')}
           </p>
           <div className="card tarjeta-repaso">
-            <p className="chip contexto-chip">
-              <span className="subject-color" style={{ backgroundColor: cardActual.subjectColor ?? '#64748b' }} />
+            {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
+            {!revelada && <FocusSignal />}
+            <p className="chip contexto-chip subject-tint" style={subjectColorStyle(cardActual.subjectColor)}>
               {cardActual.subjectName} · {cardActual.topicName}
             </p>
             <p className="pregunta">{cardActual.question}</p>
@@ -113,6 +118,7 @@ export function InterleavePage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">🔀 Intercalar temas</span>
+        <ThemeToggle />
       </header>
       <main className="content estrecho">
         <section className="card">

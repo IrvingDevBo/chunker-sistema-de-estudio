@@ -1,4 +1,6 @@
+import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
@@ -10,6 +12,7 @@ import { studyService } from '../../study/services/studyService'
 import type { HardStartTopic } from '../../study/types'
 import { roundsService } from '../services/roundsService'
 import type { RoundDetail, RoundSummary, RoundResult } from '../types'
+import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 
 const MAX_TEMAS = 3
 
@@ -250,12 +253,14 @@ export function RoundsPage() {
         <header className="topbar">
           <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
           <span className="muted">{turbo || ronda.mode === 'Turbo' ? '⚡ Turbo' : '🎤 Ronda'} · {idx + 1}/{ronda.items.length}</span>
+          <ThemeToggle />
         </header>
         <main className="content estrecho centrado">
           <p className="chip contexto-chip">🎯 {ronda.topics.join(' · ')}</p>
           <div className="card tarjeta-repaso">
-            <p className="chip contexto-chip">
-              <span className="subject-color" style={{ backgroundColor: item.subjectColor ?? '#64748b' }} />
+            {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
+            {!revelada && <FocusSignal />}
+            <p className="chip contexto-chip subject-tint" style={subjectColorStyle(item.subjectColor)}>
               {item.subjectName} · {item.topicName}
             </p>
             <p className="pregunta">{item.question}</p>
@@ -365,6 +370,7 @@ export function RoundsPage() {
         <header className="topbar">
           <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
           <span className="muted">📄 Detalle de ronda</span>
+          <ThemeToggle />
         </header>
         <main className="content estrecho">
           {ronda.closedAt && (
@@ -411,6 +417,7 @@ export function RoundsPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">🎤 Rondas de práctica</span>
+        <ThemeToggle />
       </header>
       <main className="content estrecho">
         {abierta && (

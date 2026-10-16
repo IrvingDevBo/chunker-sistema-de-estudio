@@ -1,3 +1,4 @@
+import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -70,6 +71,9 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
 
   return (
     <div className="fase fase-notas">
+      {/* Señal de enfoque: escribir la nota es recuperación activa. NotesPhase solo
+          se monta en la fase de notas, así desaparece sola al salir. */}
+      <FocusSignal />
       <div className="fase-notas-cabecera">
         <p className="fase-etiqueta">✍️ NOTAS — ¿qué recuerdas de lo que estudiaste?</p>
         {/* Fase 7.3: cronómetro ascendente en AMBOS modos — mide cuánto tomó de
