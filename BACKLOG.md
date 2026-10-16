@@ -10,17 +10,7 @@
 
 ## Candidatos
 
-### Prioridad 1 — Fundaciones (desbloquean o protegen al resto)
-
-- **Datos por materia para el hub (backend — spec + TDD).** Pendientes abiertos al redactar el change `navegacion-por-materia` (tablero como hub de materias/proyectos). Aquel change hizo la UI con datos existentes; estos cinco necesitan backend nuevo y van en un change aparte. *Por qué va ahora:* `navegacion-por-materia` ya está archivado (desbloqueado), y "próximo repaso / repasos pendientes por materia" es el dato que la Fase 13 necesita para su timeline → es prerrequisito de datos de esa fase.
-  - **Repasos pendientes por materia** y **próximo repaso por materia**: hoy solo existen en global (`/stats`) o por tarjeta (`NextReview`). Para mostrarlos en la tarjeta del hub hace falta agregarlos por materia.
-  - **Filtro de materia en la cola de repaso** (`reviews/due`, `reviews/due-count`): habilita "Repasar esta materia" en la pantalla de detalle. Hoy la cola mezcla todo a propósito (no quitar esa, que es el intercalado — LHTL ficha 7).
-  - **Orden de tarjetas por última actividad**: necesita la fecha del último pomodoro por materia, para que lo que estás estudiando quede arriba y lo olvidado baje.
-  - **Videos por materia**: `GET /videos` es global; falta filtrar por materia para "Videos de esta materia".
-  - **Sugerencia de "qué materia repasar después"**: hoy esa lógica solo existe en el Puente, en global. Llevarla a nivel materia toca el algoritmo de sugerencias.
-  - *Descartado a propósito:* racha por materia. La racha queda **global** (recompensa del hábito, "don't break the chain" — LHTL ficha 13); las estadísticas por materia son solo informativas.
-
-### Prioridad 2 — Features de alto valor (ya desbloqueadas)
+### Prioridad 1 — Features de alto valor (ya desbloqueadas)
 
 - **Fase 13 — Plan de repaso/trabajo por materia (timeline + envío a calendario)** — *NUEVO (explore 2026-10-15).* Una capa de **planificación** por materia/proyecto, encima de lo existente, que **no toca SM-2 ni la bitácora**. Por cada materia/proyecto: un **timeline** con fechas **sugeridas**; el usuario **confirma** las que puede hacer (opcional, no obligatorio); lo confirmado se **envía a Google Calendar** reutilizando la Fase 9; avisa (sin bloquear) si dos compromisos chocan. Decisiones ya tomadas en explore: (1) **fechas sugeridas híbridas** — material nuevo: andamiaje inicial anclado a los primeros pasos reales de SM-2 (1, 6 días…), NO a la escalera popular +1/+3/+7; material con historial: las fechas son las de SM-2. (2) **Sin email** (el evento de Calendar ya notifica). (3) **Choques solo dentro de Chunker** (se mantiene la vía única de la Fase 9: no se lee el calendario real). Para **proyectos/trabajo** no hay sugerencia por metodología (no existe repetición espaciada para ejecutar): el usuario elige los días. *Depende de:* "próximo repaso por materia" (Prioridad 1). *Toca Fase 9:* generalizar `ICalendarProvider.CreateEventAsync` (hoy es card-specific) + tabla hermana `EventoHitoCalendario`. *Fuera de alcance:* exponer los hitos al Puente (tocaría `CONTRATO-PUENTE.md` → negociación). *Riesgo a resolver en propose:* overlap con el planificador externo (CONTRATO-PUENTE §5) — enrutar por la misma `SyncAsync`/mismo toggle `envioNocturno`. Pendiente de `/opsx propose`.
 
@@ -28,7 +18,7 @@
 
 - **Puente ronda → repaso** (Fase 11): llevar a `/repaso` precargadas las tarjetas falladas en una ronda. Se discutió y se pospuso a propósito — primero conviene ver si el panel de reportadas ya genera suficiente tracción. Candidato natural de la próxima fase.
 
-### Prioridad 3 — Pulido de producto / UX
+### Prioridad 2 — Pulido de producto / UX
 
 - **Sistema de color pensado para estudiar (roles, no decoración).** Hoy la paleta es un morado por defecto: el acento se usa en ~38 lugares, el color de la materia es solo un punto de 14px, y materias, proyectos y estados comparten lenguaje visual. Pendiente: (1) definir roles de color (acción principal = morado solo en "Empezar"; identidad de la materia = filete o tinte suave; proyecto = tono propio, p. ej. teal; estados con significado fijo: ámbar pendiente, rojo vencido/destructivo, verde hecho, azul información); (2) evaluar 2–3 paletas candidatas con mockups antes de elegir (p. ej. una "calma" de azules y verdes apagados sobre fondo grisáceo cálido, una "enfoque" monocromática con un único acento cálido para empezar, y una de contraste alto); (3) decidir si el usuario puede elegir paleta (preset) o si la app trae una sola. Restricciones: el modo "sin pantalla" (descanso visual) se mantiene oscuro a propósito (LHTL, ficha 1: modo foco ↔ modo difuso); todo par de texto debe pasar WCAG AA; y el color elegido por el usuario para una materia no puede romper el contraste (usar tinte transparente). Requiere explore + propose (decisión de producto y de diseño).
 - **Renombrar "bitácora"** (Fase 12) por una palabra más cotidiana. Transversal (UI, campo `Journal`, fase `cierre`, rutas `/subjects/{id}/bitacora`, docs) — no se hace suelto.
@@ -36,7 +26,7 @@
 - **Exportar `Card.Metaphor` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (decisión pendiente desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
 - **Deuda cosmética: identificadores locales en español** — hacer oportunistamente (no amerita una fase dedicada).
 
-### Prioridad 4 — Bloqueado o largo plazo
+### Prioridad 3 — Bloqueado o largo plazo
 
 - **Fase 5.5 — FSRS + vista de grafo**: entrenar FSRS con `ReviewLog` real y agregar vista de grafo de `NoteLink`. Bloqueada hasta autorizar librerías (D-29/D-30) y acumular semanas de `ReviewLog`.
 - **Búsqueda en transcripciones** (SQLite FTS5) — del PRD original, aún fuera.

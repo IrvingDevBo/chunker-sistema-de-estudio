@@ -329,6 +329,10 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 Las ideas candidatas y los huecos conocidos viven en `BACKLOG.md` (raíz del repo). Lo que queda acá son los **guardrails**: qué fase ya cubrió qué (para no volver a proponerlo) y qué dejó fuera **a propósito** (para no proponerlo como si faltara por descuido). Son contexto directo para el chat que escribe PRDs nuevos; por eso se quedan en este documento en vez de mudarse al backlog.
 
+**Ya cubierto por los changes de datos por materia (2026-10-15, no volver a proponer):** repasos pendientes y próximo repaso por materia, última actividad por materia (fecha del último pomodoro), urgencia de repaso colapsada a nivel materia (considerando todos los temas), filtro de materia en la cola de repaso (`reviews/due`/`reviews/due-count`) y mezclas guardadas de materias, filtro de materia en videos (`GET /videos`), UI del hub con repaso filtrado y mezclas.
+
+⚠️ **Y lo que esos changes dejaron FUERA a propósito:** racha por materia — la racha queda **global** (recompensa del hábito, "don't break the chain" — LHTL ficha 13); las estadísticas por materia son solo informativas.
+
 **Ya cubierto por la Fase 12 (no volver a proponer):** cerrar una sesión de Estudio como bitácora sin crear nota, exportar la bitácora de una materia/proyecto a markdown, panel de bitácora, exportar todas las notas de una materia.
 
 ⚠️ **Y lo que la Fase 12 dejó FUERA a propósito:** generar notas o tarjetas desde la bitácora; re-importar bitácora desde markdown; la vista "diario del día" cruzando las bitácoras de TODAS las materias (se descartó a propósito para no mezclar Estudio y Trabajo — sigue siendo candidato); y un "tipo de tiempo" almacenado.
