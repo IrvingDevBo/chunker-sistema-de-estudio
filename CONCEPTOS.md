@@ -132,6 +132,7 @@ Catálogo de todos los conceptos, patrones y tecnologías aplicados, con referen
   - [Siete hallazgos de caracterización (índice — el detalle vive en el comentario `// caracteriza:` de cada test)](#siete-hallazgos-de-caracterización-índice--el-detalle-vive-en-el-comentario--caracteriza-de-cada-test)
   - [Hueco de cobertura anotado (no cerrado): redondeo `.5` en la mediana de `VelocidadRepaso`](#hueco-de-cobertura-anotado-no-cerrado-redondeo-5-en-la-mediana-de-velocidadrepaso)
 - [Novedades — Conceptos del change `ui-hub-repaso-y-mezclas`](#novedades--conceptos-del-change-ui-hub-repaso-y-mezclas)
+- [Novedades — Conceptos del change `carga-en-bloque-de-curso`](#novedades--conceptos-del-change-carga-en-bloque-de-curso)
 
 ---
 
@@ -971,3 +972,33 @@ Ningún hallazgo se "corrigió" en producción: documentarlos era el objetivo de
 - **El porqué vive donde se decide (D5).** El consejo "agrupa materias relacionadas" aparece al CREAR una mezcla, no como cartel fijo — mismo patrón que los microtextos de la Fase 5.1.
 - **Dos decisiones de implementación que el `design.md` no preveía** (apéndice 99–100): el fallback de urgencia desconocida (→ `aTiempo`, igual que el backend) y por qué la fecha de "próximo repaso" fuerza `timeZone: 'UTC'` en el formateo.
 - **Cero bugs de esta fase:** la pasada de refuerzo del tester (9 tests nuevos en 3 archivos + 2 archivos de test nuevos para código sin cobertura previa) no encontró comportamiento incorrecto — todos los casos borde confirmaron lo ya diseñado.
+
+---
+
+## Novedades — Conceptos del change `carga-en-bloque-de-curso`
+
+*(2026-10-16 — resumen breve para repasar; el detalle completo de cada decisión vive en `openspec/changes/carga-en-bloque-de-curso/design.md`, D1–D5. Aquí solo las decisiones de ALCANCE nuevas: qué se decidió, la alternativa descartada y por qué. El código está comentado como material de estudio; esto es el índice.)*
+
+Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico: materia → temas → notas → tarjetas), separada del round-trip, que ancla el primer repaso a la fecha en que se estudió sin fabricar historial. Cuatro decisiones de alcance:
+
+- **D1 — Parser nuevo (`CourseMarkdownParser`), no extender `MarkdownParser`.**
+  - *Qué:* un parser propio, función pura `texto → ParsedCourse`, para la gramática del curso (frontmatter de materia + N temas + N notas + flashcards).
+  - *Alternativa descartada:* generalizar `MarkdownParser` (el del round-trip de UNA nota) con un modo "jerárquico".
+  - *Por qué:* son dos contratos distintos (reconciliar una nota por `id`/`^marker` vs. crear jerarquía nueva). Mezclarlos arriesgaría el round-trip —que ya funciona— sin beneficio; separados, cada parser queda simple y testeable. Se reutiliza solo la *convención* `pregunta :: respuesta`, pero sin esperar `^marker` (contenido nuevo, Marker siempre null).
+
+- **D2 — Backdating: solo se corre `NextReview`, con `Repetitions=0`.**
+  - *Qué:* la agenda de una tarjeta importada nace igual que un alta normal (`Interval=0`, `EaseFactor=2.5`, `Repetitions=0`); lo único retrodatado es `NextReview = fecha-estudio + 1 día`. Sobrecarga nueva `Sm2Scheduler.CreateInitial(cardId, firstReview)`; el alta normal delega con `UtcNow` (comportamiento idéntico al de antes).
+  - *Alternativa descartada:* setear `Repetitions=1`/`Interval=1` para "simular" un repaso ya hecho.
+  - *Por qué (LHTL / anti-ilusión):* con `Repetitions=0` el primer repaso REAL sigue siendo el primero para SM-2 (progresión 1→6→×ease) y el detector de ilusión de competencia sigue funcionando, porque no hay calificaciones fabricadas. El `+1 día` (y no la fecha pelada ni "todo vencido hoy") refleja que la exposición inicial ya ocurrió al estudiar; el primer repaso *espaciado* es el día siguiente. El cálculo de la fecha lo hace el servicio, no el scheduler, para que el scheduler siga siendo determinista.
+
+- **D3 — Servicio nuevo (`CourseImportService`) que orquesta repos directos, bajo UNA unidad de trabajo.**
+  - *Qué:* el servicio resuelve crear-o-reutilizar materia/tema **por nombre**, crea notas y (solo en Estudio) tarjetas con la agenda retrodatada, y confirma todo con un único `SaveChanges` al final.
+  - *Alternativa descartada:* reutilizar los servicios de alta existentes (`SubjectService`/`TopicService`/`NoteService`/`CardService`).
+  - *Por qué:* cada uno de esos servicios hace su PROPIO `SaveChanges` (no habría atomicidad: un archivo que falla a mitad dejaría jerarquía a medias) y `CardService` agenda SIEMPRE "hoy" (incompatible con el backdating). Se reutilizan los *patrones* (ContentHash de la nota, `Sm2Scheduler`), no las clases self-saving. **Trabajo no genera repasos:** un proyecto no usa repetición espaciada, así que aunque el `.md` traiga `#flashcards`, en Trabajo no se crean tarjetas ni agendas.
+
+- **D4 — Endpoint separado `POST /api/import/course`, no mezclado con `/import/markdown`.**
+  - *Qué:* vía HTTP propia que recibe el contenido del `.md` (mismo patrón copiar/pegar: sin acceso al vault) y devuelve un `CourseImportSummaryDto` propio. Responde **200 incluso al rechazar**: el rechazo del frontmatter es un resultado de negocio (`rejectionReason`), no un error HTTP.
+  - *Alternativa descartada:* reutilizar `/import/markdown` y su `ImportSummaryDto`.
+  - *Por qué:* el round-trip RECONCILIA por GUID (cuenta "actualizadas"); esta vía CREA (cuenta "creados" y distingue materia nueva de reutilizada). Mezclar las dos semánticas en un endpoint/DTO confundiría a la UI.
+
+- **Cero bugs de esta fase:** 52/52 tests en verde; la pasada del tester no encontró comportamiento incorrecto. Los casos borde (frontmatter inválido, tipo desconocido, fecha futura, Trabajo con flashcards, materia/tema reutilizados) confirmaron lo diseñado.
