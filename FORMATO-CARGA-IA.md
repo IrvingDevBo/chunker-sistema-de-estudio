@@ -1,10 +1,8 @@
 # 📥 FORMATO-CARGA-IA.md — Carga de un curso estudiado offline
 
-> **ESTADO: BORRADOR (explore 2026-10-15).** Define el formato de la feature
-> *"carga en bloque + backdating"* (ver `BACKLOG.md`, Prioridad 2). ⚠️ **La feature
-> todavía NO está implementada:** subir este archivo aún no hace nada. Este doc sirve
-> para (1) preparar contenido mientras tanto y (2) fijar el formato antes del `propose`.
-> La sintaxis final puede ajustarse en el diseño de la fase.
+> Define el formato de la feature *"carga en bloque + backdating"*, ya implementada.
+> Pegás o subís este archivo en la página **Importar** (sección *"Cargar un curso
+> estudiado offline"*) y el sistema crea la jerarquía completa y programa los repasos.
 >
 > Alineado con el parser real del sistema: las tarjetas usan `pregunta :: respuesta`
 > (misma convención que el round-trip de Obsidian). Lo nuevo es la jerarquía
@@ -19,7 +17,11 @@ después: notas + preguntas de repaso, y que el sistema **programe los repasos c
 curso hubiera empezado el día que estudiaste**, no el día que subís el archivo.
 
 Le pedís a una IA que te ordene lo estudiado **en este formato**, lo guardás como `.md`,
-y cuando la feature exista lo subís en Importar.
+y lo subís (o pegás) en **Importar → "Cargar un curso estudiado offline"**. El sistema
+llama a `POST /api/import/course`, crea la jerarquía de una sola vez y te muestra un
+resumen: la materia (indicando si es **nueva** o **reutilizada**) y los conteos de temas,
+notas y tarjetas creados. Si el archivo no cumple el formato, no se crea nada y te muestra
+el **motivo de rechazo**.
 
 ---
 
@@ -117,5 +119,3 @@ Mis apuntes / lo que estudié:
 - **Videos / transcripciones, enlaces entre notas (wikilinks):** se administran en la app,
   no por este archivo.
 - **Trabajo con repaso:** un proyecto no genera repasos (no aplica la metodología).
-- **Subir y que ya funcione:** la feature está en el backlog; este formato es el acuerdo
-  previo para cuando se implemente.

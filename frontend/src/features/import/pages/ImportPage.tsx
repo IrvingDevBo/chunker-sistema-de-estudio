@@ -1,7 +1,11 @@
 import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { importService, type ImportSummary } from '../services/importService'
+import {
+  importService,
+  type ImportSummary,
+  type CourseImportSummary,
+} from '../services/importService'
 
 /**
  * Round-trip Obsidian → app (PRD §5.9): pega un .md editado en Obsidian o
@@ -16,6 +20,16 @@ export function ImportPage() {
   const [resumen, setResumen] = useState<ImportSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
+
+  // QUÉ: estado PROPIO de la carga en bloque de un curso, separado del round-trip.
+  // POR QUÉ: son dos semánticas distintas (reconciliar notas existentes vs. crear una
+  // jerarquía nueva con backdating); mezclar sus estados confundiría al usuario y al
+  // render. Cada sección tiene su texto, su archivo, su resumen y su error.
+  const [cursoTexto, setCursoTexto] = useState('')
+  const [cursoArchivo, setCursoArchivo] = useState<{ name: string; content: string } | null>(null)
+  const [cursoResumen, setCursoResumen] = useState<CourseImportSummary | null>(null)
+  const [cursoError, setCursoError] = useState<string | null>(null)
+  const [cargandoCurso, setCargandoCurso] = useState(false)
 
   async function leerArchivos(e: ChangeEvent<HTMLInputElement>) {
     setError(null)
@@ -54,6 +68,36 @@ export function ImportPage() {
       setError(getApiErrorMessage(err))
     } finally {
       setImportando(false)
+    }
+  }
+
+  async function leerArchivoCurso(e: ChangeEvent<HTMLInputElement>) {
+    setCursoError(null)
+    const file = e.target.files?.[0]
+    // Un solo archivo de curso (un .md = una materia). File.text() lee local;
+    // al backend viaja solo el CONTENIDO.
+    setCursoArchivo(file ? { name: file.name, content: await file.text() } : null)
+  }
+
+  async function cargarCurso() {
+    const content = cursoArchivo?.content ?? cursoTexto
+    if (!content.trim()) {
+      setCursoError('Pega el .md del curso o selecciona un archivo.')
+      return
+    }
+
+    setCursoError(null)
+    setCargandoCurso(true)
+    setCursoResumen(null)
+    try {
+      // El backend SIEMPRE responde 200: un curso rechazado llega como resumen con
+      // rejectionReason, no como error HTTP. Por eso guardamos el resumen igual y
+      // dejamos que el render distinga por `accepted`.
+      setCursoResumen(await importService.importCourse(content))
+    } catch (err) {
+      setCursoError(getApiErrorMessage(err))
+    } finally {
+      setCargandoCurso(false)
     }
   }
 
@@ -127,6 +171,77 @@ export function ImportPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {/*
+          QUÉ: vía de CARGA EN BLOQUE de un curso estudiado offline (backdating).
+          POR QUÉ: sección aparte del round-trip porque crea la jerarquía completa
+          (materia → tema → nota → tarjeta) a partir de un .md jerárquico y ancla el
+          primer repaso a la fecha de estudio; no reconcilia notas existentes.
+        */}
+        <section className="card">
+          <h2>📚 Cargar un curso estudiado offline</h2>
+          <p className="muted">
+            Subí o pegá <strong>un</strong> archivo <code>.md</code> con una materia completa
+            (temas, notas y tarjetas) siguiendo el formato de <code>FORMATO-CARGA-IA.md</code>.
+            Se crea la jerarquía y, si es de tipo <strong>Estudio</strong>, el primer repaso
+            queda anclado a la <strong>fecha de estudio</strong> del archivo.
+          </p>
+
+          <label>
+            Pega aquí el contenido del .md del curso…
+            <textarea
+              value={cursoTexto}
+              onChange={(e) => setCursoTexto(e.target.value)}
+              rows={8}
+              placeholder={'---\nmateria: …\ntipo: Estudio\nfecha-estudio: 2026-10-13\n---\n\n## Tema: …'}
+              disabled={cursoArchivo !== null}
+            />
+          </label>
+
+          <p className="muted centrado-texto">— o —</p>
+
+          <label>
+            …o selecciona un archivo .md
+            <input type="file" accept=".md,text/markdown" onChange={leerArchivoCurso} />
+          </label>
+          {cursoArchivo && (
+            <p className="muted">
+              Archivo listo: {cursoArchivo.name}{' '}
+              <button type="button" className="link-boton" onClick={() => setCursoArchivo(null)}>
+                quitar
+              </button>
+            </p>
+          )}
+
+          {cursoError && <p className="error">{cursoError}</p>}
+
+          <button onClick={cargarCurso} disabled={cargandoCurso}>
+            {cargandoCurso ? 'Cargando…' : 'Cargar curso'}
+          </button>
+        </section>
+
+        {cursoResumen && (
+          cursoResumen.accepted ? (
+            <section className="card">
+              <h2>Curso cargado</h2>
+              <p>
+                📘 Materia <strong>{cursoResumen.subjectName}</strong>{' '}
+                ({cursoResumen.subjectReused ? 'materia reutilizada' : 'materia nueva'})
+              </p>
+              <p>
+                🗂️ {cursoResumen.topicsCreated} tema(s) · 📝 {cursoResumen.notesCreated} nota(s)
+                {' '}· 🃏 {cursoResumen.cardsCreated} tarjeta(s) creadas
+              </p>
+            </section>
+          ) : (
+            <section className="card">
+              <h2>No se cargó el curso</h2>
+              {/* Rechazo: el archivo no se procesó, no se creó NADA. */}
+              <p className="error">{cursoResumen.rejectionReason}</p>
+              <p className="muted">No se creó ninguna materia, tema, nota ni tarjeta.</p>
+            </section>
+          )
         )}
       </main>
     </div>
