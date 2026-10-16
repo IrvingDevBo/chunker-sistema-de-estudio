@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
@@ -14,6 +14,15 @@ import type { Grade, DueCard } from '../types'
  * sesión (fallaste → la vuelves a ver hoy hasta que salga).
  */
 export function ReviewPage() {
+  // D4 (ui-hub-repaso-y-mezclas): lanzar una mezcla o "Repasar esta materia"
+  // reusa ESTA pantalla, pasando qué materias entran por query param — no es
+  // otra mecánica, solo qué subconjunto baraja el backend.
+  const [searchParams] = useSearchParams()
+  const subjectIds = useMemo(() => {
+    const raw = searchParams.get('subjects')
+    return raw ? raw.split(',').filter(Boolean) : undefined
+  }, [searchParams])
+
   const [cola, setCola] = useState<DueCard[]>([])
   const [cargando, setCargando] = useState(true)
   const [revelada, setRevelada] = useState(false)
@@ -21,16 +30,18 @@ export function ReviewPage() {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   // Modo práctica deliberada (5.4a): prioriza lo que MÁS se falla.
+  // Nota: no admite filtro por materia (el endpoint /reviews/deliberate es
+  // global); fuera de alcance de este change, queda igual que antes.
   const [deliberada, setDeliberada] = useState(false)
 
   useEffect(() => {
     setCargando(true)
-    const cargar = deliberada ? cardsService.getDeliberate() : cardsService.getDue()
+    const cargar = deliberada ? cardsService.getDeliberate() : cardsService.getDue(subjectIds)
     cargar
       .then(setCola)
       .catch((err) => setError(getApiErrorMessage(err)))
       .finally(() => setCargando(false))
-  }, [deliberada])
+  }, [deliberada, subjectIds])
 
   const actual = cola[0] ?? null
 

@@ -3,6 +3,7 @@ import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import { ReviewPage } from './features/cards/pages/ReviewPage'
+import { ReviewLaunchPage } from './features/review-mixes/pages/ReviewLaunchPage'
 import { ImportPage } from './features/import/pages/ImportPage'
 import { BanksPage } from './features/banks/pages/BanksPage'
 import { MethodologyPage } from './features/methodology/pages/MethodologyPage'
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/estudiar" element={<StudyPage />} />
         <Route path="/biblioteca" element={<LibraryPage />} />
         <Route path="/repaso" element={<ReviewPage />} />
+        <Route path="/mezclas" element={<ReviewLaunchPage />} />
         <Route path="/videos" element={<VideosPage />} />
         <Route path="/importar" element={<ImportPage />} />
         <Route path="/planificar" element={<PlanPage />} />

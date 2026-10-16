@@ -45,8 +45,15 @@ export const cardsService = {
     await axiosClient.delete(`/cards/${id}`)
   },
 
-  getDue: async (): Promise<DueCard[]> => {
-    const res = await axiosClient.get<DueCard[]>('/reviews/due')
+  /**
+   * Cola de hoy. Sin `subjectIds` es la cola global barajada (vía recomendada,
+   * D7 del change archivado). Con `subjectIds` queda acotada a esas materias
+   * (D4/D7 de ui-hub-repaso-y-mezclas: lanzar una mezcla o "Repasar esta
+   * materia" es el mismo filtro, solo cambia cuántas materias entran).
+   */
+  getDue: async (subjectIds?: string[]): Promise<DueCard[]> => {
+    const subjects = subjectIds && subjectIds.length > 0 ? subjectIds.join(',') : undefined
+    const res = await axiosClient.get<DueCard[]>('/reviews/due', { params: { subjects } })
     return res.data
   },
 

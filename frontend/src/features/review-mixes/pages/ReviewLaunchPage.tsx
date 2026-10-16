@@ -1,0 +1,173 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { subjectsService } from '../../subjects/services/subjectsService'
+import type { Subject } from '../../subjects/types'
+import { reviewMixesService } from '../services/reviewMixesService'
+import type { ReviewMix } from '../types'
+
+/**
+ * Página de lanzamiento de repaso (ruta `/mezclas`, D3 de
+ * ui-hub-repaso-y-mezclas). El botón de repaso del hub llega AQUÍ en vez de
+ * ir directo a `/repaso`: "Repasar todo" (cola global barajada) es la acción
+ * PRIMARIA y dominante — la vía recomendada (intercalado, LHTL ficha 7) sigue
+ * a la vista aunque ahora haya un paso intermedio.
+ *
+ * Las mezclas guardadas (D3/D4/D5) son un atajo SECUNDARIO, subordinado,
+ * debajo: elegir una lanza `/repaso` filtrado a sus materias (D4, misma
+ * pantalla de sesión). Crear una mezcla muestra el "porqué" (D5): agrupar
+ * materias RELACIONADAS, porque mezclar dominios ajenos es ruido, no
+ * intercalado (LHTL ficha 7).
+ */
+export function ReviewLaunchPage() {
+  const [mezclas, setMezclas] = useState<ReviewMix[]>([])
+  const [materias, setMaterias] = useState<Subject[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  // Crear mezcla: formulario SECUNDARIO, oculto hasta que se pide (tarea 4).
+  const [creando, setCreando] = useState(false)
+  const [nombre, setNombre] = useState('')
+  const [elegidas, setElegidas] = useState<string[]>([])
+  const [guardando, setGuardando] = useState(false)
+
+  useEffect(() => {
+    reviewMixesService.getAll().then(setMezclas).catch((e) => setError(getApiErrorMessage(e)))
+    subjectsService.getAll().then(setMaterias).catch(() => setMaterias([]))
+  }, [])
+
+  function alternarMateria(id: string) {
+    setElegidas((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  async function crearMezcla(e: FormEvent) {
+    e.preventDefault()
+    if (!nombre.trim() || elegidas.length === 0) {
+      setError('Elige un nombre y al menos una materia para la mezcla.')
+      return
+    }
+    setError(null)
+    setGuardando(true)
+    try {
+      const creada = await reviewMixesService.create({ name: nombre.trim(), subjectIds: elegidas })
+      setMezclas((prev) => [...prev, creada])
+      setNombre('')
+      setElegidas([])
+      setCreando(false)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function borrarMezcla(id: string) {
+    try {
+      await reviewMixesService.remove(id)
+      setMezclas((prev) => prev.filter((m) => m.id !== id))
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  return (
+    <div className="page">
+      <header className="topbar">
+        <Link to="/" className="brand sin-subrayado">
+          ← Tablero
+        </Link>
+      </header>
+
+      <main className="content estrecho">
+        {/* D3: "Repasar todo" es la acción PRIMARIA y dominante, arriba. */}
+        <section className="card cta-estudiar">
+          <div>
+            <h2>¿Qué repasamos?</h2>
+            <p className="muted">
+              La cola global barajada es la vía recomendada: mezcla materias
+              a propósito, no por bloques (intercalado, LHTL ficha 7).
+            </p>
+          </div>
+          <div className="cta-botones">
+            <Link to="/repaso" className="boton-link">
+              🔁 Repasar todo
+            </Link>
+          </div>
+        </section>
+
+        {error && <p className="error">{error}</p>}
+
+        {/* D3: las mezclas van DEBAJO, subordinadas — un atajo, no una alternativa. */}
+        <section className="card mezclas-guardadas">
+          <h2 className="muted">Mezclas (atajo)</h2>
+
+          {mezclas.length === 0 ? (
+            <p className="muted">Todavía no tienes mezclas guardadas.</p>
+          ) : (
+            <ul className="subjects-grid">
+              {mezclas.map((m) => (
+                <li key={m.id} className="subject-card">
+                  <strong>{m.name}</strong>
+                  <span className="muted">
+                    {m.subjectIds.length} {m.subjectIds.length === 1 ? 'materia' : 'materias'}
+                  </span>
+                  <div className="subject-card-acciones">
+                    <Link
+                      to={`/repaso?subjects=${m.subjectIds.join(',')}`}
+                      className="boton-link secundario pequeno"
+                    >
+                      ▶ {m.name}
+                    </Link>
+                    <button className="ghost danger pequeno" onClick={() => borrarMezcla(m.id)}>
+                      Eliminar
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!creando ? (
+            <button type="button" className="ghost pequeno" onClick={() => setCreando(true)}>
+              + Crear mezcla
+            </button>
+          ) : (
+            <form className="row-form crear-mezcla" onSubmit={crearMezcla}>
+              {/* D5: el porqué vive AQUÍ — cuando la decisión ocurre, no como cartel fijo. */}
+              <p className="muted microtexto-pedagogico">
+                💡 Agrupa materias RELACIONADAS: mezclar dominios ajenos es ruido,
+                no intercalado (LHTL ficha 7).
+              </p>
+              <input
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Nombre de la mezcla (ej. Programación)"
+                maxLength={100}
+              />
+              <fieldset className="mezcla-materias">
+                <legend className="muted">Materias</legend>
+                {materias.map((s) => (
+                  <label key={s.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={elegidas.includes(s.id)}
+                      onChange={() => alternarMateria(s.id)}
+                    />
+                    {s.name}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="cta-botones">
+                <button type="submit" disabled={guardando}>
+                  {guardando ? 'Guardando…' : 'Guardar mezcla'}
+                </button>
+                <button type="button" className="ghost" onClick={() => setCreando(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
