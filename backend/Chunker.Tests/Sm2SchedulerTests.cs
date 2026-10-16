@@ -37,6 +37,63 @@ public class Sm2SchedulerTests
         Assert.InRange(s.NextReview, antes, despues);
     }
 
+    // ---------- CreateInitial con fecha (backdating) ----------
+
+    // QUÉ: la sobrecarga CreateInitial(cardId, firstReview) crea una agenda
+    // sembrada igual que la normal (Intervalo=0, Ease=2.5, Repeticiones=0, sin
+    // LastResult) pero con NextReview anclado a la fecha recibida.
+    // POR QUÉ (LHTL / backdating D2): la carga en bloque de un curso estudiado
+    // offline necesita que el PRIMER repaso caiga en "fecha-estudio + 1 día" y no
+    // "hoy". Sembrar Repeticiones=0 y LastResult=null preserva el anti-ilusión:
+    // no se fabrica historial de aciertos; lo único retrodatado es cuándo asoma.
+    [Fact]
+    public void CreateInitial_Con_Fecha_Siembra_Valores_Y_Ancla_NextReview()
+    {
+        var cardId = Guid.NewGuid();
+        var primerRepaso = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+
+        var s = Sm2Scheduler.CreateInitial(cardId, primerRepaso);
+
+        Assert.NotEqual(Guid.Empty, s.Id);
+        Assert.Equal(cardId, s.CardId);
+        Assert.Equal(0, s.Interval);
+        Assert.Equal(2.5, s.EaseFactor, 2);
+        Assert.Equal(0, s.Repetitions);
+        Assert.Null(s.LastResult); // sin historial fabricado
+        Assert.Equal(primerRepaso, s.NextReview);
+    }
+
+    // QUÉ: una fecha ancla en el pasado queda tal cual (la tarjeta nace vencida).
+    // POR QUÉ: un curso estudiado hace días debe reflejar el atraso real en la
+    // cola, sin fabricar urgencia ni recortar la fecha a "hoy".
+    [Fact]
+    public void CreateInitial_Con_Fecha_Pasada_Queda_Vencida()
+    {
+        var pasado = new DateTime(2020, 5, 10, 0, 0, 0, DateTimeKind.Utc);
+
+        var s = Sm2Scheduler.CreateInitial(Guid.NewGuid(), pasado);
+
+        Assert.Equal(pasado, s.NextReview);
+        Assert.Equal(0, s.Repetitions);
+        Assert.Null(s.LastResult);
+    }
+
+    // QUÉ: regresión del alta normal. CreateInitial(cardId) delega en la
+    // sobrecarga con UtcNow, por lo que su NextReview sigue cayendo entre el
+    // antes y el después de la llamada (idéntico al comportamiento histórico).
+    // POR QUÉ: la delegación no debe cambiar el alta de una tarjeta nueva; este
+    // test blinda que seguir el camino nuevo no altera el viejo.
+    [Fact]
+    public void CreateInitial_Sin_Fecha_Delega_En_UtcNow_Y_Entra_Para_Hoy()
+    {
+        var antes = DateTime.UtcNow;
+
+        var s = Sm2Scheduler.CreateInitial(Guid.NewGuid());
+
+        var despues = DateTime.UtcNow;
+        Assert.InRange(s.NextReview, antes, despues);
+    }
+
     // ---------- Aplicar: OtraVez ----------
 
     [Fact]

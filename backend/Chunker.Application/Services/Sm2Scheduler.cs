@@ -38,14 +38,38 @@ public static class Sm2Scheduler
     private const double EaseInicial = 2.5;
 
     /// <summary>Agenda de una tarjeta recién creada: entra a la cola HOY.</summary>
-    public static ReviewSchedule CreateInitial(Guid cardId) => new()
+    public static ReviewSchedule CreateInitial(Guid cardId) =>
+        // CONCEPTO: delegación a la sobrecarga con fecha explícita.
+        // POR QUÉ: el alta normal es el caso particular "primer repaso = ahora".
+        // Reusar una única ruta de siembra evita que el alta nueva y la carga
+        // retrodatada diverjan; el comportamiento histórico (NextReview ≈ ahora)
+        // queda idéntico porque pasamos DateTime.UtcNow.
+        CreateInitial(cardId, DateTime.UtcNow);
+
+    /// <summary>
+    /// CONCEPTO: siembra de agenda con el primer repaso ANCLADO a una fecha dada
+    /// (backdating, decisión D2 de la carga en bloque de curso).
+    ///
+    /// Deja la agenda igual que un alta nueva —Intervalo=0, Ease=2.5,
+    /// Repeticiones=0, sin LastResult— y SOLO corre NextReview a la fecha recibida.
+    ///
+    /// POR QUÉ solo la fecha (LHTL / anti-ilusión): con Repeticiones=0 el primer
+    /// repaso real sigue siendo el primero para SM-2 (progresión normal 1→6→×ease)
+    /// y el detector de ilusión de competencia funciona, porque NO se fabrica
+    /// ninguna calificación previa. Lo único retrodatado es CUÁNDO asoma la tarjeta.
+    ///
+    /// POR QUÉ el scheduler recibe la fecha ya resuelta: el cálculo
+    /// "fecha-estudio + primer intervalo" lo hace el servicio de carga, no acá; así
+    /// el scheduler sigue siendo determinista y testeable (no fabrica fechas).
+    /// </summary>
+    public static ReviewSchedule CreateInitial(Guid cardId, DateTime firstReview) => new()
     {
         Id = Guid.NewGuid(),
         CardId = cardId,
         Interval = 0,
         EaseFactor = EaseInicial,
         Repetitions = 0,
-        NextReview = DateTime.UtcNow
+        NextReview = firstReview
     };
 
     /// <summary>
