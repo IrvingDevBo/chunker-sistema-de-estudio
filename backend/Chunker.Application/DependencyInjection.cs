@@ -29,6 +29,9 @@ public static class DependencyInjection
         services.AddScoped<ICardService, CardService>();
         services.AddScoped<IVideoService, VideoService>();
         services.AddScoped<IImportService, ImportService>();
+        // Carga en bloque de un curso (carga-en-bloque-de-curso): vía separada del
+        // round-trip que crea la jerarquía materia→tema→nota→tarjeta de un .md.
+        services.AddScoped<ICourseImportService, CourseImportService>();
         services.AddScoped<IPlanService, PlanService>();
         services.AddScoped<IReminderService, ReminderService>();
         services.AddScoped<IStudyService, StudyService>();
