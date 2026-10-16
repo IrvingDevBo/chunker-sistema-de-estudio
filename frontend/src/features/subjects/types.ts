@@ -6,6 +6,14 @@
  */
 export type SubjectType = 'Estudio' | 'Trabajo'
 
+/**
+ * Urgencia de repaso colapsada por materia (valor congelado del backend,
+ * `SuggestionUrgency.Name()`: NO se traduce — ver GLOSARIO.md sección B).
+ * Solo ORDENA, no decora (D2 de ui-hub-repaso-y-mezclas): "vencido" antes que
+ * "aTiempo" antes que "opcional"; "opcional" nunca se oculta.
+ */
+export type ReviewUrgency = 'vencido' | 'aTiempo' | 'opcional'
+
 export interface Subject {
   id: string
   name: string
@@ -13,6 +21,11 @@ export interface Subject {
   color: string | null
   createdAt: string
   type: SubjectType
+  /** Espejo de SubjectDto (change ui-hub-repaso-y-mezclas, D1): repasos vencidos de la materia. */
+  reviewsDue: number
+  /** Próximo repaso agendado (el más cercano); null si la materia no tiene tarjetas agendadas. */
+  nextReview: string | null
+  reviewUrgency: ReviewUrgency
 }
 
 export interface CreateSubject {

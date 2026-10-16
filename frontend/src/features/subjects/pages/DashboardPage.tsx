@@ -39,6 +39,37 @@ function resumenMetricas(m: Metrics | undefined): string {
 }
 
 /**
+ * Línea de estado de repaso de la tarjeta (D1, ui-hub-repaso-y-mezclas):
+ * con repasos vencidos manda esa cifra; si no, el próximo repaso con fecha
+ * CONCRETA (nunca relativa — Irving lo pidió explícito, evita ambigüedad de
+ * zona horaria). Sin agenda (`nextReview` nulo) no muestra nada.
+ */
+function lineaRepaso(s: Subject): string | null {
+  if (s.reviewsDue > 0) return `🔁 ${s.reviewsDue} para repasar hoy`
+  // timeZone: 'UTC' — el backend agenda en UTC (DateTime.UtcNow); sin esto, a
+  // la izquierda del meridiano de Greenwich la fecha mostrada puede retroceder
+  // un día frente a la que el backend realmente agendó.
+  if (s.nextReview)
+    return `próximo: ${new Date(s.nextReview).toLocaleDateString('es-AR', { timeZone: 'UTC' })}`
+  return null
+}
+
+/** Rango de orden por urgencia (D2): vencido primero, luego aTiempo, luego opcional. */
+const RANGO_URGENCIA: Record<string, number> = { vencido: 0, aTiempo: 1, opcional: 2 }
+
+/**
+ * Ordena las materias por `reviewUrgency` (D2, ui-hub-repaso-y-mezclas): solo
+ * ORDENA, no oculta ni decora. `Array.sort` es estable, así que materias con
+ * la misma urgencia conservan su orden relativo de llegada. Una urgencia
+ * ausente/desconocida se trata como "aTiempo" (mismo default que el backend,
+ * `SuggestionUrgency.OnTime`): no rompe el orden ni empuja la materia al final.
+ */
+function ordenarPorUrgencia(items: Subject[]): Subject[] {
+  const rango = (s: Subject) => RANGO_URGENCIA[s.reviewUrgency] ?? RANGO_URGENCIA.aTiempo
+  return [...items].sort((a, b) => rango(a) - rango(b))
+}
+
+/**
  * Lista de materias o de proyectos (Fase 8.1), en tarjetas de grilla (tarea 1.3
  * de navegacion-por-materia). Se extrae como componente porque el tablero pinta
  * la misma vista con distinto filtro. Si está vacía no se renderiza.
@@ -76,6 +107,9 @@ function ListaSubjects({
             <div className="subject-card-datos muted">
               <span>🍅 {pomodorosPorNombre === null ? '—' : (pomodorosPorNombre[s.name] ?? 0)} pomodoros</span>
               <span>{resumenMetricas(metricas[s.id])}</span>
+              {/* D1/D2 (ui-hub-repaso-y-mezclas): el dato de repaso se SUMA, no decora;
+                  sin badge ni color de alarma, aunque la urgencia sea "vencido". */}
+              {lineaRepaso(s) && <span>{lineaRepaso(s)}</span>}
             </div>
             <div className="subject-card-acciones">
               {/* Tarea 1.4: empezar directo, con esta materia ya elegida en el setup. */}
@@ -123,7 +157,7 @@ export function DashboardPage() {
       // Sin almacenamiento la pestaña funciona igual; solo no se recuerda.
     }
   }
-  const materias = subjects.filter((s) => s.type !== 'Trabajo')
+  const materias = ordenarPorUrgencia(subjects.filter((s) => s.type !== 'Trabajo'))
   const proyectos = subjects.filter((s) => s.type === 'Trabajo')
 
   // Tarea 1.3: estimado-vs-real por tarjeta. Una petición por materia; si una
@@ -337,7 +371,9 @@ export function DashboardPage() {
             </div>
           )}
           <div className="cta-botones">
-            <Link to="/repaso" className="boton-link secundario">
+            {/* D3 (ui-hub-repaso-y-mezclas): ya no va directo a /repaso — pasa por
+                /mezclas, donde "Repasar todo" sigue siendo la acción principal. */}
+            <Link to="/mezclas" className="boton-link secundario">
               🔁 Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
             </Link>
             <Link to="/intercalar" className="boton-link secundario">
