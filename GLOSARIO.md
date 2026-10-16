@@ -147,6 +147,9 @@ Solo cambian los nombres de componentes, hooks y carpetas. **Las rutas de React 
 | Carpeta `bancos` | `banks` | Feature de bancos |
 | Carpeta `importar` | `import` | Feature de importación |
 | Carpeta `puente` | `bridge` | Feature del puente |
+| Alternador de tema | `ThemeToggle` / `ThemeProvider` | Nuevo (change `tema-claro-oscuro-y-paleta`): `shared/theme`; botón en cada cabecera |
+| Señal de enfoque | `FocusSignal` | Nuevo: `shared/focus`; cabecera teal estática solo mientras se recupera de memoria |
+| Preset de color de materia | `SUBJECT_PRESETS` / `nearestPreset` | Nuevo: `shared/subjectColor`; 7 colores Okabe-Ito, mapeo en el render |
 
 ### A.5 Controllers y servicios (backend)
 
@@ -196,6 +199,7 @@ Estos valores forman parte de un contrato externo o de datos ya guardados. Cambi
 | Tipo de materia guardado | `Estudio`, `Trabajo` | `SubjectType` con `HasConversion<string>` | Datos existentes |
 | Modo de sesión guardado | `Temporizador`, `Cronometro` | `SessionMode` con `HasConversion<string>` | Datos existentes |
 | Tipo de recordatorio guardado | `RepasoNocturno`, `SesionDiaria` | `ReminderType` con `HasConversion<string>` | Datos existentes |
+| Preferencia de tema | `localStorage['chunker-theme']`, `data-theme` = `light`/`dark` | `theme.ts` + script anti-flash de `index.html` | Clave y valores duplicados en el script inline; cambiar uno obliga a cambiar el otro |
 | Modo de ronda guardado | `PorTema`, `Intercalada`, `Turbo` | `RoundMode` con `HasConversion<string>` | Datos existentes |
 | Resultado de ronda guardado | `Saque`, `Falle` | `RoundResult` | Datos existentes |
 | Rutas de API | `api/puente`, `api/rondas`, `api/metricas`, `api/plans`, `api/reminders`, `api/import`, `api/google`, `api/stats`, `api/pomodoros`, `subjects/{id}/bitacora`, `study/hard-start`, `study/tarjetas-reportadas` | `[Route]` y `[Http*]` de cada controller | Contrato con el frontend y el planificador. Los controllers renombrados conservan su ruta |

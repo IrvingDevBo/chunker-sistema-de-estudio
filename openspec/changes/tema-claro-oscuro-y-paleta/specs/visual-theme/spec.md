@@ -90,7 +90,7 @@ Al revelar o comparar la respuesta (repaso, intercalar, rondas) la pantalla SHAL
 
 ### Requirement: Contraste accesible en ambos temas
 
-Todo par de texto/fondo SHALL cumplir WCAG AA en los dos temas. El teal usado como fondo de un botón con texto blanco SHALL oscurecerse lo necesario para cumplir AA.
+Todo par de texto/fondo SHALL cumplir WCAG AA en los dos temas. El teal usado como fondo de un botón con texto blanco SHALL oscurecerse lo necesario para cumplir AA. Los hex de estado y de acento fijados en esta spec son los colores de relleno y marca; cuando un color se usa como TEXTO y su hex no alcanza AA sobre el fondo del tema (p. ej. en oscuro), el texto SHALL usar una variante más clara del mismo matiz sin cambiar el hex fijado.
 
 #### Scenario: Botón de acción legible en modo claro
 

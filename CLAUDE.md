@@ -86,6 +86,12 @@ de ese tramo y ME DETENGO — no sigo hasta que vos lo revises y commitees. Esto
 vale en los tres modos (A/B/C) y es un override deliberado del "corre hasta
 terminar" de /opsx:apply. (Una tarea de solo-verificacion puede no generar
 commit; igual paro para tu revision.)
+FORMATO DE LOS COMANDOS GIT QUE ME SUGIERAS (Irving usa PowerShell en Windows):
+cada `git add` va en UNA SOLA LINEA, rutas separadas por espacio, con "/" y
+SIN continuacion de linea con "\" (eso es bash y en PowerShell falla). Nada de
+&&, heredocs ni sintaxis de bash. Para el mensaje de commit, dame el texto en
+un bloque aparte (asunto + cuerpo) para pegarlo; si das un `git commit`, que sea
+valido en PowerShell (un `-m` por parrafo, o here-string @'...'@).
 Terminos: "subtarea" = cada checkbox (1.1, 1.2, 2.1...); "grupo" = cada
 encabezado numerado (## 1, ## 2...).
 Las tres cadencias (de menos a mas granular):
@@ -101,10 +107,14 @@ Las tres cadencias (de menos a mas granular):
     sola vez con UN commit de todo. INTENCION: velocidad — para cambios chicos y
     confiables donde no necesitás revisar por partes.
     SOLO con esta cadencia (TODO JUNTO), al terminar todos los grupos (tester,
-    tutor y verificación incluidos): sugeri UN commit con el git add de todos los
-    archivos y su mensaje. Además, mostrá la división por grupo como alternativa
-    (git add y mensaje de cada commit), por si preferís revisar por partes. NO
-    ejecutes ningún commit. Con POR GRUPO o POR SUBTAREA, esto no aplica.
+    tutor y verificación incluidos), EN EL MENSAJE FINAL DEL APPLY (antes de
+    archivar, no después): (1) la opción A: UN commit con el git add de todos los
+    archivos y su mensaje; (2) la opción B, SIEMPRE y OBLIGATORIA: UN commit POR
+    CADA GRUPO (## 1, ## 2...) con SU git add (archivos concretos) y SU mensaje.
+    Si un archivo (p. ej. index.css) tocó varios grupos, decilo y asignalo al
+    grupo donde más pesa o indicá git add -p. Los docs/artefactos van en un
+    último commit aparte. NO ejecutes ningún commit. Con POR GRUPO o POR
+    SUBTAREA, esto no aplica.
   - (ad-hoc) "agrupa X a Y": junta ese rango puntual en un commit; vale solo
     para la fase donde lo pida, no cambia el default.
 AL TERMINAR UN /opsx propose (antes de que yo lo apruebe o aplique):

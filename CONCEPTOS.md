@@ -1002,3 +1002,23 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
   - *Por qué:* el round-trip RECONCILIA por GUID (cuenta "actualizadas"); esta vía CREA (cuenta "creados" y distingue materia nueva de reutilizada). Mezclar las dos semánticas en un endpoint/DTO confundiría a la UI.
 
 - **Cero bugs de esta fase:** 52/52 tests en verde; la pasada del tester no encontró comportamiento incorrecto. Los casos borde (frontmatter inválido, tipo desconocido, fecha futura, Trabajo con flashcards, materia/tema reutilizados) confirmaron lo diseñado.
+
+## Novedades — Conceptos del change `tema-claro-oscuro-y-paleta`
+
+- **D1 — Tema por tokens + `data-theme` en `<html>`, con script anti-flash en `index.html`.**
+  - *Qué:* el color vive en variables CSS; el claro se activa por `prefers-color-scheme` o `[data-theme]` (3 estados: sistema / claro / oscuro). Un script inline fija el atributo ANTES del primer pintado; React solo lo refleja y persiste en `localStorage`.
+  - *Alternativa descartada:* fijarlo en `main.tsx`/efecto, o clases por componente.
+  - *Por qué:* esperar a React produce un destello del tema equivocado; los tokens evitan tocar las ~38 reglas que usan `var(--accent)`. Costo asumido: la regla "guardado > sistema" existe duplicada (`theme.ts` e `index.html`), anotada en ambos comentarios.
+
+- **D2 — El color de materia se mapea al preset Okabe-Ito más cercano EN EL RENDER, sin migrar la BD.**
+  - *Qué:* `nearestPreset` (distancia RGB) pinta cualquier `Subject.Color` viejo; el alta/edición solo ofrece los 7 presets.
+  - *Alternativa descartada:* migración de datos.
+  - *Por qué:* reversible, sin backend; presets seguros para daltonismo y sin chocar con los colores de estado.
+
+- **D3 — "Sin pantalla" sigue negro en ambos temas** (`--black` no se redefine en el bloque claro): descanso visual (LHTL ficha 1), la solución más simple y robusta.
+
+- **D4 — La señal de enfoque se ata al SUB-ESTADO de recuperación, no a la ruta.** `FocusSignal` se monta mientras se recupera (antes de revelar) y desaparece al revelar. Estática y solo en 4 pantallas: sin animación y minoritaria para no habituar (testing effect + atención, Yerkes-Dodson).
+
+- **D5 — Los hex de la spec son relleno/marca; el TEXTO puede usar una variante más clara del mismo matiz** (`--accent-text`) cuando el hex fijado no alcanza AA sobre el fondo (p. ej. en oscuro). Registrado en la spec `visual-theme`, requisito de contraste.
+
+- **Resumen para repasar:** (1) tokens + atributo > clases por componente; (2) anti-flash = decidir el tema antes del render; (3) lógica pura de tema (`resolveInitialTheme`) = testeable; (4) mapear en render > migrar datos; (5) paleta Okabe-Ito por accesibilidad; (6) la señal de enfoque marca el momento de recuperar, no decora; (7) el contraste AA se verifica por par texto/fondo en cada tema.
