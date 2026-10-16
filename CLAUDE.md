@@ -100,6 +100,11 @@ Las tres cadencias (de menos a mas granular):
   - TODO JUNTO: hago todos los grupos de corrido SIN parar y, al final, paro UNA
     sola vez con UN commit de todo. INTENCION: velocidad — para cambios chicos y
     confiables donde no necesitás revisar por partes.
+    SOLO con esta cadencia (TODO JUNTO), al terminar todos los grupos (tester,
+    tutor y verificación incluidos): sugeri UN commit con el git add de todos los
+    archivos y su mensaje. Además, mostrá la división por grupo como alternativa
+    (git add y mensaje de cada commit), por si preferís revisar por partes. NO
+    ejecutes ningún commit. Con POR GRUPO o POR SUBTAREA, esto no aplica.
   - (ad-hoc) "agrupa X a Y": junta ese rango puntual en un commit; vale solo
     para la fase donde lo pida, no cambia el default.
 AL TERMINAR UN /opsx propose (antes de que yo lo apruebe o aplique):
