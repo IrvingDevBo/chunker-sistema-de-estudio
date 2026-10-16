@@ -59,11 +59,19 @@ public class FakeStudyRepositoryParaSugerencias : IStudyRepository
     public Task<List<Card>> ListCardsByTopicsAsync(List<Guid> topicIds, CancellationToken ct = default)
         => throw new NotSupportedException();
 
+    /// <summary>Todas las tarjetas del test (vencidas o no), para el colapso de urgencia por materia.</summary>
+    public List<Card> TodasLasTarjetas { get; } = new();
+
     public Task<List<Card>> ListCardsByTopicsWithScheduleAsync(List<Guid> topicIds, CancellationToken ct = default)
-        => throw new NotSupportedException();
+        => Task.FromResult(TodasLasTarjetas
+            .Where(c => c.Note != null && topicIds.Contains(c.Note.TopicId))
+            .ToList());
 
     public Task<List<CardContext>> GetCardContextsAsync(CancellationToken ct = default)
-        => throw new NotSupportedException();
+        => Task.FromResult(TodasLasTarjetas
+            .Where(c => c.Note?.Topic?.Subject != null)
+            .Select(c => new CardContext(c.Id, c.Question, c.Note!.TopicId, c.Note.Topic!.Name, c.Note.Topic.Subject!.Name))
+            .ToList());
 
     public Task<List<NoteWithoutCards>> GetNotesWithoutCardsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
         => throw new NotSupportedException();

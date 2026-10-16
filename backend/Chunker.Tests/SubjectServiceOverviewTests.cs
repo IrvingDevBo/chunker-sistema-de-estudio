@@ -209,6 +209,158 @@ public class SubjectServiceOverviewTests
         Assert.Equal("aTiempo", dto.ReviewUrgency);
     }
 
+    [Fact]
+    public async Task Materia_Con_Tema_Dominado_Vencido_Y_Tema_No_Dominado_Sin_Vencidas_Es_ATiempo()
+    {
+        // Colapso sobre TODOS los temas (spec subject-study-overview). El tema dominado tiene
+        // tarjetas vencidas → "opcional" por su grupo. El tema NO dominado tiene tarjetas pero
+        // ninguna vencida: no entra a la cola due, pero igual aporta "aTiempo" al colapso.
+        // Peor caso → la materia es "aTiempo". Si solo se miraran las vencidas, saldría "opcional".
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia dominado vencido y no dominado sin vencidas");
+        var temaDominado = escenario.Tema("[TEST] Tema dominado con vencidas", materia);
+        var temaNoDominado = escenario.Tema("[TEST] Tema no dominado sin vencidas", materia);
+        escenario.Vencida(temaDominado, intervalo: 10, proximoRepaso: _ahora.AddDays(-5));
+        escenario.SinVencer(temaNoDominado, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.Dominado(temaDominado, materia);
+        escenario.Agregado(materia.Id, reviewsDue: 1,
+            nextReview: _ahora.AddDays(-5), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("aTiempo", dto.ReviewUrgency);
+        Assert.NotEqual("opcional", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Materia_Con_Todos_Los_Temas_Dominados_Y_Sin_Vencidas_Es_Opcional()
+    {
+        // Borde del colapso: ningún tema tiene tarjetas vencidas, pero los dos están dominados.
+        // Cada tema aporta "opcional" → la materia es "opcional" (se puede saltar sin costo).
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia dominada a tiempo");
+        var tema1 = escenario.Tema("[TEST] Dominado a tiempo 1", materia);
+        var tema2 = escenario.Tema("[TEST] Dominado a tiempo 2", materia);
+        escenario.SinVencer(tema1, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.SinVencer(tema2, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.Dominado(tema1, materia);
+        escenario.Dominado(tema2, materia);
+        escenario.Agregado(materia.Id, reviewsDue: 0, nextReview: _ahora.AddDays(3), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("opcional", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Materia_Al_Dia_Con_Un_Tema_No_Dominado_Sin_Vencidas_Es_ATiempo_Y_No_Vencido()
+    {
+        // Escenario "Materia al día" con el colapso nuevo: la única tarjeta está dentro de su
+        // ventana prevista y el tema NO está dominado. Sin vencidas no hay atraso que marque
+        // "vencido", pero el tema aporta "aTiempo": la materia no sale "opcional" ni "vencido".
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia al día");
+        var tema = escenario.Tema("[TEST] Tema al día no dominado", materia);
+        escenario.SinVencer(tema, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.Agregado(materia.Id, reviewsDue: 0, nextReview: _ahora.AddDays(3), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("aTiempo", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Tema_Sin_Tarjetas_No_Arrastra_A_ATiempo_A_Una_Materia_Opcional()
+    {
+        // Escenario "Tema sin ninguna tarjeta no afecta la urgencia": el tema B no dominado no
+        // tiene tarjetas, así que se ignora. Solo cuenta el tema A (dominado y a tiempo) → "opcional".
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia con tema vacío no dominado");
+        var temaConTarjetas = escenario.Tema("[TEST] Dominado con tarjetas", materia);
+        escenario.Tema("[TEST] Sin tarjetas no dominado", materia);
+        escenario.SinVencer(temaConTarjetas, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.Dominado(temaConTarjetas, materia);
+        escenario.Agregado(materia.Id, reviewsDue: 0, nextReview: _ahora.AddDays(3), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("opcional", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Tema_Sin_Tarjetas_No_Cambia_Un_Vencido_De_La_Materia()
+    {
+        // Un tema sin tarjetas (no dominado) junto a un tema con repaso muy atrasado: la materia
+        // sigue "vencido". El tema vacío no baja ni sube la urgencia.
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia vencida con tema vacío");
+        var temaAtrasado = escenario.Tema("[TEST] Atrasado", materia);
+        escenario.Tema("[TEST] Vacío", materia);
+        escenario.Vencida(temaAtrasado, intervalo: 10, proximoRepaso: _ahora.AddDays(-5));
+        escenario.Agregado(materia.Id, reviewsDue: 1, nextReview: _ahora.AddDays(-5), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("vencido", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Materia_Solo_Con_Temas_Sin_Tarjetas_Es_ATiempo_Y_No_Lanza()
+    {
+        // Ningún tema tiene tarjetas (ni vencidas ni a tiempo). Aunque uno esté dominado, no hay
+        // tarjetas que pesen en el colapso: queda en el default "aTiempo" y no se lanza nada.
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia solo temas vacíos");
+        var dominadoVacio = escenario.Tema("[TEST] Dominado vacío", materia);
+        escenario.Tema("[TEST] No dominado vacío", materia);
+        escenario.Dominado(dominadoVacio, materia);
+        escenario.Agregado(materia.Id, reviewsDue: 0, nextReview: null, lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("aTiempo", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Peor_Caso_Entre_Tres_Temas_Vencido_Gana_A_ATiempo_Y_Opcional()
+    {
+        // Tres temas, uno por cada urgencia posible: dominado con vencidas (opcional), no dominado
+        // sin vencidas (aTiempo) y no dominado muy atrasado (vencido). El peor caso es "vencido".
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia tres temas");
+        var temaOpcional = escenario.Tema("[TEST] Opcional", materia);
+        var temaATiempo = escenario.Tema("[TEST] A tiempo", materia);
+        var temaVencido = escenario.Tema("[TEST] Vencido", materia);
+        escenario.Vencida(temaOpcional, intervalo: 10, proximoRepaso: _ahora.AddDays(-5));
+        escenario.Dominado(temaOpcional, materia);
+        escenario.SinVencer(temaATiempo, intervalo: 10, proximoRepaso: _ahora.AddDays(3));
+        escenario.Vencida(temaVencido, intervalo: 10, proximoRepaso: _ahora.AddDays(-5));
+        escenario.Agregado(materia.Id, reviewsDue: 2, nextReview: _ahora.AddDays(-5), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("vencido", dto.ReviewUrgency);
+    }
+
+    [Fact]
+    public async Task Limitacion_Por_Grupo_Tema_Con_Tarjeta_Chica_Atrasada_Reporta_ATiempo()
+    {
+        // Escenario de la spec "Tarjeta de intervalo chico atrasada dentro de un grupo con intervalo
+        // grande": en UN tema, la tarjeta de intervalo 2 está 2 días atrasada (sobre su propio
+        // umbral), pero el atraso máximo del grupo (5 días) no llega al umbral del intervalo mayor
+        // (60 → 18). El grupo reporta "aTiempo", no "vencido". Limitación documentada, no se corrige.
+        var escenario = new Escenario();
+        var materia = escenario.Materia("[TEST] Materia limitación por grupo");
+        var tema = escenario.Tema("[TEST] Tema mixto", materia);
+        escenario.Vencida(tema, intervalo: 2, proximoRepaso: _ahora.AddDays(-2));
+        escenario.Vencida(tema, intervalo: 60, proximoRepaso: _ahora.AddDays(-5));
+        escenario.Agregado(materia.Id, reviewsDue: 2, nextReview: _ahora.AddDays(-5), lastActivity: null);
+
+        var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
+
+        Assert.Equal("aTiempo", dto.ReviewUrgency);
+    }
+
     // ------------------------------ ayudas ------------------------------
 
     /// <summary>
@@ -243,6 +395,17 @@ public class SubjectServiceOverviewTests
         /// <summary>Siembra una tarjeta vencida (aparece en la cola due) de ese tema.</summary>
         public void Vencida(Topic tema, int intervalo, DateTime proximoRepaso)
         {
+            var tarjeta = Tarjeta(tema, intervalo, proximoRepaso);
+            _tarjetas.Items.Add(tarjeta);
+            _study.TodasLasTarjetas.Add(tarjeta);
+        }
+
+        /// <summary>Siembra una tarjeta NO vencida: existe en el tema pero no está en la cola due.</summary>
+        public void SinVencer(Topic tema, int intervalo, DateTime proximoRepaso) =>
+            _study.TodasLasTarjetas.Add(Tarjeta(tema, intervalo, proximoRepaso));
+
+        private static Card Tarjeta(Topic tema, int intervalo, DateTime proximoRepaso)
+        {
             var nota = new Note
             {
                 Id = Guid.NewGuid(),
@@ -250,7 +413,7 @@ public class SubjectServiceOverviewTests
                 TopicId = tema.Id,
                 Topic = tema,
             };
-            _tarjetas.Items.Add(new Card
+            return new Card
             {
                 Id = Guid.NewGuid(),
                 NoteId = nota.Id,
@@ -263,7 +426,7 @@ public class SubjectServiceOverviewTests
                     Interval = intervalo,
                     NextReview = proximoRepaso,
                 },
-            });
+            };
         }
 
         /// <summary>Marca el tema como dominado (señal de dominio, Fase 6).</summary>
