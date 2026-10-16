@@ -5,6 +5,8 @@ import { subjectsService } from '../services/subjectsService'
 import { statsService } from '../../stats/services/statsService'
 import { metricsService } from '../../metrics/services/metricsService'
 import type { Metrics } from '../../metrics/types'
+import { videosService } from '../../videos/services/videosService'
+import type { Video } from '../../videos/types'
 import type { Subject } from '../types'
 
 /**
@@ -23,6 +25,13 @@ export function SubjectPage() {
   // estimado vs. real de /metricas/{id}. Cada una tolera su fallo por separado.
   const [pomodoros, setPomodoros] = useState<number | null>(null)
   const [metricas, setMetricas] = useState<Metrics | null>(null)
+
+  // Tarea 5.2 (ui-hub-repaso-y-mezclas, D6): videos de ESTA materia, ocultos
+  // hasta que se pide (mismo patrón que "en esta materia" ya existente).
+  const [mostrarVideos, setMostrarVideos] = useState(false)
+  const [videos, setVideos] = useState<Video[] | null>(null)
+  const [errorVideos, setErrorVideos] = useState<string | null>(null)
+
   const materiaId = materia?.id
   const materiaNombre = materia?.name
   useEffect(() => {
@@ -48,6 +57,19 @@ export function SubjectPage() {
       vigente = false
     }
   }, [materiaId, materiaNombre])
+
+  // Tarea 5.2: se carga SOLO al abrir la pestaña (no al montar la página),
+  // igual criterio que el resto de "en esta materia": no es lo primero que
+  // se ve al entrar a la materia.
+  function verVideos() {
+    setMostrarVideos(true)
+    if (videos !== null || !materiaId) return
+    setErrorVideos(null)
+    videosService
+      .getAll(materiaId)
+      .then(setVideos)
+      .catch((err) => setErrorVideos(getApiErrorMessage(err)))
+  }
 
   const resumenTiempo = (m: Metrics | null): string => {
     if (!m) return '—'
@@ -147,23 +169,23 @@ export function SubjectPage() {
               {metricas && <p className="muted">{metricas.totalBlocks} bloques de foco</p>}
             </div>
 
-            {/* Tarea 3.2: lo que vive dentro de la materia. Cada acceso abre en su
-                contexto (?subject=). Repasar y Videos por materia dependen de backend
-                (ver BACKLOG): se muestran deshabilitados, con su motivo, en vez de
-                llevar a una pantalla global que parezca la de la materia. */}
+            {/* Tarea 3.2 (navegacion-por-materia) + D6/D7 (ui-hub-repaso-y-mezclas):
+                lo que vive dentro de la materia. Cada acceso abre en su contexto
+                (?subject=). Repasar y Videos por materia YA tienen backend: quedan
+                habilitados, acotados a esta sola materia. */}
             <div className="materia-accesos">
               <p className="muted">
                 <strong>En esta materia</strong>
               </p>
               <div className="cta-botones">
-                <button
-                  type="button"
+                {/* D7: repaso filtrado a ESTA materia; es una elección del usuario,
+                    no una obligación (misma mecánica que /repaso, D4). */}
+                <Link
+                  to={`/repaso?subjects=${materia.id}`}
                   className="boton-link secundario pequeno"
-                  disabled
-                  title="Repaso por materia: pendiente de backend (ver BACKLOG)"
                 >
                   🔁 Repasar esta materia
-                </button>
+                </Link>
                 <Link to={`/rondas?subject=${materia.id}`} className="boton-link secundario pequeno">
                   🎤 Rondas
                 </Link>
@@ -176,19 +198,41 @@ export function SubjectPage() {
                 <Link to={`/metricas?subject=${materia.id}`} className="boton-link secundario pequeno">
                   📊 Métricas
                 </Link>
+                {/* D6: la vista de videos se abre al pedirla, no de entrada. */}
                 <button
                   type="button"
                   className="boton-link secundario pequeno"
-                  disabled
-                  title="Videos por materia: pendiente de backend (ver BACKLOG)"
+                  onClick={verVideos}
                 >
                   🎬 Videos
                 </button>
               </div>
-              <p className="muted">
-                Repasar y Videos por materia llegan con el backend pendiente (ver BACKLOG).
-              </p>
             </div>
+
+            {mostrarVideos && (
+              <div className="materia-accesos materia-videos">
+                <p className="muted">
+                  <strong>🎬 Videos de esta materia</strong>
+                </p>
+                {errorVideos && <p className="error">{errorVideos}</p>}
+                {videos === null && !errorVideos && <p className="muted">Cargando…</p>}
+                {videos !== null && videos.length === 0 && (
+                  <p className="muted">Todavía no hay videos asociados a esta materia.</p>
+                )}
+                {videos !== null && videos.length > 0 && (
+                  <ul className="plan-hoy-lista">
+                    {videos.map((v) => (
+                      <li key={v.id}>
+                        <a href={v.url} target="_blank" rel="noreferrer">
+                          🎬 {v.title}
+                        </a>
+                        {v.platform && <span className="muted"> · {v.platform}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </section>
         )}
       </main>

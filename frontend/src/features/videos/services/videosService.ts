@@ -2,8 +2,13 @@ import { axiosClient } from '../../../shared/api/axiosClient'
 import type { CreateVideo, Video } from '../types'
 
 export const videosService = {
-  getAll: async (): Promise<Video[]> => {
-    const res = await axiosClient.get<Video[]>('/videos')
+  /**
+   * Lista de videos. Sin `subjectId` trae todos (vista global, `/videos`).
+   * Con `subjectId` (change ui-hub-repaso-y-mezclas, D6) acota a los videos
+   * de notas de esa materia — misma query que ya acepta el backend.
+   */
+  getAll: async (subjectId?: string): Promise<Video[]> => {
+    const res = await axiosClient.get<Video[]>('/videos', { params: { subjectId } })
     return res.data
   },
 
