@@ -3,25 +3,39 @@
    y anticipa el modo "sin pantalla" de la Fase 1 que oscurece aún más). */
 
 :root {
-  /* Colores base */
-  --bg: #0f1117;
-  --surface: #181b24;
-  --surface-2: #1f2330;
-  --border: #2a2f3e;
+  /* Colores base.
+     QUÉ: sistema de color teal. POR QUÉ: el acento es la ÚNICA fuente de identidad y el
+     fondo se deriva de él (color-mix), así cambiar --accent recolorea todo coherentemente. */
+  --accent: #0d9488;
+  --accent-fill: #0f766e; /* fondo de botón/cabecera con texto blanco: 5,5:1 (AA); #0d9488 daba 3,7:1 */
+  /* Variantes para usar como TEXTO (AA >= 4,5:1 sobre tarjeta y caja): en oscuro los hex de estado
+     fijados por la spec no alcanzan, así que el texto usa una versión más clara; rellenos y marcas
+     siguen con el hex de la spec. */
+  --accent-text: var(--accent-hover);
+  --danger-text: #fb8585;
+  --info-text: #60a5fa;
+  --project-text: #cf8a6e;
+  --accent-hover: color-mix(in srgb, var(--accent) 62%, white);
+  /* Escalera de luz página -> tarjeta -> caja: cada nivel sube un paso de luminosidad
+     (mezcla con el texto) para que la jerarquía se lea por luz, no por bordes. */
+  --bg: color-mix(in srgb, var(--accent) 7%, #080b0d);
+  --surface: color-mix(in srgb, var(--bg) 93%, var(--text));
+  --surface-2: color-mix(in srgb, var(--bg) 86%, var(--text));
+  --border: color-mix(in srgb, var(--bg) 78%, var(--text));
   --text: #e7e9ee;
-  --muted: #9aa1b2;
-  --accent: #7c3aed;
-  --accent-hover: #8b5cf6;
-  --danger: #ef4444;
-  --amber: #f59e0b;
-  --green: #22c55e;
-  --info: #0ea5e9;
+  --muted: #a9b0c0;
+  /* Estados semánticos: no dependen del acento para no confundirse con él */
+  --danger: #ef4444; /* vencido */
+  --amber: #f59e0b; /* pendiente */
+  --green: #22c55e; /* hecho */
+  --info: #3b82f6; /* información (antes celeste) */
+  --project: #b06a4f; /* proyecto (antes teal: el teal pasó a ser el acento) */
 
   /* Semáforo de calificación (semántico) */
   --grade-again: var(--danger);
   --grade-hard: var(--amber);
   --grade-good: var(--green);
-  --grade-easy: #3b82f6;
+  --grade-easy: var(--info);
 
   /* Fuera de paleta: modo sin pantalla, código, sombras */
   --black: #000;
@@ -31,8 +45,8 @@
   --code-bg: #0b0d13;
   --code-text: #d7dae3;
   --danger-soft: #ffdddd;
-  --accent-soft: rgba(124, 58, 237, 0.12);
-  --accent-line: rgba(124, 58, 237, 0.5);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 50%, transparent);
   --shadow: rgba(0, 0, 0, 0.3);
 
   /* Tipografía: 6 tamaños + 3 pesos */
@@ -74,6 +88,64 @@
   color-scheme: dark;
 }
 
+/* ---------- Tema claro ----------
+   QUÉ: contrato de 3 estados. (1) sin data-theme explícito "dark" -> manda el sistema
+   (prefers-color-scheme: light); (2) [data-theme="light"] fuerza claro; (3)
+   [data-theme="dark"] cae en el :root oscuro de arriba.
+   POR QUÉ: respetar al sistema por defecto y permitir la elección explícita del usuario.
+   Los valores están duplicados en los dos bloques porque CSS no puede compartir un
+   conjunto de declaraciones entre una media query y un selector de atributo: si cambiás
+   uno, cambiá el otro. NO se redefine --black (ni --dim-*): la fase "sin pantalla" queda
+   negra en ambos temas (LHTL ficha 1: descanso visual). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --accent: #0f766e;
+    /* En claro el hover OSCURECE (mezcla con negro) para no perder contraste con texto blanco. */
+    --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
+    /* Misma escalera de luz, en sentido inverso: página (más oscura) -> tarjeta -> caja (más clara). */
+    --bg: color-mix(in srgb, var(--accent) 6%, #e9eeee);
+    --surface: color-mix(in srgb, var(--bg) 40%, white);
+    --surface-2: color-mix(in srgb, var(--bg) 12%, white);
+    --border: color-mix(in srgb, var(--bg) 78%, var(--text));
+    --text: #172326;
+    --muted: #4b5563;
+    /* Estados en variantes oscuras: legibles sobre fondo claro (AA). */
+    --danger: #b91c1c;
+    --amber: #b45309;
+    --green: #15803d;
+    --info: #1d4ed8;
+    --project: #9a5a3f;
+    --shadow: rgba(23, 35, 38, 0.15);
+    --accent-text: var(--accent);
+    --danger-text: var(--danger);
+    --info-text: var(--info);
+    --project-text: var(--project);
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='light'] {
+  --accent: #0f766e;
+  --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
+  --bg: color-mix(in srgb, var(--accent) 6%, #e9eeee);
+  --surface: color-mix(in srgb, var(--bg) 40%, white);
+  --surface-2: color-mix(in srgb, var(--bg) 12%, white);
+  --border: color-mix(in srgb, var(--bg) 78%, var(--text));
+  --text: #172326;
+  --muted: #4b5563;
+  --danger: #b91c1c;
+  --amber: #b45309;
+  --green: #15803d;
+  --info: #1d4ed8;
+  --project: #9a5a3f;
+  --shadow: rgba(23, 35, 38, 0.15);
+  --accent-text: var(--accent);
+  --danger-text: var(--danger);
+  --info-text: var(--info);
+  --project-text: var(--project);
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -109,7 +181,7 @@ a {
 }
 
 .error {
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: var(--text-sm);
   margin: var(--space-2) 0 0;
 }
@@ -159,7 +231,7 @@ input[type='color'] {
 }
 
 button {
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius-sm);
   color: white;
@@ -170,7 +242,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent-fill) 80%, black);
 }
 
 button:disabled {
@@ -192,7 +264,7 @@ button.ghost:hover:not(:disabled) {
 
 button.ghost.danger:hover:not(:disabled) {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 /* ---------- Layout de autenticación ---------- */
@@ -237,6 +309,29 @@ button.ghost.danger:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+
+/* Alternador de tema (cabeceras y login/register): botón fantasma compacto.
+   El margen lo acomoda en el topbar sin romper el justify-content: space-between. */
+.theme-toggle {
+  padding: var(--space-2) var(--space-3);
+  line-height: 1;
+}
+
+.topbar > .brand + .muted {
+  margin-left: auto;
+}
+
+.topbar > .theme-toggle {
+  margin-left: var(--space-4);
+}
+
+.topbar > .brand + .theme-toggle {
+  margin-left: auto;
+}
+
+.auth-card > .theme-toggle {
+  align-self: center;
 }
 
 .content {
@@ -363,11 +458,35 @@ button.ghost.danger:hover:not(:disabled) {
   padding: var(--space-3) var(--space-4);
 }
 
-.subject-color {
-  width: 14px;
-  height: 14px;
+/* Identidad de materia: filete lateral + tinte suave (reemplaza el punto de 14px).
+   QUE: usa --subject-color (preset Okabe-Ito, puesto en style inline).
+   POR QUE: el filete da la senal fuerte y el tinte (color-mix sobre la
+   superficie del tema) se adapta solo a claro/oscuro, sin tocar el texto. */
+.subject-tint {
+  border-left: 4px solid var(--subject-color);
+  background: color-mix(in srgb, var(--subject-color) 10%, var(--surface-2));
+}
+
+/* Selector de presets de color (alta de materia). */
+.color-presets {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.color-preset {
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: var(--radius-circle);
-  flex-shrink: 0;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.color-preset[aria-pressed='true'] {
+  border-color: var(--text);
+  outline: 2px solid var(--surface-2);
+  outline-offset: -4px;
 }
 
 .subject-text {
@@ -534,7 +653,7 @@ textarea {
 
 .chip-alerta {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .aviso {
@@ -660,7 +779,7 @@ button.mic.activo {
 }
 
 .boton-link {
-  background: var(--accent);
+  background: var(--accent-fill);
   border-radius: var(--radius-sm);
   color: white;
   padding: var(--space-3) var(--space-6);
@@ -670,7 +789,7 @@ button.mic.activo {
 }
 
 .boton-link:hover {
-  background: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent-fill) 80%, black);
   color: white;
 }
 
@@ -682,13 +801,18 @@ button.mic.activo {
   flex-wrap: wrap;
 }
 
+/* QUÉ: texto con --text en el botón secundario (también en hover). POR QUÉ: .boton-link fija
+   color blanco para el relleno de acento; sobre el fondo claro del secundario (tema claro)
+   el texto blanco quedaba invisible. */
 .boton-link.secundario {
   background: var(--surface-2);
   border: 1px solid var(--border);
+  color: var(--text);
 }
 
 .boton-link.secundario:hover {
   background: var(--surface);
+  color: var(--text);
 }
 
 .filtros-biblioteca {
@@ -786,7 +910,7 @@ button.mic.activo {
 
 .chip-x:hover:not(:disabled) {
   background: transparent;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .tags-editor input {
@@ -1047,7 +1171,7 @@ input[type='file'] {
 
 .porque-trigger:hover {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .porque-icono {
@@ -1154,7 +1278,7 @@ input[type='file'] {
   justify-content: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
   font-weight: var(--fw-semibold);
   box-shadow: 0 2px 10px var(--shadow);
@@ -1256,7 +1380,7 @@ input[type='file'] {
 
 .server-status.offline {
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .server-status.offline .server-dot {
@@ -1714,7 +1838,7 @@ input[type='file'] {
 .sugerencia-motivo { margin: var(--space-2) 0; }
 .sugerencia-pie { font-size: var(--text-sm); margin: 0; }
 
-.urgencia-vencido { border-color: var(--danger); color: var(--danger); }
+.urgencia-vencido { border-color: var(--danger); color: var(--danger-text); }
 .urgencia-atiempo { border-color: var(--amber); color: var(--amber); }
 .urgencia-opcional { color: var(--muted); }
 
@@ -1798,14 +1922,14 @@ input[type='file'] {
 }
 
 .lista-flujos em {
-  color: var(--accent);
+  color: var(--accent-text);
   font-style: italic;
 }
 
 .aviso-fuerte {
   display: inline-block;
   margin-top: var(--space-2);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 /* La tabla ancha scrollea DENTRO de su caja: la página nunca scrollea en
@@ -1901,4 +2025,21 @@ input[type='file'] {
   max-height: 18rem;
   overflow-y: auto;
   white-space: pre-wrap;
+}
+
+/* ==================== Señal de enfoque (energizar) ==================== */
+/* QUÉ: cabecera teal estática del componente FocusSignal.
+   POR QUÉ: marca los momentos de recuperación activa con el acento vivo; usa
+   tokens (--accent, --text) así se adapta sola a oscuro y claro. Sin animación
+   ni transición a propósito: una señal fija no se habitúa ni distrae. El campo
+   de trabajo (textarea/tarjeta) NO se toca: queda calmo. */
+.focus-signal {
+  align-self: stretch;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-bold);
+  text-align: center;
 }
