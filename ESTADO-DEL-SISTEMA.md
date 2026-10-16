@@ -2,7 +2,7 @@
 
 > **Propósito de este documento:** dar contexto completo del sistema tal como está construido hoy, para poder escribir PRDs de nuevas funcionalidades que encajen con lo existente. Pégalo o adjúntalo al inicio de un chat nuevo antes de pedir features.
 >
-> **Fecha de corte:** 2026-09-03 · **Versión:** v0.12 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12)
+> **Fecha de corte:** 2026-10-16 · **Versión:** v0.12 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12)
 >
 > ⚠️ **Mantener al día:** este documento es un SNAPSHOT (no es aditivo como README/CONCEPTOS). Al cerrar cada fase, actualízalo — si envejece, los PRDs nuevos propondrán reconstruir lo ya hecho.
 >
@@ -43,6 +43,7 @@
 | 10 | **API de puente al planificador** (solo lectura): `GET /api/puente` con evidencia del día y sugerencias del siguiente, con su `motivo` ya redactado; página `/puente` de vista previa | ✅ |
 | 12 | **Bitácora de Estudio + exportación por materia**: una sesión de Estudio puede cerrarse guardando lo que hiciste (sin crear nota, con el tiempo contado); panel y exportación de bitácora por materia; exportar todas las notas de una materia | ✅ |
 | 11 | **Cerrar la fuga entre estudiar y repasar**: señal de notas sin tarjeta, marcar problemas dentro de la ronda, panel de tarjetas reportadas, prompt de evaluación copiable, ritual documentado en `/metodologia#flujos` | ✅ |
+| Carga en bloque (change `carga-en-bloque-de-curso`) | Carga de un curso estudiado offline desde un `.md`: crea materia → tema → nota → tarjeta (crear o reutilizar materia y tema por nombre), con el primer repaso anclado a la fecha de estudio (`fecha-estudio` + 1 día, sin historial fabricado). Trabajo crea jerarquía sin repasos. Spec `course-bulk-import` | ✅ |
 
 **Todo el MVP, la personalización, los bancos/rondas, los dos modos de cronometraje, el modo trabajo, los dos puentes (Google Calendar y planificador), el cierre de ciclo de la Fase 11 y la bitácora de Estudio de la Fase 12 están hechos.** Lo único pendiente del PRD de Fase 5 es la 5.5.
 
@@ -146,7 +147,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `GET /study/interleaved?temas=id1,id2,id3` — 2–3 temas alternados (auto-sugiere si se omite)
 - *(la señal `ilusionCompetencia` viaja como flag calculado en `DueCardDto`)*
 
-**Exportación / Round-trip** · `GET /notes/{id}/markdown` · `GET /topics/{topicId}/markdown` · **`GET /subjects/{subjectId}/notes/markdown`** (Fase 12.2: todas las notas de la materia, un .md por nota) · `POST /import/markdown`
+**Exportación / Round-trip** · `GET /notes/{id}/markdown` · `GET /topics/{topicId}/markdown` · **`GET /subjects/{subjectId}/notes/markdown`** (Fase 12.2: todas las notas de la materia, un .md por nota) · `POST /import/markdown` · **`POST /import/course`** (carga en bloque de un curso desde un `.md`; un archivo rechazado responde 200 con `rejectionReason`, no 400)
 
 **Videos** · `GET/POST /videos` · `PUT/DELETE /videos/{id}` · `POST/DELETE /notes/{noteId}/videos/{videoId}`
 

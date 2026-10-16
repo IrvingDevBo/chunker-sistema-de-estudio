@@ -862,3 +862,22 @@ dotnet run --project backend\Chunker.Api --launch-profile test  # :5226, entorno
 - **Guard por código** (`TestingDatabaseGuard`, en `Chunker.Application.Services`): si en entorno `Testing` la cadena de conexión resolviera a `C:\chunker` (base real) o al nombre `chunker.db` (base de dev), el arranque **aborta con excepción** antes de migrar. Es una función PURA testeada en `Chunker.Tests/TestingDatabaseGuardTests.cs` — no depende de que quien verifica recuerde no apuntar a la base real.
 
 ⚠️ **Trampa del proxy de Vite:** `vite.config.ts` apunta fijo a `:5225`. Para verificar con navegador **no se usa `vite dev`** (si el Servicio de Windows está corriendo en `:5225`, el proxy pegaría ahí, contra la base real) — se usa el modo unificado de arriba, en `:5226`.
+
+## Novedades — Comandos del change "carga-en-bloque-de-curso"
+
+Carga en bloque de un curso estudiado offline: `POST /api/import/course` y la sección "Cargar un curso estudiado offline" en la página Importar. Verificación final contra la base aislada (`:5226`, entorno `Testing`).
+
+```powershell
+.\scripts\build-web.ps1                                         # web → backend/Chunker.Api/wwwroot
+dotnet run --project backend\Chunker.Api --launch-profile test  # :5226, entorno Testing, chunker-test.db
+```
+
+⚠️ **Trampa del `wwwroot` con `dotnet run`:** `Program.cs` fija `ContentRootPath = AppContext.BaseDirectory` (la carpeta `bin`), no la del proyecto. `build-web.ps1` copia el build a `backend/Chunker.Api/wwwroot`, pero `dotnet run` sirve estáticos desde `bin/Debug/net10.0/wwwroot`, así que la web da 404 (`/`, `/index.html`, `/importar`) aunque la API responda. Solución para verificar: copiar `wwwroot` a la carpeta `bin` y **reiniciar** la API (el proveedor de estáticos se crea al arrancar; copiar sin reiniciar sigue dando 404):
+```bash
+BIN=$(ls -d backend/Chunker.Api/bin/*/net*/ | head -1)
+rm -rf "$BIN/wwwroot" && cp -r backend/Chunker.Api/wwwroot "$BIN/wwwroot"
+```
+Los `bin/` son artefactos gitignored (no se commitean).
+
+- Login en la verificación de navegador: en la pestaña de prueba `localStorage` estaba bloqueado (`SecurityError`), así que se entró por el formulario de `/login` con el usuario `@test.local` de prueba, no inyectando el token.
+- Al cerrar: detener solo la API del puerto 5226 (`Get-NetTCPConnection -LocalPort 5226`) y borrar `chunker-test.db` (+ `-wal`/`-shm`). No tocar el proceso de :5225.
