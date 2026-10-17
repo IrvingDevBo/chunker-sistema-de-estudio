@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { cardsService } from '../services/cardsService'
 import { parseCardLines } from '../../notes/utils/closure'
@@ -39,6 +40,9 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   const [loteAbierto, setLoteAbierto] = useState(false)
   const [loteTexto, setLoteTexto] = useState('')
   const [loteRevision, setLoteRevision] = useState<ReturnType<typeof parseCardLines> | null>(null)
+  // Confirmación in-app de "Eliminar tarjeta" (reemplaza window.confirm): guarda
+  // QUÉ tarjeta se va a borrar, no solo si el modal está abierto.
+  const [aBorrar, setABorrar] = useState<Card | null>(null)
 
   useEffect(() => {
     cardsService
@@ -150,7 +154,6 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   }
 
   async function borrar(card: Card) {
-    if (!window.confirm('¿Eliminar esta tarjeta? Se pierde su historial de repaso.')) return
     setError(null)
     try {
       await cardsService.remove(card.id)
@@ -321,7 +324,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                 >
                   ✏️
                 </button>
-                <button type="button" className="chip-x" onClick={() => borrar(c)} title="Eliminar tarjeta">
+                <button type="button" className="chip-x" onClick={() => setABorrar(c)} title="Eliminar tarjeta">
                   ×
                 </button>
               </>
@@ -331,6 +334,15 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
       </ul>
 
       {error && <p className="error">{error}</p>}
+
+      {aBorrar && (
+        <ConfirmDialog
+          message="¿Eliminar esta tarjeta? Se pierde su historial de repaso."
+          destructive
+          onConfirm={() => borrar(aBorrar)}
+          onClose={() => setABorrar(null)}
+        />
+      )}
     </div>
   )
 }

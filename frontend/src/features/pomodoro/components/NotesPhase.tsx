@@ -1,6 +1,7 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { useSpeechToText } from '../../notes/hooks/useSpeechToText'
 import { notesService } from '../../notes/services/notesService'
@@ -33,6 +34,8 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
   const [dificultad, setDificultad] = useState<number | ''>('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // Confirmación in-app de "descansar sin guardar" (reemplaza window.confirm).
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false)
 
   // El dictado AGREGA al cuerpo (no lo reemplaza): puedes alternar entre
   // hablar y teclear. El texto dictado queda editable como cualquier otro.
@@ -63,10 +66,16 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
   }
 
   function descansarSinNota() {
-    if (!hayBorrador || window.confirm('Hay texto sin guardar. ¿Descansar sin guardar la nota?')) {
-      if (dictado.escuchando) dictado.detener()
-      onDescansar()
+    if (!hayBorrador) {
+      salirSinNota()
+      return
     }
+    setConfirmandoDescarte(true)
+  }
+
+  function salirSinNota() {
+    if (dictado.escuchando) dictado.detener()
+    onDescansar()
   }
 
   return (
@@ -184,14 +193,28 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
         {error && <p className="error">{error}</p>}
 
         <div className="acciones-nota">
+          {/* Mismo patrón que CierrePhase y SetupForm: el texto deshabilitado
+              dice QUÉ falta (escribir algo) en vez de un "Guardar" fijo. */}
           <button type="submit" disabled={guardando || !hayBorrador}>
-            {guardando ? 'Guardando…' : 'Guardar nota y descansar 🌙'}
+            {guardando
+              ? 'Guardando…'
+              : hayBorrador
+                ? 'Guardar nota y descansar 🌙'
+                : 'Escribe la nota para guardar'}
           </button>
           <button type="button" className="ghost" onClick={descansarSinNota}>
             Descansar sin nota
           </button>
         </div>
       </form>
+
+      {confirmandoDescarte && (
+        <ConfirmDialog
+          message="Hay texto sin guardar. ¿Descansar sin guardar la nota?"
+          onConfirm={salirSinNota}
+          onClose={() => setConfirmandoDescarte(false)}
+        />
+      )}
     </div>
   )
 }

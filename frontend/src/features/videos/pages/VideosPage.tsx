@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { videosService } from '../services/videosService'
 import type { Video } from '../types'
 
@@ -19,6 +20,8 @@ export function VideosPage() {
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [abierto, setAbierto] = useState<string | null>(null)
+  // Confirmación in-app de "Eliminar video" (reemplaza window.confirm).
+  const [aBorrar, setABorrar] = useState<Video | null>(null)
 
   useEffect(() => {
     videosService
@@ -51,7 +54,6 @@ export function VideosPage() {
   }
 
   async function borrar(video: Video) {
-    if (!window.confirm(`¿Eliminar el video "${video.title}"?`)) return
     setError(null)
     try {
       await videosService.remove(video.id)
@@ -130,7 +132,7 @@ export function VideosPage() {
                     <p className="transcripcion muted">{v.transcript}</p>
                   )}
                 </div>
-                <button className="ghost danger" onClick={() => borrar(v)}>
+                <button className="ghost danger" onClick={() => setABorrar(v)}>
                   Eliminar
                 </button>
               </li>
@@ -138,6 +140,15 @@ export function VideosPage() {
           </ul>
           {videos.length === 0 && <p className="muted">Aún no hay videos guardados.</p>}
         </section>
+
+        {aBorrar && (
+          <ConfirmDialog
+            message={`¿Eliminar el video "${aBorrar.title}"?`}
+            destructive
+            onConfirm={() => borrar(aBorrar)}
+            onClose={() => setABorrar(null)}
+          />
+        )}
       </main>
     </div>
   )

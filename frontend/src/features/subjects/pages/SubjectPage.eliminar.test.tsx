@@ -1,5 +1,7 @@
 // Caracterización de "Eliminar" en SubjectPage (pulidos-grupo-2-subjects, renombres 3.1).
-// Nace en VERDE: fija confirm (texto y cancelación), borrado y error de borrado.
+// Actualizado en confirmacion-feedback-y-pausa-pomodoro (grupo 1): el window.confirm
+// nativo se reemplazó por el modal in-app ConfirmDialog; estos tests verifican el
+// mismo comportamiento (texto, cancelación, confirmación, error) a través del modal.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -61,58 +63,51 @@ async function renderSubjectPage() {
 }
 
 describe('SubjectPage — eliminar (caracterización de bordes)', () => {
-  it('[TEST] el confirm de una materia usa "la materia" y el nombre entre comillas', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('[TEST] el modal de confirmación de una materia usa "la materia" y el nombre entre comillas', async () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
 
-    expect(confirmSpy).toHaveBeenCalledWith('¿Eliminar la materia "[TEST] Álgebra"?')
-    confirmSpy.mockRestore()
+    expect(screen.getByText('¿Eliminar la materia "[TEST] Álgebra"?')).toBeInTheDocument()
   })
 
-  it('[TEST] cancelar el confirm no llama a remove y la materia sigue visible', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('[TEST] cancelar el modal no llama a remove y la materia sigue visible', async () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
 
     expect(removeMock).not.toHaveBeenCalled()
     expect(screen.getByRole('heading', { name: '[TEST] Álgebra' })).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 
-  it('[TEST] aceptar el confirm llama a remove con el id de la materia', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  it('[TEST] confirmar en el modal llama a remove con el id de la materia', async () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(removeMock).toHaveBeenCalledWith('materia-1')
-    confirmSpy.mockRestore()
   })
 
-  it('[TEST] en un proyecto (Trabajo) el confirm dice "el proyecto" y la pantalla usa la rama de proyecto', async () => {
+  it('[TEST] en un proyecto (Trabajo) el modal dice "el proyecto" y la pantalla usa la rama de proyecto', async () => {
     subjectFixture = { ...base, type: 'Trabajo' } as Subject
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
 
-    expect(confirmSpy).toHaveBeenCalledWith('¿Eliminar el proyecto "[TEST] Álgebra"?')
+    expect(screen.getByText('¿Eliminar el proyecto "[TEST] Álgebra"?')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Empezar bloque/ })).toHaveAttribute('href', '/estudiar?subject=materia-1')
-    confirmSpy.mockRestore()
   })
 
   it('[TEST] si remove falla, muestra el error y la materia sigue en pantalla', async () => {
     removeMock.mockRejectedValueOnce(new Error('network error'))
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(await screen.findByText(/no se pudo conectar con el servidor/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '[TEST] Álgebra' })).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 })

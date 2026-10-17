@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import {
   importService,
   type ImportSummary,
@@ -21,6 +22,8 @@ export function ImportPage() {
   const [resumen, setResumen] = useState<ImportSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
+  // Confirmación in-app antes de importar (política "gana el .md": reemplaza window.confirm).
+  const [confirmandoImport, setConfirmandoImport] = useState(false)
 
   // QUÉ: estado PROPIO de la carga en bloque de un curso, separado del round-trip.
   // POR QUÉ: son dos semánticas distintas (reconciliar notas existentes vs. crear una
@@ -43,22 +46,24 @@ export function ImportPage() {
     setArchivos(leidos)
   }
 
-  async function importar() {
-    const payload = archivos.length > 0
-      ? archivos
-      : texto.trim()
-        ? [{ name: 'pegado.md', content: texto }]
-        : []
+  // Cantidad de archivos que se importarán con el contenido actual (se usa
+  // tanto para validar como para el texto del ConfirmDialog).
+  const payloadCount = archivos.length > 0 ? archivos.length : texto.trim() ? 1 : 0
 
-    if (payload.length === 0) {
+  function pedirImportar() {
+    if (payloadCount === 0) {
       setError('Pega un .md o selecciona archivos.')
       return
     }
 
     // Confirmación exigida por la política "gana el .md" (PRD §5.9 MVP).
-    if (!window.confirm(
-      `Se importarán ${payload.length} archivo(s). Si una nota difiere, ` +
-      'la versión del .md REEMPLAZARÁ a la de la app. ¿Continuar?')) return
+    setConfirmandoImport(true)
+  }
+
+  async function importar() {
+    const payload = archivos.length > 0
+      ? archivos
+      : [{ name: 'pegado.md', content: texto }]
 
     setError(null)
     setImportando(true)
@@ -147,9 +152,20 @@ export function ImportPage() {
 
           {error && <p className="error">{error}</p>}
 
-          <button onClick={importar} disabled={importando}>
+          <button onClick={pedirImportar} disabled={importando}>
             {importando ? 'Importando…' : 'Importar'}
           </button>
+
+          {confirmandoImport && (
+            <ConfirmDialog
+              message={
+                `Se importarán ${payloadCount} archivo(s). Si una nota difiere, ` +
+                'la versión del .md REEMPLAZARÁ a la de la app. ¿Continuar?'
+              }
+              onConfirm={importar}
+              onClose={() => setConfirmandoImport(false)}
+            />
+          )}
         </section>
 
         {resumen && (

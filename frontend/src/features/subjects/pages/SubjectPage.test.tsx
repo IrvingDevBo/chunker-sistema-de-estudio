@@ -118,12 +118,12 @@ describe('SubjectPage — repasar esta materia (D7)', () => {
 // materia (zona de administración), no en la tarjeta del hub.
 describe('SubjectPage — eliminar materia', () => {
   it('ofrece "Eliminar" y pide confirmación antes de borrar', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
-    expect(confirmSpy).toHaveBeenCalled()
-    confirmSpy.mockRestore()
+    // confirmacion-feedback-y-pausa-pomodoro (grupo 1): la confirmación ahora es un
+    // modal in-app (ConfirmDialog), no el window.confirm nativo.
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })
 

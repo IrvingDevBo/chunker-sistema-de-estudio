@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { CardsEditor } from '../../cards/components/CardsEditor'
 import type { Topic } from '../../topics/types'
@@ -43,6 +44,9 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
 
   // --- exportación ---
   const [copiado, setCopiado] = useState(false)
+
+  // Confirmación in-app de "Eliminar nota" (reemplaza window.confirm).
+  const [confirmandoBorrado, setConfirmandoBorrado] = useState(false)
 
   // Cargar las notas candidatas a destino cuando cambia el tema del selector.
   // Los enlaces pueden cruzar temas: así "useEffect" conecta con "Ciclo de
@@ -139,7 +143,6 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
   }
 
   async function borrar() {
-    if (!window.confirm(`¿Eliminar la nota "${nota.title}"?`)) return
     setError(null)
     try {
       await notesService.remove(nota.id)
@@ -275,10 +278,19 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
             Editar
           </button>
         )}
-        <button type="button" className="ghost danger" onClick={borrar}>
+        <button type="button" className="ghost danger" onClick={() => setConfirmandoBorrado(true)}>
           Eliminar
         </button>
       </div>
+
+      {confirmandoBorrado && (
+        <ConfirmDialog
+          message={`¿Eliminar la nota "${nota.title}"?`}
+          destructive
+          onConfirm={borrar}
+          onClose={() => setConfirmandoBorrado(false)}
+        />
+      )}
     </div>
   )
 }

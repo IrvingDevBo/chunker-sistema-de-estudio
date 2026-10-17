@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { subjectsService } from '../services/subjectsService'
 import { statsService } from '../../stats/services/statsService'
 import { metricsService } from '../../metrics/services/metricsService'
@@ -38,6 +39,9 @@ export function SubjectPage() {
   const [showVideos, setShowVideos] = useState(false)
   const [videos, setVideos] = useState<Video[] | null>(null)
   const [videosError, setVideosError] = useState<string | null>(null)
+
+  // Confirmación in-app de "Eliminar" (reemplaza window.confirm).
+  const [confirmandoBorrado, setConfirmandoBorrado] = useState(false)
 
   const subjectId = subject?.id
   const subjectName = subject?.name
@@ -129,11 +133,10 @@ export function SubjectPage() {
 
   // QUÉ: "Eliminar" vive aquí, no en la tarjeta del hub (grupo 2.3). POR QUÉ: es una
   // acción destructiva y poco frecuente; sacarla del hub lo deja calmo y evita
-  // borrados por error. Se conserva el confirm nativo de antes.
+  // borrados por error. Ahora confirma con el modal in-app (ConfirmDialog), no con
+  // el window.confirm nativo.
   async function remove() {
     if (!subject) return
-    const label = subject.type === 'Trabajo' ? 'el proyecto' : 'la materia'
-    if (!window.confirm(`¿Eliminar ${label} "${subject.name}"?`)) return
     try {
       await subjectsService.remove(subject.id)
       navigate('/')
@@ -141,6 +144,8 @@ export function SubjectPage() {
       setError(getApiErrorMessage(err))
     }
   }
+
+  const removeLabel = subject?.type === 'Trabajo' ? 'el proyecto' : 'la materia'
 
   useEffect(() => {
     if (!id) return
@@ -206,7 +211,7 @@ export function SubjectPage() {
               </div>
             </div>
             <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={remove}>
+              <button type="button" className="ghost danger pequeno" onClick={() => setConfirmandoBorrado(true)}>
                 Eliminar
               </button>
             </div>
@@ -338,11 +343,20 @@ export function SubjectPage() {
               </div>
             )}
             <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={remove}>
+              <button type="button" className="ghost danger pequeno" onClick={() => setConfirmandoBorrado(true)}>
                 Eliminar
               </button>
             </div>
           </section>
+        )}
+
+        {confirmandoBorrado && subject && (
+          <ConfirmDialog
+            message={`¿Eliminar ${removeLabel} "${subject.name}"?`}
+            destructive
+            onConfirm={remove}
+            onClose={() => setConfirmandoBorrado(false)}
+          />
         )}
       </main>
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { googleService } from '../../google/services/googleService'
 import type { GoogleStatus } from '../../google/types'
@@ -36,6 +37,8 @@ export function SettingsPage() {
   const [permiso, setPermiso] = useState<NotificationPermission>(
     typeof Notification !== 'undefined' ? Notification.permission : 'denied',
   )
+  // Confirmación in-app de "Apagar servidor" (reemplaza window.confirm).
+  const [confirmandoApagado, setConfirmandoApagado] = useState(false)
 
   useEffect(() => {
     remindersService.getAll().then(setReminders).catch((e) => setError(getApiErrorMessage(e)))
@@ -67,10 +70,6 @@ export function SettingsPage() {
   }
 
   async function apagarServidor() {
-    if (!window.confirm(
-      '¿Apagar el servidor de Chunker? La web dejará de funcionar. Para reencender ' +
-      'usa iniciar-chunker.bat (o sc start ChunkerApi) — no se puede desde aquí.',
-    )) return
     try {
       await systemService.shutdown()
       setError('Servidor apagándose… reencender es fuera de la web.')
@@ -153,9 +152,20 @@ export function SettingsPage() {
             ⚠️ Para volver a encenderlo, usa <code>iniciar-chunker.bat</code> (o <code>sc start ChunkerApi</code>):
             el navegador no puede levantar un servidor apagado.
           </p>
-          <button type="button" className="ghost danger" onClick={apagarServidor}>
+          <button type="button" className="ghost danger" onClick={() => setConfirmandoApagado(true)}>
             Apagar servidor
           </button>
+
+          {confirmandoApagado && (
+            <ConfirmDialog
+              message={
+                '¿Apagar el servidor de Chunker? La web dejará de funcionar. Para reencender ' +
+                'usa iniciar-chunker.bat (o sc start ChunkerApi) — no se puede desde aquí.'
+              }
+              onConfirm={apagarServidor}
+              onClose={() => setConfirmandoApagado(false)}
+            />
+          )}
         </section>
       </main>
     </div>
@@ -177,6 +187,8 @@ function GoogleCalendarSection() {
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  // Confirmación in-app de "Desconectar Google Calendar" (reemplaza window.confirm).
+  const [confirmandoDesconectar, setConfirmandoDesconectar] = useState(false)
 
   useEffect(() => {
     googleService.getStatus().then(setEstado).catch(() => setEstado(null))
@@ -201,7 +213,6 @@ function GoogleCalendarSection() {
   }
 
   async function desconectar() {
-    if (!window.confirm('¿Desconectar Google Calendar? Los eventos ya creados se quedan en tu calendario.')) return
     setOcupado(true)
     setError(null)
     try {
@@ -274,10 +285,18 @@ function GoogleCalendarSection() {
             <button type="button" onClick={sincronizar} disabled={ocupado}>
               {ocupado ? 'Enviando…' : '📤 Enviar repasos a Google Calendar'}
             </button>
-            <button type="button" className="ghost danger" onClick={desconectar} disabled={ocupado}>
+            <button type="button" className="ghost danger" onClick={() => setConfirmandoDesconectar(true)} disabled={ocupado}>
               Desconectar
             </button>
           </div>
+
+          {confirmandoDesconectar && (
+            <ConfirmDialog
+              message="¿Desconectar Google Calendar? Los eventos ya creados se quedan en tu calendario."
+              onConfirm={desconectar}
+              onClose={() => setConfirmandoDesconectar(false)}
+            />
+          )}
 
           <label className="check">
             <input

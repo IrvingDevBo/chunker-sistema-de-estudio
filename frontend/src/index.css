@@ -2136,6 +2136,16 @@ input[type='file'] {
   gap: var(--space-3);
 }
 .peek-pendiente { color: var(--danger-text); font-weight: var(--fw-semibold); }
+/* QUÉ: botón destructivo en ROJO PERSISTENTE (no solo al :hover, como hace
+   button.ghost.danger). POR QUÉ: ConfirmDialog (confirmacion-feedback-y-pausa-pomodoro)
+   necesita que el botón de confirmar una acción irreversible se vea en rojo
+   SIN pasar el mouse — la distinción visual debe ser visible de entrada. */
+.boton-destructivo {
+  background: var(--danger);
+}
+.boton-destructivo:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 80%, black);
+}
 .peek-temas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 /* QUÉ: margen izquierdo solo para el chip "N sin cerrar" dentro de la lista de temas.
    POR QUÉ: el chip quedaba pegado a "· N bloques". Se acota a .peek-temas para no mover
