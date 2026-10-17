@@ -155,7 +155,7 @@ La Fase 2 completa el pilar del **chunking** (PRD §5.1) y abre el puente al *se
 
 - **Tarjetas por nota**: en la Biblioteca, cada nota tiene su sección 🃏 — conviertes lo esencial en pregunta/respuesta. Puedes agregar más tarjetas en cualquier momento sin perder el historial de las existentes.
 - **Algoritmo SM-2** (el de SuperMemo/Anki): cada tarjeta guarda intervalo, ease factor, repeticiones y próximo repaso. Toda tarjeta nueva entra a la cola de HOY.
-- **Página 🔁 /repaso**: pregunta sola → recuerdas de memoria → "Mostrar respuesta" → te autoevalúas con **Otra vez / Difícil / Bien / Fácil**. "Otra vez" re-encola la tarjeta en la misma sesión. Cola **mezclada entre materias** (semilla del interleaving).
+- **Página 🔁 /repaso-espaciado**: pregunta sola → recuerdas de memoria → "Mostrar respuesta" → te autoevalúas con **Otra vez / Difícil / Bien / Fácil**. "Otra vez" re-encola la tarjeta en la misma sesión. Cola **mezclada entre materias** (semilla del interleaving).
 - **Export actualizado**: el `.md` ahora incluye el bloque `#flashcards` (`pregunta :: respuesta ^marker`), compatible con el plugin *Spaced Repetition* de Obsidian.
 
 ### Fase 4 — Round-trip + videos + seguimiento (PRD §5.9, §5.5, §5.7)
@@ -261,14 +261,14 @@ sc start ChunkerApi
 
 Convierte el historial de repaso (`ReviewLog`) y la dificultad de los temas —datos que **ya se acumulaban**— en modos de estudio más listos. **Sin migración**: todo es lógica de selección en la capa Application.
 
-- **🎯 Práctica deliberada** (toggle en `/repaso`): en vez de tratar todas las tarjetas due por igual, las ordena por **lo que más fallas** (proporción de "otra vez"/"difícil" en tu historial). Estudias primero lo difícil.
+- **🎯 Práctica deliberada** (toggle en `/repaso-espaciado`): en vez de tratar todas las tarjetas due por igual, las ordena por **lo que más fallas** (proporción de "otra vez"/"difícil" en tu historial). Estudias primero lo difícil.
 - **⛰️ Hard-start** (en `/estudiar`): panel "Empezar por lo difícil" con los temas de mayor dificultad; un clic preselecciona materia + tema. El modo difuso trabaja lo duro en segundo plano.
 - **🔀 Intercalar** (nueva página `/intercalar`): eliges 2–3 temas (o "sugerir automáticamente") y el sistema **alterna** sus tarjetas a propósito. Distinto del repaso espaciado: mezclar temas construye flexibilidad y transferencia.
 - **💡 Señal anti-ilusión**: si una tarjeta lleva 3 calificaciones seguidas "fácil" sin fallar, aparece una sugerencia suave ("¿la pregunta es demasiado sencilla?") — practicar solo lo fácil da *ilusión de competencia*.
 
 ### Cómo probarlo
 1. Repasa algunas tarjetas variando las calificaciones (falla unas, acierta otras) para generar historial.
-2. En `/repaso` activa "🎯 Práctica deliberada": la cola se reordena por lo más fallado.
+2. En `/repaso-espaciado` activa "🎯 Práctica deliberada": la cola se reordena por lo más fallado.
 3. **Marca la dificultad de un tema**: 📚 Biblioteca → elige materia y tema → aparece un tercer selector **"⛰️ dificultad"** (1–5). Al marcarla, ese tema sale en el panel "⛰️ Empezar por lo difícil" de `/estudiar`.
 4. En `/intercalar` elige 2–3 temas → sesión alternada con el encabezado "🔀 Intercalando: …".
 
@@ -277,12 +277,12 @@ Convierte el historial de repaso (`ReviewLog`) y la dificultad de los temas —d
 Para preparar entrevistas (o cualquier examen oral): pega sets de preguntas de golpe, practícalos en **rondas** escribiendo tu respuesta antes de ver la oficial, y exporta la ronda para que Claude la evalúe fuera del sistema. Las preguntas son `Card` normales: heredan repaso espaciado, práctica deliberada e interleaving.
 
 - **🏦 Bancos (`/bancos`)** — pega texto en formato `pregunta --- respuesta === …`, previsualiza (los ítems mal formados se marcan sin bloquear a los demás) y crea todas las tarjetas en un tema. Botón "📋 Copiar prompt para Claude" para que te devuelva los sets ya en ese formato. Abajo, la señal de rotación: 🏆 temas **dominados** (pide un set más difícil) y 🔁 tarjetas **atascadas** (reescríbelas).
-- **🎤 Rondas (`/rondas`)** — elige 1 tema (o 2–3 para mezclar), tamaño 10/15, y responde de memoria → revela la oficial lado a lado → auto-marcado opcional (👍/👎). Al cerrar, banner "lista para evaluar" + "📋 Copiar para evaluar" (markdown con tu respuesta, la oficial y una instrucción para el evaluador). Una ronda a medias se retoma.
+- **🎭 Practicar y mejorar tarjetas (`/practicar`)** — elige 1 tema (o 2–3 para mezclar), tamaño 10/15, y responde de memoria → revela la oficial lado a lado → auto-marcado opcional (👍/👎). Al cerrar, banner "lista para evaluar" + "📋 Copiar para evaluar" (markdown con tu respuesta, la oficial y una instrucción para el evaluador). Una ronda a medias se retoma.
 - **⚡ Turbo** — para un evento con fecha: trae TODAS las tarjetas del alcance ignorando la agenda SM-2. Nunca la modifica (es simulacro).
 
 ### Cómo probarlo
 1. En `/bancos` elige materia y tema, pulsa "📋 Copiar prompt para Claude", pídele un banco, pega el resultado y pulsa "Previsualizar" → "Crear tarjetas".
-2. En `/rondas` elige ese tema, escribe respuestas, cierra la ronda y pulsa "Copiar para evaluar". Pégaselo a Claude.
+2. En `/practicar` elige ese tema, escribe respuestas, cierra la ronda y pulsa "Copiar para evaluar". Pégaselo a Claude.
 3. Tras varias semanas de repaso, `/bancos` mostrará qué temas ya dominas.
 
 ## Novedades v0.7 — Fase 7: Cronómetro (Flowtime), metáfora en tarjetas y código legible
@@ -377,7 +377,7 @@ Si escribiste una nota y no la convertiste en tarjetas, en un mes no queda nada 
 
 ### ⚠️ Marcar problemas dentro de la ronda
 
-En `/rondas`, **después de revelar** la respuesta oficial, aparecen dos casillas junto a "La saqué / La fallé":
+En `/practicar`, **después de revelar** la respuesta oficial, aparecen dos casillas junto a "La saqué / La fallé":
 
 - ☐ **La pregunta está mal** · ☐ **La metáfora no me sirve** (deshabilitada, con explicación, si la tarjeta no tiene metáfora)
 - Al marcar cualquiera se abre un campo opcional para decir qué le ves de malo.
@@ -399,7 +399,7 @@ Cada pregunta exportada lleva ahora su identificador (`^a3f9c201`), para que qui
 
 ### 🧾 Cómo se usa esto
 
-Nueva sección en [`/metodologia#flujos`](http://localhost:5225/metodologia#flujos), enlazada desde el tablero. Las mecánicas de esa página explican **por qué** funciona cada cosa; esta responde otra pregunta: **qué hago yo, y en qué orden**. Los 9 flujos, con los dos pasos que siempre se olvidan marcados aparte — crear las tarjetas al terminar de estudiar, y calificar en `/repaso` después de una ronda — y una tabla con las 6 señales que el sistema te muestra sin que preguntes.
+Nueva sección en [`/metodologia#flujos`](http://localhost:5225/metodologia#flujos), enlazada desde el tablero. Las mecánicas de esa página explican **por qué** funciona cada cosa; esta responde otra pregunta: **qué hago yo, y en qué orden**. Los 9 flujos, con los dos pasos que siempre se olvidan marcados aparte — crear las tarjetas al terminar de estudiar, y calificar en `/repaso-espaciado` después de una ronda — y una tabla con las 6 señales que el sistema te muestra sin que preguntes.
 
 ---
 

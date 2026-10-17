@@ -116,6 +116,8 @@ Si `origen` es `"respaldo"`, aún no hay historial suficiente y se está usando 
 
 El planificador **no interpreta** `motivo`. Lo muestra tal cual. Eso permite que Chunker cambie su algoritmo por dentro (por ejemplo, el día que la Fase 5.5 sustituya SM-2 por FSRS) sin romper nada del otro lado.
 
+**Aclaración (change `separar-practica-y-repaso-espaciado`):** la cola de vencidos considera **solo tarjetas aprobadas** — las que están "en práctica" (todavía en adquisición) no cuentan como repaso ni generan sugerencia. Esto **no cambia ningún campo ni la semántica del contrato**: `tipo: repaso` y `urgencia: vencido` siguen queriendo decir lo mismo. Es exactamente el tipo de cambio interno de algoritmo que el párrafo anterior ya anticipa — lo único que cambia es *qué tarjetas califican como vencidas*, por dentro de Chunker. Efecto esperado: los números que ve el planificador bajan al desplegar esto, por diseño.
+
 ---
 
 ## 4. Reglas que el planificador debe respetar

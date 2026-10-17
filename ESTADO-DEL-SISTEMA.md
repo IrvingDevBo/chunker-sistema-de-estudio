@@ -94,7 +94,12 @@ PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,          
                                                                                   bitácora NO implica Trabajo (enmienda a D-56)
 Distraction     (Id, PomodoroSessionId, Text, CreatedAt)
 Card            (Id, NoteId, Question, Answer, Metaphor?,                        — Marker = 8 hex del Id (calculado)
-                 CreatedAt, UpdatedAt?)                                            Metaphor (Fase 7.5) NO se exporta al .md
+                 CreatedAt, UpdatedAt?, ApprovedAt?)                               Metaphor (Fase 7.5) NO se exporta al .md
+                                                                                  ApprovedAt: nulo = EN PRÁCTICA (fuera del repaso
+                                                                                  espaciado y sus conteos), con fecha = APROBADA.
+                                                                                  El estado vive en la TARJETA (no en el tema) para que
+                                                                                  lo nuevo nazca siempre en práctica (change
+                                                                                  separar-practica-y-repaso-espaciado)
 ReviewSchedule  (Id, CardId, Interval, EaseFactor, Repetitions,                — agenda SM-2 (1:1 con Card)
                  NextReview, LastResult?)
 ReviewLog       (Id, CardId, Date, Grade)                                     — historial; INSUMO de la Fase 5.4
@@ -120,7 +125,7 @@ ActionItem      (Id, TopicId, Text, CreatedInSessionId?,      — Fase 8.3. Cabo
 
 **21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RoundTopic` y `RoundAnswer`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
 
-**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla.)
+**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`, `Fase11MarcasDeRonda`, `AddReviewMixes`, `AprobacionDeTarjetaConBackfill`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla. `AprobacionDeTarjetaConBackfill` agrega `Card.ApprovedAt` y **sella TODAS las tarjetas existentes como aprobadas** —ancladas a su `CreatedAt`— para que el repaso no se vacíe el día del despliegue.)
 
 ---
 
@@ -205,10 +210,10 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `/` — tablero (materias + stats + plan de hoy + accesos)
 - `/estudiar` — ciclo de estudio (+ panel ⛰️ hard-start). **Fase 7:** al iniciar se elige **⏲️ Temporizador** o **⏱️ Cronómetro (Flowtime)**; la máquina de estados es `foco → esperandoNota → notas → sinPantalla → terminado` (el reloj de notas NO corre hasta pulsar "📝 Crear nota"; las notas cuentan hacia arriba; en cronómetro el descanso lo calcula la tabla Flowtime)
 - `/biblioteca` — Materia→Tema→Notas; tags, enlaces, tarjetas, videos, copiar markdown, **dificultad del tema**. Acepta `?subject=&topic=`
-- `/repaso` — repaso espaciado (+ toggle 🎯 práctica deliberada, 💡 señal anti-ilusión)
+- `/repaso-espaciado` — **Repaso espaciado** (ex `/repaso`): fase de RETENCIÓN, trae solo tarjetas **aprobadas** cuando el espaciado lo calcula (+ toggle 🎯 práctica deliberada, 💡 señal anti-ilusión). Al calificar muestra cuándo vuelve la tarjeta. *(change separar-practica-y-repaso-espaciado)*
 - `/intercalar` — sesión intercalada de 2–3 temas
 - `/planificar` — planner nocturno (1–3 temas para mañana)
-- `/rondas` — rondas de práctica de entrevista (Fase 6): configurar/retomar, practicar (mi respuesta → revelar → auto-marcado), cerrar, exportar, historial
+- `/practicar` — **Practicar y mejorar tarjetas** (ex `/rondas`): fase de ADQUISICIÓN; configurar/retomar, practicar (mi respuesta → revelar → auto-marcado), cerrar, exportar, historial. **No mueve el calendario**; al cerrar guía a aprobar el tema (ya no empuja a calificar). *(change separar-practica-y-repaso-espaciado)*
 - `/bancos` — carga masiva de tarjetas (pegar banco + previsualizar) + panel de señales de dominio (Fase 6)
 - `/metricas` — estimado vs. real por materia/proyecto (Fase 8.4), con vistas "Progreso" y "Comparar". Acepta `?subject=`
 - `/metodologia` — el porqué de cada mecánica de ambos modos (Fase 8.5): 14 mecánicas con enlace a su pantalla + referencias con atribución. Texto 100% paráfrasis propia. Soporta anclas (`#estudio`, `#trabajo`, `#referencias`); la apertura de trabajo enlaza a `#trabajo`

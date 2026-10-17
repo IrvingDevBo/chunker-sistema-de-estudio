@@ -38,7 +38,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 | 1 | Modo foco vs. difuso | ✅ | Ciclo Pomodoro (fase foco / fase sin pantalla) |
 | 2 | Chunking (crear trozos) | ✅ | Jerarquía Materia→Tema→Nota→Tarjeta |
 | 3 | Memoria de trabajo (4 huecos) | 🟡 | Bandeja de distracciones (descarga la MT) |
-| 4 | Recuerdo activo / retrieval practice | ✅ | `/repaso`, fase de notas por voz |
+| 4 | Recuerdo activo / retrieval practice | ✅ | `/repaso-espaciado`, fase de notas por voz |
 | 5 | Repetición espaciada | ✅ | SM-2, `ReviewSchedule`, `/reviews/due` |
 | 6 | Ilusiones de competencia | 🟡 | Diseño basado en recall; falta señalización |
 | 7 | Intercalado (interleaving) | 🟡 | Cola de repaso barajada (falta multi-tema real) |
@@ -99,7 +99,7 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 **Qué es la herramienta.** *La* técnica más potente del curso. En lugar de releer o subrayar, **recuperar la idea desde tu propia mente** fortalece los enlaces neuronales y —clave— mejora la *comprensión*, no solo la memoria. Recordar es una forma de mini-test.
 
 **Cómo se aplica en Chunker.** ✅ **Aplicado en dos lugares.**
-1. La sesión `/repaso` es recall puro: pregunta → (esfuerzo de recuerdo) → revelar → autoevaluar. Es la mecánica exacta que describe el curso con las flashcards de rho.
+1. La sesión `/repaso-espaciado` es recall puro: pregunta → (esfuerzo de recuerdo) → revelar → autoevaluar. Es la mecánica exacta que describe el curso con las flashcards de rho.
 2. La **fase de notas por voz** del Pomodoro corresponde al "tras 25 min de foco, recupera lo aprendido de tu propia mente" que menciona la introducción a la procrastinación.
 
 **Corrección / refuerzo recomendado.**
@@ -323,11 +323,11 @@ Ordenadas por **retorno pedagógico / costo técnico** (aprovechando datos y cam
 | 1 | Modo foco vs. difuso | ✅ | ✅ **+microtexto** | Fase sin pantalla explica el modo difuso (5.1b) |
 | 2 | Chunking | ✅ | ✅ | Materia→Tema→Nota→Tarjeta |
 | 3 | Memoria de trabajo (4 huecos) | 🟡 | ✅ | Bandeja de distracciones (durante) + **planner nocturno de 1–3 ítems** (antes) — 5.3 |
-| 4 | Recuerdo activo | ✅ | ✅ **+microtexto** | `/repaso`, notas por voz con el porqué explícito (5.1b) |
+| 4 | Recuerdo activo | ✅ | ✅ **+microtexto** | `/repaso-espaciado`, notas por voz con el porqué explícito (5.1b) |
 | 5 | Repetición espaciada | ✅ | ✅ | SM-2 (FSRS = 5.5, pendiente) |
 | 6 | Ilusiones de competencia | 🟡 | ✅ | **Señal anti-ilusión**: 3× "fácil" sin fallo → sugerencia (5.4d) |
 | 7 | Intercalado (interleaving) | 🟡 | ✅ | **`/intercalar`**: 2–3 temas alternados round-robin (5.4c) |
-| 8 | Práctica deliberada | ⛔ | ✅ | **Toggle en `/repaso`**: orden por tasa de fallo desde `ReviewLog` (5.4a) |
+| 8 | Práctica deliberada | ⛔ | ✅ | **Toggle en `/repaso-espaciado`**: orden por tasa de fallo desde `ReviewLog` (5.4a) |
 | 9 | Einstellung / flexibilidad | ⛔ | ✅ (indirecto) | Cubierto por el interleaving real, como se previó |
 | 10 | Metáfora y analogía | ✅ | ✅ **+microtexto** | Campo `Metaphor` + `<WhyBox>` explicando su valor (5.1b) |
 | 11 | Conexiones / palacio de memoria | 🟡 | 🟡 | `NoteLink` sigue; la **vista de grafo es 5.5** (bloqueada) |

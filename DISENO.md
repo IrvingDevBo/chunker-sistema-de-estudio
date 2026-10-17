@@ -45,7 +45,7 @@ El Change 1 va en **dos movimientos**:
 | `--text-xl` | 1.625rem | 26 | 1.5 | pregunta de repaso (el prompt más grande) |
 
 Escala: **12 · 14 · 16 · 18 · 22 · 26**. El par lg/xl se separó a 22/26 (no 22/24)
-para que haya un escalón real; conviven en `/repaso` (brand del topbar + pregunta).
+para que haya un escalón real; conviven en `/repaso-espaciado` (brand del topbar + pregunta).
 
 > **Display, fuera de la escala de lectura:** los dos relojes
 > `clamp(4rem,18vw,9rem)` (`.timer-grande`) y `clamp(5rem,22vw,12rem)`

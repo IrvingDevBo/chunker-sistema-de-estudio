@@ -881,3 +881,20 @@ Los `bin/` son artefactos gitignored (no se commitean).
 
 - Login en la verificación de navegador: en la pestaña de prueba `localStorage` estaba bloqueado (`SecurityError`), así que se entró por el formulario de `/login` con el usuario `@test.local` de prueba, no inyectando el token.
 - Al cerrar: detener solo la API del puerto 5226 (`Get-NetTCPConnection -LocalPort 5226`) y borrar `chunker-test.db` (+ `-wal`/`-shm`). No tocar el proceso de :5225.
+
+## Novedades — Comandos del change "separar-practica-y-repaso-espaciado"
+
+Aprobar un tema y devolverlo a la práctica (el estado de aprobación vive en la tarjeta, la acción se ejerce sobre el tema):
+
+- `POST /api/topics/{id}/approve` → **204**. Aprueba las tarjetas del tema que estaban en práctica (quedan en el repaso espaciado) y resiembra el primer repaso de las que no tenían historial. **404** si el tema no existe.
+- `POST /api/topics/{id}/return-to-practice` → **204**. Devuelve las tarjetas aprobadas del tema a la práctica, conservando intervalo, factor e historial. **404** si el tema no existe.
+
+```powershell
+# Aprobar un tema (sin cuerpo):
+Invoke-RestMethod -Method Post -Uri "http://localhost:5226/api/topics/$temaId/approve" -Headers $h
+# Devolverlo a la práctica:
+Invoke-RestMethod -Method Post -Uri "http://localhost:5226/api/topics/$temaId/return-to-practice" -Headers $h
+```
+
+- La cola de repaso (`GET /api/reviews/due`) y los conteos por materia pasan a incluir **solo tarjetas aprobadas**: una tarjeta en práctica y vencida no aparece.
+- Verificación final contra la base aislada (`:5226`, entorno `Testing`), nunca la real; datos `[TEST]` y `*@test.local`.

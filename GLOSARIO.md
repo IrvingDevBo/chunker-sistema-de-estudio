@@ -116,6 +116,7 @@ Regla general: el código y los identificadores van en inglés; la UI visible y 
 | Resuelto en | ResolvedAt | Momento en que se resolvió un pendiente |
 | Fecha objetivo | TargetDate | Día en que vence la tarjeta en el calendario |
 | Actualizado en | UpdatedAt | Última modificación |
+| Aprobada en | ApprovedAt | Fecha de aprobación de la tarjeta; **nulo = en práctica** (fuera del repaso espaciado) |
 
 ### A.4 Páginas, componentes y hooks (frontend)
 
@@ -126,7 +127,7 @@ Solo cambian los nombres de componentes, hooks y carpetas. **Las rutas de React 
 | `EstudiarPage` | `StudyPage` | Pantalla del pomodoro; ruta `/estudiar` |
 | `BibliotecaPage` | `LibraryPage` | Lista de notas; ruta `/biblioteca` |
 | `PlanificarPage` | `PlanPage` | Planner nocturno; ruta `/planificar` |
-| `RepasoPage` | `ReviewPage` | Repaso de tarjetas; ruta `/repaso` |
+| `RepasoPage` | `ReviewPage` | Repaso espaciado; ruta `/repaso-espaciado` (ex `/repaso`, renombrada por `separar-practica-y-repaso-espaciado`) |
 | `IntercalarPage` | `InterleavePage` | Sesión intercalada; ruta `/intercalar` |
 | `AjustesPage` | `SettingsPage` | Recordatorios y configuración; ruta `/ajustes` |
 | `ImportarPage` | `ImportPage` | Importar desde Obsidian; ruta `/importar` |
@@ -194,6 +195,19 @@ Solo cambian los nombres de componentes, hooks y carpetas. **Las rutas de React 
 | `IPuenteRepository` | `IBridgeRepository` | Repositorio del puente |
 | `Sm2Scheduler.Aplicar` / `Parsear` / `ACadena` / `CrearInicial` | `Apply` / `Parse` / `Serialize` / `CreateInitial` | Métodos del algoritmo SM-2 |
 
+### A.6 Las dos fases del estudio (change `separar-practica-y-repaso-espaciado`)
+
+El estudio tiene **dos fases** con nombres propios; ningún nombre visible usa un término que designe a la otra.
+
+| Término (UI/dominio) | Qué es | Nota |
+|---|---|---|
+| Practicar y mejorar tarjetas | Fase de **adquisición**: se responden y mejoran las tarjetas (ex "rondas"). **No** toca el calendario de repaso | Se puede machacar a diario sin consecuencias; `RoundService` nunca califica SM-2 |
+| Repaso espaciado | Fase de **retención**: vuelven las tarjetas **ya aprobadas** cuando el algoritmo (SM-2) lo calcula (ex "repaso") | Solo trae tarjetas aprobadas; el sistema elige cuáles tocan |
+| En práctica | Estado de una tarjeta con `ApprovedAt` **nulo**: se practica pero **no** entra al repaso espaciado ni a sus conteos | Toda tarjeta nueva nace así |
+| Aprobada | Estado de una tarjeta con `ApprovedAt` **con fecha**: ya es material de retención | Se aprueba por tema (acción manual); al aprobar, las tarjetas sin historial se resiembran desde la fecha de aprobación |
+
+**Backfill de despliegue:** la migración `AprobacionDeTarjetaConBackfill` sella como **aprobadas** todas las tarjetas que existían antes del change (ancladas a su `CreatedAt`), para que el repaso no se vacíe al desplegar. Lo que no estaba listo se devuelve a la práctica por tema.
+
 ---
 
 ## B) Términos congelados en el wire (quedan en español a propósito, NO renombrar)
@@ -213,7 +227,7 @@ Estos valores forman parte de un contrato externo o de datos ya guardados. Cambi
 | Modo de ronda guardado | `PorTema`, `Intercalada`, `Turbo` | `RoundMode` con `HasConversion<string>` | Datos existentes |
 | Resultado de ronda guardado | `Saque`, `Falle` | `RoundResult` | Datos existentes |
 | Rutas de API | `api/puente`, `api/rondas`, `api/metricas`, `api/plans`, `api/reminders`, `api/import`, `api/google`, `api/stats`, `api/pomodoros`, `subjects/{id}/bitacora`, `study/hard-start`, `study/tarjetas-reportadas` | `[Route]` y `[Http*]` de cada controller | Contrato con el frontend y el planificador. Los controllers renombrados conservan su ruta |
-| Rutas de React | `/estudiar`, `/biblioteca`, `/planificar`, `/intercalar`, `/ajustes`, `/importar`, `/bancos`, `/metodologia`, `/metricas`, `/rondas`, `/repaso`, `/puente` | `App.tsx` y los `<Link>` | Ya están en la URL que el usuario conoce; cambiarlas rompe marcadores |
+| Rutas de React | `/estudiar`, `/biblioteca`, `/planificar`, `/intercalar`, `/ajustes`, `/importar`, `/bancos`, `/metodologia`, `/metricas`, `/practicar`, `/repaso-espaciado`, `/puente` | `App.tsx` y los `<Link>` | Ya están en la URL que el usuario conoce; cambiarlas rompe marcadores. **Excepción:** `separar-practica-y-repaso-espaciado` renombró a propósito `/rondas`→`/practicar` y `/repaso`→`/repaso-espaciado` (BREAKING aceptado: un renombrado a medias dejaría el nombre viejo asomando) |
 | Nombres físicos de BD | Tablas `RespuestasRonda`, `PlanDiarios`, `Subjects`; columnas `Nombre`, `Descripcion`, `MetaforaConProblema`, `PreguntaConProblema`, `MarcadaEn`, `Observacion` | `ChunkerDbContext` (`.ToTable` y `.HasColumnName`, fijados en la fase B) | Esquema físico congelado; las migraciones futuras siguen usando estos nombres |
 | Frontmatter de Obsidian | `id`, `titulo`, `materia`, `tema`, `tags`, `fecha`, `tecnica` | `NoteMarkdownExporter` y `MarkdownParser` | Contrato con el vault de Obsidian |
 | Literales markdown de exportación | `recuerdo-activo`, `## Conecta con`, `## Referencia de video`, `#flashcards`, `**Metáfora:**`, `Pregunta :: Respuesta ^marker` | Exportadores markdown | Contrato con el plugin Spaced Repetition y con Obsidian |

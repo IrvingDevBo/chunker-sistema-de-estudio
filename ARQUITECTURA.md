@@ -829,7 +829,7 @@ Ninguna de las dos guarda estado propio: no hay tabla de avisos ni columna "resu
 ```mermaid
 sequenceDiagram
     participant U as Irving
-    participant RO as /rondas
+    participant RO as /practicar
     participant API as API
     participant BA as /bancos
     participant BI as /biblioteca
@@ -871,7 +871,7 @@ sequenceDiagram
 /biblioteca?subject={id}&topic={id}&note={id}&card={id}
 ```
 
-Se resuelven **en cascada y de forma tolerante**: cada nivel se aplica solo si existe y pertenece al anterior. Un `card` inexistente no impide seleccionar la materia y el tema, y la página nunca muestra error por ello. Esa tolerancia es lo que permite reusar el enlace desde cualquier sitio —hoy `/bancos`, mañana `/repaso` o el historial de rondas— sin escribir código nuevo.
+Se resuelven **en cascada y de forma tolerante**: cada nivel se aplica solo si existe y pertenece al anterior. Un `card` inexistente no impide seleccionar la materia y el tema, y la página nunca muestra error por ello. Esa tolerancia es lo que permite reusar el enlace desde cualquier sitio —hoy `/bancos`, mañana `/repaso-espaciado` o el historial de rondas— sin escribir código nuevo.
 
 ---
 

@@ -967,8 +967,8 @@ Ningún hallazgo se "corrigió" en producción: documentarlos era el objetivo de
 
 - **Dato ya existente, UI nueva.** El backend ya traía `reviewsDue`/`nextReview`/`reviewUrgency` por materia (changes previos); esta fase solo hizo VISIBLE esa señal en el hub. No se tocó backend.
 - **Ordenar ≠ decorar (D2).** `reviewUrgency` entra en un `Array.sort` (estable) como único uso; nunca se convierte en badge ni color de alarma. Es la línea concreta, en código, entre "informar" y "presionar" que pide "proceso, no producto" (LHTL).
-- **Un filtro, dos features (D4/D7).** Lanzar una mezcla y "Repasar esta materia" NO son dos mecánicas: son el mismo `?subjects=` sobre la MISMA pantalla `/repaso`. Reduce superficie de código y de qué puede romperse.
-- **Un paso intermedio deliberado (D3).** El botón de repaso del hub ya no entra directo a `/repaso`: pasa por `/mezclas`, donde "Repasar todo" sigue siendo la acción dominante. Es el ejemplo de un trade-off aceptado por escrito (ver design.md → Risks) en vez de optimizado en silencio.
+- **Un filtro, dos features (D4/D7).** Lanzar una mezcla y "Repasar esta materia" NO son dos mecánicas: son el mismo `?subjects=` sobre la MISMA pantalla `/repaso-espaciado`. Reduce superficie de código y de qué puede romperse.
+- **Un paso intermedio deliberado (D3).** El botón de repaso del hub ya no entra directo a `/repaso-espaciado`: pasa por `/mezclas`, donde "Repasar todo" sigue siendo la acción dominante. Es el ejemplo de un trade-off aceptado por escrito (ver design.md → Risks) en vez de optimizado en silencio.
 - **El porqué vive donde se decide (D5).** El consejo "agrupa materias relacionadas" aparece al CREAR una mezcla, no como cartel fijo — mismo patrón que los microtextos de la Fase 5.1.
 - **Dos decisiones de implementación que el `design.md` no preveía** (apéndice 99–100): el fallback de urgencia desconocida (→ `aTiempo`, igual que el backend) y por qué la fecha de "próximo repaso" fuerza `timeZone: 'UTC'` en el formateo.
 - **Cero bugs de esta fase:** la pasada de refuerzo del tester (9 tests nuevos en 3 archivos + 2 archivos de test nuevos para código sin cobertura previa) no encontró comportamiento incorrecto — todos los casos borde confirmaron lo ya diseñado.
@@ -1081,3 +1081,16 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
 - **Qué:** en modo claro, cada nivel (página → tarjeta → caja interna) mezcla el acento con un gris base propio, con un porcentaje de acento que CRECE hacia adentro (10 → 13 → 16 %).
 - **Por qué:** mezclar hacia `white` lava el tinte y deja la caja interna casi blanca. Con una base gris explícita y el acento aportando el tinte, la escalera de luz se mantiene y el color sigue siendo de la paleta.
 - **Ojo:** los valores vienen de la receta del artefacto "Paletas Chunker"; si se cambian, hay que re-verificar contraste AA.
+
+## Novedades — Conceptos del change `separar-practica-y-repaso-espaciado`
+
+### La práctica no toca la agenda: de propiedad accidental a requisito con test
+- **Qué:** responder una tarjeta en una ronda (fase "Practicar y mejorar tarjetas") NO modifica su `ReviewSchedule` ni agrega filas a `ReviewLog`. Esto SIEMPRE fue cierto —`RoundService` nunca aplica SM-2—, pero era una propiedad accidental del diseño, sin prueba que la defendiera.
+- **Ahora es un requisito con test:** `PracticaNoTocaAgendaTests` (backend) lo fija con tres casos —fallar no adelanta el repaso, acertar no alarga el intervalo, practicar el mismo tema dos veces en un día no cambia nada—. Nace VERDE (es caracterización de comportamiento existente), relee la agenda desde un contexto nuevo para probar lo PERSISTIDO, no lo rastreado en memoria.
+- **Por qué importa:** el modelo de dos fases (adquirir ≠ retener) se construye SOBRE esta invariante. Fijarla con test evita que un cambio futuro en `RoundService` empiece a mover el calendario sin que nadie lo note.
+
+### Estado de aprobación en la tarjeta, acción de aprobar en el tema
+- **Qué:** la aprobación es una FECHA en `Card` (`ApprovedAt`, nulo = en práctica), pero el usuario la ejerce sobre un TEMA (`POST /topics/{id}/approve`), que sella la fecha en las tarjetas de ese tema que estaban en práctica.
+- **Por qué el estado en la tarjeta y no en el tema:** un tema acumula notas nuevas con cada pomodoro. Si el estado viviera en el tema, al aprobarlo una vez todas las tarjetas FUTURAS de ese tema entrarían directo a la retención sin pasar por la práctica — justo el defecto que el change corrige. Con el estado en la tarjeta, lo nuevo siempre nace en práctica y el tema solo reporta "N tarjetas sin aprobar".
+- **Por qué la acción en el tema:** el usuario razona por temas ("cuando de un tema van a estar todas bien"), no por nota ni por tarjeta suelta; el tema ya es la unidad de dificultad y de selección de práctica.
+- **Por qué una fecha y no un booleano:** la fecha ancla la resiembra del primer repaso (las tarjetas sin historial se agendan desde la aprobación, no desde que se crearon) y deja rastro de cuándo graduó cada tarjeta. Reversible con `return-to-practice`, que **no** borra agenda ni historial.
