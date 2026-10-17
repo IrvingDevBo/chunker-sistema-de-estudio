@@ -185,6 +185,10 @@ public class CardDueFilterTests : IDisposable
             Question = "[TEST] pregunta",
             Answer = "[TEST] respuesta",
             CreatedAt = Ahora,
+            // La cola de repaso es RETENCIÓN: solo entran tarjetas APROBADAS. Estas
+            // pruebas modelan material de repaso, así que nacen aprobadas (como las
+            // deja el backfill del change separar-practica-y-repaso-espaciado).
+            ApprovedAt = Ahora,
         };
         _contexto.Notes.Add(nota);
         _contexto.Cards.Add(tarjeta);

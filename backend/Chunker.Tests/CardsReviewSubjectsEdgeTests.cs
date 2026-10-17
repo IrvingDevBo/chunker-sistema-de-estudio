@@ -184,7 +184,7 @@ public class CardsReviewSubjectsEdgeTests
     {
         var tema = new Topic { Id = Guid.NewGuid(), SubjectId = subjectId, Name = "[TEST] Tema", CreatedAt = now };
         var nota = new Note { Id = Guid.NewGuid(), TopicId = tema.Id, Title = "[TEST] Nota", Body = "[TEST] cuerpo", CreatedAt = now };
-        var tarjeta = new Card { Id = cardId, NoteId = nota.Id, Question = "[TEST] pregunta", Answer = "[TEST] respuesta", CreatedAt = now };
+        var tarjeta = new Card { Id = cardId, NoteId = nota.Id, Question = "[TEST] pregunta", Answer = "[TEST] respuesta", CreatedAt = now, ApprovedAt = now };
         db.Topics.Add(tema);
         db.Notes.Add(nota);
         db.Cards.Add(tarjeta);

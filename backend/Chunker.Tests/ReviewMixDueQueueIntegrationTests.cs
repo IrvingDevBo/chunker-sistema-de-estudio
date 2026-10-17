@@ -182,6 +182,9 @@ public class ReviewMixDueQueueIntegrationTests
             Question = "[TEST] pregunta",
             Answer = "[TEST] respuesta",
             CreatedAt = now,
+            // La cola de repaso solo trae tarjetas APROBADAS (change
+            // separar-practica-y-repaso-espaciado): el material de repaso nace aprobado.
+            ApprovedAt = now,
         };
         db.Topics.Add(topic);
         db.Notes.Add(note);

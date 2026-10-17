@@ -146,7 +146,8 @@ public class SubjectAggregateEdgeTests : IDisposable
     private void AgregarTarjeta(Topic tema, DateTime proximoRepaso)
     {
         var nota = new Note { Id = Guid.NewGuid(), TopicId = tema.Id, Title = "[TEST] Nota", Body = "[TEST] cuerpo", CreatedAt = Ahora };
-        var tarjeta = new Card { Id = Guid.NewGuid(), NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = Ahora };
+        // Material de repaso: aprobado (change separar-practica-y-repaso-espaciado).
+        var tarjeta = new Card { Id = Guid.NewGuid(), NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = Ahora, ApprovedAt = Ahora };
         _contexto.Notes.Add(nota);
         _contexto.Cards.Add(tarjeta);
         _contexto.ReviewSchedules.Add(new ReviewSchedule { Id = Guid.NewGuid(), CardId = tarjeta.Id, Interval = 10, NextReview = proximoRepaso });

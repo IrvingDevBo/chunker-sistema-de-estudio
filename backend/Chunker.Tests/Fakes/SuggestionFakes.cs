@@ -25,6 +25,12 @@ public class FakeCardRepositoryParaSugerencias : FakeRepository<Card>, ICardRepo
     public Task<List<Card>> ListByNoteAsync(Guid noteId, CancellationToken ct = default)
         => throw new NotSupportedException();
 
+    public Task<List<Card>> ListByTopicWithScheduleTrackedAsync(Guid topicId, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<Dictionary<Guid, int>> CountInPracticeByTopicAsync(IReadOnlyCollection<Guid> topicIds, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
     /// <summary>La cola due del test: todo lo sembrado en Items.</summary>
     public Task<List<Card>> ListDueAsync(DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, IReadOnlyCollection<Guid>? topicIds = null, CancellationToken ct = default)
         => Task.FromResult(Items.ToList());

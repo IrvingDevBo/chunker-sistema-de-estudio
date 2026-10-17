@@ -103,7 +103,7 @@ public class CardsReviewTopicsFilterTests
         var nota = new Note { Id = Guid.NewGuid(), TopicId = topicId, Title = "[TEST] Nota", Body = "[TEST] cuerpo", CreatedAt = now };
         db.Topics.Add(new Topic { Id = topicId, SubjectId = subjectId, Name = "[TEST] Tema", CreatedAt = now });
         db.Notes.Add(nota);
-        db.Cards.Add(new Card { Id = cardId, NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = now });
+        db.Cards.Add(new Card { Id = cardId, NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = now, ApprovedAt = now });
         db.ReviewSchedules.Add(new ReviewSchedule { Id = Guid.NewGuid(), CardId = cardId, Interval = 10, NextReview = now.AddDays(-1) });
     }
 }

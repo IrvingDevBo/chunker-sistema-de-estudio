@@ -148,6 +148,10 @@ public class CardDueQueueCharacterizationTests : IDisposable
             Question = "[TEST] pregunta",
             Answer = "[TEST] respuesta",
             CreatedAt = _ahora,
+            // La cola de repaso solo trae tarjetas APROBADAS (change
+            // separar-practica-y-repaso-espaciado); el material de repaso de estas
+            // pruebas nace aprobado, como lo deja el backfill.
+            ApprovedAt = _ahora,
         };
         _contexto.Notes.Add(nota);
         _contexto.Cards.Add(tarjeta);

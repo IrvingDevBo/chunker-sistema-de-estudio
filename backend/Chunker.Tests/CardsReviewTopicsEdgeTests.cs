@@ -119,7 +119,7 @@ public class CardsReviewTopicsEdgeTests
                 db.Subjects.Add(new Subject { Id = s, Name = "[TEST] " + s, Type = SubjectType.Study, CreatedAt = now });
                 db.Topics.Add(new Topic { Id = t, SubjectId = s, Name = "[TEST] T", CreatedAt = now });
                 db.Notes.Add(nota);
-                db.Cards.Add(new Card { Id = c, NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = now });
+                db.Cards.Add(new Card { Id = c, NoteId = nota.Id, Question = "[TEST] p", Answer = "[TEST] r", CreatedAt = now, ApprovedAt = now });
                 db.ReviewSchedules.Add(new ReviewSchedule { Id = Guid.NewGuid(), CardId = c, Interval = 10, NextReview = now.AddDays(-1) });
             }
             return Task.CompletedTask;

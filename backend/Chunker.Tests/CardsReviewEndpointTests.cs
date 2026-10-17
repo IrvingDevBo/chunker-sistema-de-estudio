@@ -188,6 +188,7 @@ public class CardsReviewEndpointTests
             Question = "[TEST] pregunta",
             Answer = "[TEST] respuesta",
             CreatedAt = now,
+            ApprovedAt = now, // material de repaso: aprobado (change separar-practica-y-repaso-espaciado)
         };
         db.Topics.Add(topic);
         db.Notes.Add(note);

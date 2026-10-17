@@ -23,6 +23,28 @@ public class CardRepository : Repository<Card>, ICardRepository
             .OrderBy(c => c.CreatedAt)
             .ToListAsync(ct);
 
+    public async Task<Dictionary<Guid, int>> CountInPracticeByTopicAsync(
+        IReadOnlyCollection<Guid> topicIds, CancellationToken ct = default)
+    {
+        // EN PRÁCTICA = ApprovedAt nulo. GROUP BY en SQL sobre el tema de la nota;
+        // solo los temas con al menos una en práctica vuelven (los demás → 0 afuera).
+        var ids = topicIds.ToList();
+        if (ids.Count == 0) return new();
+        return await Context.Cards
+            .Where(c => c.ApprovedAt == null && ids.Contains(c.Note!.TopicId))
+            .GroupBy(c => c.Note!.TopicId)
+            .Select(g => new { TopicId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.TopicId, x => x.Count, ct);
+    }
+
+    public async Task<List<Card>> ListByTopicWithScheduleTrackedAsync(Guid topicId, CancellationToken ct = default) =>
+        // RASTREADA (sin AsNoTracking): el servicio de temas va a mutar ApprovedAt
+        // y, al aprobar, la agenda de las tarjetas sin historial (lección del bug #5).
+        await Context.Cards
+            .Include(c => c.Schedule)
+            .Where(c => c.Note!.TopicId == topicId)
+            .ToListAsync(ct);
+
     public async Task<List<Card>> ListDueAsync(
         DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null,
         IReadOnlyCollection<Guid>? topicIds = null, CancellationToken ct = default)
@@ -31,6 +53,12 @@ public class CardRepository : Repository<Card>, ICardRepository
             .AsNoTracking()
             .Include(c => c.Schedule)
             .Include(c => c.Note)!.ThenInclude(n => n!.Topic)!.ThenInclude(t => t!.Subject)
+            // FILTRO DE APROBACIÓN (change separar-practica-y-repaso-espaciado, D3):
+            // la cola de repaso es RETENCIÓN, así que solo entran tarjetas APROBADAS
+            // (ApprovedAt != null). Las que siguen en práctica —aunque estén vencidas—
+            // no pertenecen a esta fase. Vive en el repositorio para que
+            // SuggestionService y CalendarSynchronizer lo hereden sin tocarse.
+            .Where(c => c.ApprovedAt != null)
             .Where(c => c.Schedule != null && c.Schedule.NextReview <= ahora);
 
         // FILTRO POR MATERIAS (D4). Qué: si llegan ids, se agrega
@@ -69,6 +97,10 @@ public class CardRepository : Repository<Card>, ICardRepository
             .AsNoTracking()
             .Include(c => c.Schedule)
             .Include(c => c.Note)!.ThenInclude(n => n!.Topic)!.ThenInclude(t => t!.Subject)
+            // Mismo filtro de aprobación que la cola: el calendario es RETENCIÓN, así
+            // que una tarjeta en práctica (ApprovedAt nulo) no genera evento aunque
+            // su agenda cayera en la ventana. CalendarSynchronizer lo hereda sin tocarse.
+            .Where(c => c.ApprovedAt != null)
             .Where(c => c.Schedule != null && c.Schedule.NextReview <= hasta)
             .OrderBy(c => c.Schedule!.NextReview)
             .ToListAsync(ct);
@@ -76,15 +108,20 @@ public class CardRepository : Repository<Card>, ICardRepository
     public async Task<int> CountDueAsync(
         DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default)
     {
+        // El conteo debe COINCIDIR con la cola (ListDueAsync), así que aplica el
+        // mismo filtro de aprobación: solo tarjetas APROBADAS (Card.ApprovedAt != null).
+
         // Camino de siempre (null o vacío): COUNT en SQL, sin joins. Contar en SQL,
         // no traer filas para contarlas en memoria.
         if (subjectIds is not { Count: > 0 })
-            return await Context.ReviewSchedules.CountAsync(s => s.NextReview <= ahora, ct);
+            return await Context.ReviewSchedules.CountAsync(
+                s => s.NextReview <= ahora && s.Card!.ApprovedAt != null, ct);
 
         // Con materias: el mismo criterio que la cola filtrada (Schedule→Card→Note→Topic),
         // así el badge y la cola nunca discrepan.
         var ids = subjectIds.ToList();
         return await Context.ReviewSchedules.CountAsync(
-            s => s.NextReview <= ahora && ids.Contains(s.Card!.Note!.Topic!.SubjectId), ct);
+            s => s.NextReview <= ahora && s.Card!.ApprovedAt != null
+                 && ids.Contains(s.Card!.Note!.Topic!.SubjectId), ct);
     }
 }
