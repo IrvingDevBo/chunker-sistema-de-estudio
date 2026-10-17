@@ -38,6 +38,9 @@ export function ReviewPage() {
   const [hechas, setHechas] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  // 7.6: tras calificar, se muestra CUÁNDO vuelve esa tarjeta (el backend ya
+  // devuelve la agenda nueva en CardDto.NextReview). Se limpia al revelar la siguiente.
+  const [proximoRepaso, setProximoRepaso] = useState<string | null>(null)
   // Modo práctica deliberada (5.4a): prioriza lo que MÁS se falla.
   // Nota: no admite filtro por materia (el endpoint /reviews/deliberate es
   // global); fuera de alcance de este change, queda igual que antes.
@@ -59,13 +62,17 @@ export function ReviewPage() {
     setError(null)
     setEnviando(true)
     try {
-      await cardsService.review(actual.cardId, grade)
+      const actualizada = await cardsService.review(actual.cardId, grade)
       setCola((prev) => {
         const resto = prev.slice(1)
         // "Otra vez" = fallo: la tarjeta vuelve al FINAL de la cola de hoy.
         return grade === 'otraVez' ? [...resto, prev[0]] : resto
       })
-      if (grade !== 'otraVez') setHechas((n) => n + 1)
+      if (grade !== 'otraVez') {
+        setHechas((n) => n + 1)
+        // Muestra cuándo vuelve: "otra vez" no se anuncia porque reaparece HOY.
+        setProximoRepaso(actualizada.nextReview)
+      }
       setRevelada(false)
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -79,12 +86,26 @@ export function ReviewPage() {
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
         <span className="muted">
-          🔁 Repaso · quedan {cola.length} {hechas > 0 && `· hechas ${hechas}`}
+          🔁 Repaso espaciado · quedan {cola.length} {hechas > 0 && `· hechas ${hechas}`}
         </span>
         <ThemeToggle />
       </header>
 
       <main className="content estrecho centrado">
+        {/* TEXTO DE ENTRADA (spec study-phases): qué trae esta fase y quién elige. */}
+        <p className="muted centrado-texto intro-fase">
+          Acá vuelven <strong>solo las tarjetas que aprobaste</strong>, cuando el sistema calcula que
+          toca repasarlas. Tú no eliges cuáles ni cuándo: lo decide el espaciado. Las tarjetas que
+          siguen en práctica no aparecen hasta que apruebes su tema.
+        </p>
+
+        {/* 7.6: confirmación del próximo repaso de la tarjeta recién calificada. */}
+        {proximoRepaso && (
+          <p className="muted centrado-texto" role="status">
+            ✅ Vuelve el {new Date(proximoRepaso).toLocaleDateString()}
+          </p>
+        )}
+
         {/* Toggle práctica deliberada (5.4a): reordena la cola por lo más fallado. */}
         <label className="check toggle-deliberada">
           <input

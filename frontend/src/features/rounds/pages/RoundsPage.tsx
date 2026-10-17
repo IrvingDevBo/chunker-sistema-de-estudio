@@ -19,7 +19,7 @@ const MAX_TEMAS = 3
 /**
  * Rondas de práctica de entrevista (PRD Fase 6). Simulacro: escribes tu
  * respuesta de memoria, revelas la oficial, y al cerrar exportas todo para que
- * Claude lo evalúe. NO califica SM-2 (eso vive en /repaso): son actividades
+ * Claude lo evalúe. NO califica SM-2 (eso vive en /repaso-espaciado): son actividades
  * distintas a propósito.
  */
 export function RoundsPage() {
@@ -374,13 +374,13 @@ export function RoundsPage() {
         </header>
         <main className="content estrecho">
           {ronda.closedAt && (
-            /* CIERRE GUIADO DE RONDA. QUÉ: secuencia corta de pasos que cierran el ciclo, con
-               "Calificá en repaso" como paso final destacado (teal) acotado a los temas de la
-               ronda. POR QUÉ (LHTL, recuperación + repaso espaciado): la ronda sola NO escribe en
-               la agenda SM-2; sin calificar en repaso ese esfuerzo no entra al espaciado. Se
-               ofrece en el momento natural, sin obligar (todo lo demás sigue disponible). */
+            /* CIERRE DE LA PRÁCTICA. QUÉ: secuencia corta de pasos que cierran el ciclo. El paso
+               final YA NO empuja a "Calificá en repaso" (change separar-practica-y-repaso-espaciado,
+               decisión 6): calificar tarjetas respondidas hace minutos infla los intervalos con
+               memoria fresca —ilusión de competencia, LHTL ficha 6—. Lo que corresponde al cerrar
+               la práctica es APROBAR el tema si ya está listo (desde su materia), no ir a calificar. */
             <section className="card banner-evaluar" aria-label="Cerrá la ronda">
-              <strong>✅ Ronda lista para evaluar</strong>
+              <strong>✅ Práctica lista para evaluar</strong>
               <ol className="cierre-ronda-pasos">
                 <li>
                   <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
@@ -395,20 +395,14 @@ export function RoundsPage() {
                 </li>
                 <li className="cierre-ronda-final">
                   <p className="muted">
-                    La ronda sola no entra a la agenda de repaso: califica estas tarjetas en repaso
-                    para que el espaciado las programe.
+                    Practicar no mueve el calendario del repaso: podés machacar estas tarjetas a
+                    diario sin consecuencias. Cuando ya las respondas bien, <strong>aprobá el tema</strong>{' '}
+                    desde su materia y recién ahí entran al repaso espaciado.
                   </p>
-                  <p className="cierre-guiado">
-                    <Link className="boton-link" to={ronda.topicIds && ronda.topicIds.length > 0 ? `/repaso?topics=${ronda.topicIds.join(',')}` : '/repaso'}>
-                      🔁 Calificá en repaso
-                    </Link>
-                  </p>
-                  {/* METODOLOGÍA (LHTL fichas 5 y 7): breve y calmo; orienta sin imponer. */}
+                  {/* METODOLOGÍA (LHTL ficha 6): aprobar es deliberado; no se califica con memoria fresca. */}
                   <p className="microtexto-pedagogico cierre-ronda-metodo">
-                    Mientras estás entendiendo un tema, enfocarte en él tiene sentido. Cuando ya lo
-                    manejas, la metodología sugiere repasar todo mezclado: el repaso espaciado e
-                    intercalado enseña a elegir qué estrategia usar, no solo a ejecutarla.{' '}
-                    <Link to="/repaso">Repasar todo</Link>
+                    Aprobar el tema es un gesto deliberado, no automático: así una tarjeta que todavía
+                    no sabés no entra al repaso espaciado solo porque la acabás de ver.
                   </p>
                 </li>
               </ol>
@@ -443,10 +437,22 @@ export function RoundsPage() {
     <div className="page">
       <header className="topbar">
         <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🎤 Rondas de práctica</span>
+        <span className="muted">🎭 Practicar y mejorar tarjetas</span>
         <ThemeToggle />
       </header>
       <main className="content estrecho">
+        {/* TEXTO DE ENTRADA (spec study-phases, "Cada fase declara su propósito al entrar"):
+            qué se hace aquí, qué NO, y cómo se relaciona con el repaso espaciado. */}
+        <section className="card intro-fase" aria-label="Qué es esta fase">
+          <p className="muted">
+            Acá <strong>respondés y mejorás</strong> tus tarjetas: las contestás de memoria, ves la
+            respuesta oficial y detectás cuáles están flojas. Practicar <strong>no mueve el calendario
+            del repaso</strong> — podés repetir el mismo tema a diario sin consecuencias. Cuando un
+            tema ya lo respondés bien, lo <strong>aprobás</strong> y recién ahí sus tarjetas pasan al
+            repaso espaciado.
+          </p>
+        </section>
+
         {abierta && (
           <section className="card banner-evaluar">
             <strong>⏸ Tienes una ronda a medias</strong>

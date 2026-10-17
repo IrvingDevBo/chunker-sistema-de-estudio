@@ -32,32 +32,32 @@ async function renderReviewPage(path: string) {
 
 describe('ReviewPage — parsing del filtro ?subjects= (D4/D7)', () => {
   it('sin query param, pide la cola global (subjectIds undefined)', async () => {
-    await renderReviewPage('/repaso')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(undefined)
   })
 
   it('con ?subjects= vacío, lo trata como sin filtro (cola global)', async () => {
-    await renderReviewPage('/repaso?subjects=')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?subjects=')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(undefined)
   })
 
   it('con un solo id, filtra a esa materia', async () => {
-    await renderReviewPage('/repaso?subjects=materia-1')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?subjects=materia-1')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(['materia-1'])
   })
 
   it('con varios ids separados por coma, los pasa como array', async () => {
-    await renderReviewPage('/repaso?subjects=a,b,c')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?subjects=a,b,c')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(['a', 'b', 'c'])
   })
 
   it('con ids repetidos, los pasa sin deduplicar (el backend/servicio decide)', async () => {
-    await renderReviewPage('/repaso?subjects=a,a,b')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?subjects=a,a,b')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(['a', 'a', 'b'])
   })
 
@@ -67,16 +67,24 @@ describe('ReviewPage — parsing del filtro ?subjects= (D4/D7)', () => {
   // No se reporta como bug: estos query params los genera la propia UI
   // (ReviewLaunchPage/SubjectPage) sin espacios; no hay entrada de usuario libre.
   it('con espacios alrededor de un id, NO los recorta (se preserva el espacio)', async () => {
-    await renderReviewPage('/repaso?subjects=%20a%20,b')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?subjects=%20a%20,b')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith([' a ', 'b'])
   })
 })
 
 describe('ReviewPage — filtro ?topics= (cierre guiado de ronda)', () => {
   it('con ?topics=t1,t2 pasa los ids de tema como segundo argumento', async () => {
-    await renderReviewPage('/repaso?topics=t1,t2')
-    await screen.findByText(/repaso/i)
+    await renderReviewPage('/repaso-espaciado?topics=t1,t2')
+    await screen.findByText(/Repaso espaciado/)
     expect(getDueMock).toHaveBeenCalledWith(undefined, ['t1', 't2'])
+  })
+})
+
+describe('ReviewPage — propósito de la fase (7.2)', () => {
+  it('al entrar declara que solo trae tarjetas aprobadas y que el sistema elige cuáles tocan', async () => {
+    await renderReviewPage('/repaso-espaciado')
+    expect(await screen.findByText(/solo las tarjetas que aprobaste/i)).toBeInTheDocument()
+    expect(screen.getByText(/lo decide el espaciado/i)).toBeInTheDocument()
   })
 })

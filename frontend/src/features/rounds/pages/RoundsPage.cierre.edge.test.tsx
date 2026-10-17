@@ -1,5 +1,7 @@
-// Pasada independiente (modo B): bordes del cierre guiado de ronda.
-// Sin topicIds (ronda vieja / backend sin el campo) el paso final cae a /repaso sin filtro.
+// Bordes del cierre de la práctica (change separar-practica-y-repaso-espaciado):
+// el paso "Calificá en repaso" se quitó, así que ya no hay deep-link a /repaso con topics;
+// lo que queda por cubrir es que el empujón a calificar NO aparece, y que una ronda
+// no cerrada no muestra la sección de cierre.
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -42,30 +44,18 @@ async function abrir() {
   await userEvent.click(await screen.findByRole('button', { name: /Intercalada/ }))
 }
 
-describe('RoundsPage — cierre guiado, bordes', () => {
+describe('RoundsPage — cierre de la práctica, bordes', () => {
   beforeEach(() => {
     cerrada = true
   })
 
-  it('sin topicIds el paso "Calificá en repaso" cae a /repaso sin filtro', async () => {
-    detalle = { ...base }
-    await abrir()
-    const seq = await screen.findByRole('region', { name: /Cerrá la ronda/i })
-    expect(within(seq).getByRole('link', { name: /Calificá en repaso/ })).toHaveAttribute('href', '/repaso')
-  })
-
-  it('con topicIds vacío también cae a /repaso (nunca "?topics=")', async () => {
-    detalle = { ...base, topicIds: [] }
-    await abrir()
-    const seq = await screen.findByRole('region', { name: /Cerrá la ronda/i })
-    expect(within(seq).getByRole('link', { name: /Calificá en repaso/ })).toHaveAttribute('href', '/repaso')
-  })
-
-  it('con un solo tema el href lleva ese único id', async () => {
+  it('la sección de cierre NO contiene ningún empujón a "Calificá en repaso" (con o sin topicIds)', async () => {
     detalle = { ...base, topicIds: ['solo'] }
     await abrir()
     const seq = await screen.findByRole('region', { name: /Cerrá la ronda/i })
-    expect(within(seq).getByRole('link', { name: /Calificá en repaso/ })).toHaveAttribute('href', '/repaso?topics=solo')
+    expect(within(seq).queryByRole('link', { name: /Calificá en repaso/ })).toBeNull()
+    // Sí guía a aprobar el tema desde su materia.
+    expect(within(seq).getAllByText(/aprob/i).length).toBeGreaterThan(0)
   })
 
   it('una ronda NO cerrada no muestra la secuencia de cierre', async () => {

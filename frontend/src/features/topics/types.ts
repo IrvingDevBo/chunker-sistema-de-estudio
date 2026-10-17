@@ -7,6 +7,11 @@ export interface Topic {
   createdAt: string
   /** Fase 8.4: cuánto crees que tomará (minutos). El real se deriva, no se captura. */
   estimatedTimeMin: number | null
+  /**
+   * change separar-practica-y-repaso-espaciado: cuántas tarjetas del tema están
+   * EN PRÁCTICA (sin aprobar). Hace visible que hay material esperando aprobación.
+   */
+  cardsInPractice: number
 }
 
 export interface CreateTopic {

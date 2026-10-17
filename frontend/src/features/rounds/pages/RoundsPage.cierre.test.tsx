@@ -1,5 +1,7 @@
-// Cierre guiado de ronda (GRUPO 7): al cerrar, secuencia de pasos con "Calificá en repaso"
-// como paso final destacado, acotado a los temas de la ronda, más el mensaje de metodología.
+// Cierre de la práctica (change separar-practica-y-repaso-espaciado, decisión 6): al cerrar,
+// la secuencia YA NO empuja a "Calificá en repaso" (calificar con memoria fresca inflaría los
+// intervalos). En su lugar guía a APROBAR el tema desde su materia. Se conserva "Copiar para
+// evaluar" y el resto de la pantalla.
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -40,25 +42,22 @@ async function abrirDetalleCerrado() {
   return await screen.findByRole('region', { name: /Cerrá la ronda/i })
 }
 
-describe('RoundsPage — cierre guiado de ronda', () => {
-  it('muestra la secuencia con "Calificá en repaso" como paso final destacado hacia los temas de la ronda', async () => {
+describe('RoundsPage — cierre de la práctica', () => {
+  it('YA NO ofrece "Calificá en repaso": ese empujón a calificar con memoria fresca se quitó', async () => {
     const secuencia = await abrirDetalleCerrado()
-    const link = within(secuencia).getByRole('link', { name: /Calificá en repaso/ })
-    expect(link).toHaveAttribute('href', '/repaso?topics=t1,t2')
-    expect(link.className).toMatch(/boton-link/)
-    expect(within(secuencia).getByText(/sola no entra a la agenda de repaso/i)).toBeInTheDocument()
+    expect(within(secuencia).queryByRole('link', { name: /Calificá en repaso/ })).toBeNull()
+    expect(within(secuencia).queryByRole('link', { name: /Repasar todo/ })).toBeNull()
+  })
+
+  it('guía a APROBAR el tema desde su materia (no a calificar con memoria fresca)', async () => {
+    const secuencia = await abrirDetalleCerrado()
+    expect(within(secuencia).getAllByText(/aprob/i).length).toBeGreaterThan(0)
+    expect(within(secuencia).getByText(/no mueve el calendario/i)).toBeInTheDocument()
   })
 
   it('conserva "Copiar para evaluar" y no obliga: el resto de la pantalla sigue disponible', async () => {
     await abrirDetalleCerrado()
     expect(screen.getByRole('button', { name: /Copiar para evaluar/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Volver a rondas/ })).toBeInTheDocument()
-  })
-
-  it('explica la metodología y ofrece "Repasar todo" sin filtro de tema', async () => {
-    const secuencia = await abrirDetalleCerrado()
-    expect(within(secuencia).getByText(/repaso espaciado e intercalado/i)).toBeInTheDocument()
-    const todo = within(secuencia).getByRole('link', { name: /Repasar todo/ })
-    expect(todo).toHaveAttribute('href', '/repaso')
   })
 })

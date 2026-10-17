@@ -102,15 +102,15 @@ describe('SubjectPage — pestaña de videos (D6)', () => {
     // El resto de la página sigue intacta: el título de la materia y otros
     // accesos de "en esta materia" no desaparecieron por el error de videos.
     expect(screen.getByText('[TEST] Álgebra')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /repasar esta materia/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /repaso espaciado/i })).toBeInTheDocument()
   })
 })
 
 describe('SubjectPage — repasar esta materia (D7)', () => {
-  it('el botón "Repasar esta materia" está habilitado y lanza /repaso filtrado a esta materia', async () => {
+  it('el botón de repaso espaciado está habilitado y lanza /repaso-espaciado filtrado a esta materia', async () => {
     await renderSubjectPage()
-    const boton = await screen.findByRole('link', { name: /repasar esta materia/i })
-    expect(boton).toHaveAttribute('href', '/repaso?subjects=materia-1')
+    const boton = await screen.findByRole('link', { name: /repaso espaciado/i })
+    expect(boton).toHaveAttribute('href', '/repaso-espaciado?subjects=materia-1')
   })
 })
 

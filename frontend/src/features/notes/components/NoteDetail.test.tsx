@@ -30,7 +30,7 @@ vi.mock('../../videos/components/VideoLinker', () => ({ VideoLinker: () => null 
 
 function tarjeta(id: string): Card {
   return { id, noteId: 'n1', question: `P ${id}`, answer: `R ${id}`, marker: '', interval: 1, easeFactor: 2.5,
-    repetitions: 0, nextReview: '2099-01-01T00:00:00Z', lastResult: null, metaphor: null }
+    repetitions: 0, nextReview: '2099-01-01T00:00:00Z', lastResult: null, metaphor: null, approvedAt: '2026-01-01T00:00:00Z' }
 }
 
 async function renderDetail(n: Note = nota) {

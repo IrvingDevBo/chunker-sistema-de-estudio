@@ -81,7 +81,9 @@ export function SubjectPage() {
   // Conteo de cierre por tema ("N notas · M sin cerrar"). QUÉ: texto quieto sobre
   // cuántas notas faltan por cerrar con tarjetas. POR QUÉ: señala el siguiente paso
   // sin barra ni % (nada que "llenar"). Tolera fallos: sin conteo, la página sigue igual.
-  const [topicsClosure, setTopicsClosure] = useState<{ id: string; name: string; notes: { cards: number }[] }[]>([])
+  const [topicsClosure, setTopicsClosure] = useState<{ id: string; name: string; cardsInPractice: number; notes: { cards: number }[] }[]>([])
+  // Recarga aparte (incrementable) para refrescar tras aprobar / devolver a la práctica.
+  const [recargaTemas, setRecargaTemas] = useState(0)
   useEffect(() => {
     if (!subjectId) return
     let active = true
@@ -93,7 +95,7 @@ export function SubjectPage() {
             notesService
               .getByTopic(t.id)
               .catch(() => [])
-              .then((notes) => ({ id: t.id, name: t.name, notes })),
+              .then((notes) => ({ id: t.id, name: t.name, cardsInPractice: t.cardsInPractice, notes })),
           ),
         ),
       )
@@ -106,7 +108,18 @@ export function SubjectPage() {
     return () => {
       active = false
     }
-  }, [subjectId])
+  }, [subjectId, recargaTemas])
+
+  // 7.7: aprobar un tema o devolverlo a la práctica desde su vista. Tras la acción
+  // se recargan los temas para que el conteo "N en práctica" refleje el cambio.
+  async function aprobarTema(id: string) {
+    await topicsService.approve(id)
+    setRecargaTemas((n) => n + 1)
+  }
+  async function devolverTemaAPractica(id: string) {
+    await topicsService.returnToPractice(id)
+    setRecargaTemas((n) => n + 1)
+  }
 
   const timeSummary = (m: Metrics | null): string => {
     if (!m) return '—'
@@ -231,15 +244,15 @@ export function SubjectPage() {
               </p>
               <div className="cta-botones">
                 {/* D7: repaso filtrado a ESTA materia; es una elección del usuario,
-                    no una obligación (misma mecánica que /repaso, D4). */}
+                    no una obligación (misma mecánica que /repaso-espaciado, D4). */}
                 <Link
-                  to={`/repaso?subjects=${subject.id}`}
+                  to={`/repaso-espaciado?subjects=${subject.id}`}
                   className="boton-link secundario pequeno"
                 >
-                  🔁 Repasar esta materia
+                  🔁 Repaso espaciado
                 </Link>
-                <Link to={`/rondas?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  🎤 Rondas
+                <Link to={`/practicar?subject=${subject.id}`} className="boton-link secundario pequeno">
+                  🎭 Practicar
                 </Link>
                 <Link to={`/bancos?subject=${subject.id}`} className="boton-link secundario pequeno">
                   🏦 Bancos
@@ -270,6 +283,27 @@ export function SubjectPage() {
                   {topicsClosure.map((t) => (
                     <li key={t.id}>
                       {t.name} <TopicClosureCount notes={t.notes} />
+                      {/* 7.7: estado de aprobación del tema. El conteo "N en práctica" hace
+                          visible que hay material sin aprobar; aprobar lo manda al repaso
+                          espaciado. Si no hay ninguna en práctica, el tema ya está aprobado
+                          y se ofrece devolverlo a la práctica. */}
+                      {t.cardsInPractice > 0 ? (
+                        <span className="tema-aprobacion">
+                          <span className="chip">
+                            {t.cardsInPractice} en práctica
+                          </span>
+                          <button className="ghost pequeno" onClick={() => aprobarTema(t.id)}>
+                            ✅ Aprobar tema
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="tema-aprobacion">
+                          <span className="chip">aprobado</span>
+                          <button className="ghost pequeno" onClick={() => devolverTemaAPractica(t.id)}>
+                            ↩ Devolver a la práctica
+                          </button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

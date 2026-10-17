@@ -163,6 +163,10 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   }
 
   function proximoTexto(card: Card): string {
+    // change separar-practica-y-repaso-espaciado: una tarjeta EN PRÁCTICA (sin aprobar)
+    // no tiene agenda de repaso que mostrar — se indica como tal, sin fecha. El próximo
+    // repaso solo tiene sentido en las aprobadas.
+    if (card.approvedAt == null) return 'en práctica (sin aprobar)'
     const fecha = new Date(card.nextReview)
     return fecha.getTime() <= Date.now()
       ? 'toca HOY'

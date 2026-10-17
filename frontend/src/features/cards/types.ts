@@ -12,6 +12,13 @@ export interface Card {
   lastResult: string | null
   /** Fase 7.5: analogía opcional; se revela colapsada tras la respuesta. */
   metaphor: string | null
+  /**
+   * change separar-practica-y-repaso-espaciado: fecha de aprobación; null = EN
+   * PRÁCTICA (no entra al repaso espaciado). La lista de tarjetas de una nota lo
+   * usa para mostrar el próximo repaso solo en las aprobadas e indicar las que
+   * están en práctica.
+   */
+  approvedAt: string | null
 }
 
 /** Espejo de DueCardDto: tarjeta de la cola con su contexto (chunk de origen). */

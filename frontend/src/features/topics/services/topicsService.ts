@@ -31,4 +31,18 @@ export const topicsService = {
   remove: async (id: string): Promise<void> => {
     await axiosClient.delete(`/topics/${id}`)
   },
+
+  /**
+   * Aprobar un tema (change separar-practica-y-repaso-espaciado): sus tarjetas en
+   * práctica pasan al repaso espaciado. El backend resiembra el primer repaso de
+   * las que no tenían historial.
+   */
+  approve: async (id: string): Promise<void> => {
+    await axiosClient.post(`/topics/${id}/approve`, {})
+  },
+
+  /** Devolver un tema a la práctica (conserva agenda e historial). */
+  returnToPractice: async (id: string): Promise<void> => {
+    await axiosClient.post(`/topics/${id}/return-to-practice`, {})
+  },
 }
