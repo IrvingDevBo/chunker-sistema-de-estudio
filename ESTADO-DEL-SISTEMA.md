@@ -85,13 +85,21 @@ Note            (Id, TopicId, Title, Body, Metaphor?, Difficulty?,            �
                  CreatedAt, UpdatedAt?, ContentHash)
 Tag             (Id, Name)                            — N:N con Note (tabla NoteTags, skip navigation)
 NoteLink        (Id, FromNoteId, ToNoteId)            — enlace dirigido nota→nota (self-ref)
-PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,           — CompletedAt null = abandonada
-                 OffScreenPhaseMin, StartedAt, CompletedAt?,                    Fase 7: Mode ∈ {Temporizador, Cronometro};
-                 Mode, ActualFocusSec?, ActualNotesSec?,                               Fase*PhaseMin = lo PLANEADO (0 en cronómetro),
-                 Goal?, EstimatedMin?, Achieved?, Journal?)                         ActualFocusSec/ActualNotesSec = lo que realmente duró.
-                                                                                  Fase 8: Goal/EstimatedMin/Achieved solo en Trabajo.
-                                                                                  Fase 12: Journal la escriben AMBOS modos (≤8000):
-                                                                                  bitácora NO implica Trabajo (enmienda a D-56)
+PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,           — Fase 7: Mode ∈ {Temporizador, Cronometro};
+                 OffScreenPhaseMin, StartedAt, CompletedAt?,                            Fase*PhaseMin = lo PLANEADO (0 en cronómetro),
+                 Mode, ActualFocusSec?, ActualNotesSec?,                               ActualFocusSec/ActualNotesSec = lo que realmente duró.
+                 Goal?, EstimatedMin?, Achieved?, Journal?,                         Fase 8: Goal/EstimatedMin/Achieved solo en Trabajo.
+                 Status, PausedAt?)                                                 Fase 12: Journal la escriben AMBOS modos (≤8000):
+                                                                                  bitácora NO implica Trabajo (enmienda a D-56).
+                                                                                  Pausar/terminar pomodoro: Status ∈ {EnCurso, Pausado,
+                                                                                  PendienteDeCierre, Completo, Incompleto, Cancelado} es
+                                                                                  la FUENTE DE VERDAD del ciclo (ya NO se deriva de
+                                                                                  CompletedAt, que se conserva solo como marca de tiempo
+                                                                                  del cierre — también la tienen los Incompleto).
+                                                                                  PausedAt = instante en que se pausó (null si nunca o ya
+                                                                                  se reanudó). Migración con backfill: todo lo viejo con
+                                                                                  CompletedAt → Completo, sin CompletedAt → Cancelado;
+                                                                                  NINGUNA fila histórica queda PendienteDeCierre.
 Distraction     (Id, PomodoroSessionId, Text, CreatedAt)
 Card            (Id, NoteId, Question, Answer, Metaphor?,                        — Marker = 8 hex del Id (calculado)
                  CreatedAt, UpdatedAt?, ApprovedAt?)                               Metaphor (Fase 7.5) NO se exporta al .md
@@ -125,7 +133,7 @@ ActionItem      (Id, TopicId, Text, CreatedInSessionId?,      — Fase 8.3. Cabo
 
 **21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RoundTopic` y `RoundAnswer`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
 
-**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`, `Fase11MarcasDeRonda`, `AddReviewMixes`, `AprobacionDeTarjetaConBackfill`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla. `AprobacionDeTarjetaConBackfill` agrega `Card.ApprovedAt` y **sella TODAS las tarjetas existentes como aprobadas** —ancladas a su `CreatedAt`— para que el repaso no se vacíe el día del despliegue.)
+**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`, `Fase11MarcasDeRonda`, `AddReviewMixes`, `AprobacionDeTarjetaConBackfill`, `EstadoDePomodoroConBackfill`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla. `AprobacionDeTarjetaConBackfill` agrega `Card.ApprovedAt` y **sella TODAS las tarjetas existentes como aprobadas** —ancladas a su `CreatedAt`— para que el repaso no se vacíe el día del despliegue. `EstadoDePomodoroConBackfill` agrega `PomodoroSession.Status`/`PausedAt` y **sella todo el histórico** en `Completo`/`Cancelado` según tenía o no `CompletedAt`, para que ninguna sesión vieja reaparezca como pendiente de cierre el día del despliegue.)
 
 ---
 
@@ -141,7 +149,8 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `GET /topics/{topicId}/notes` · `GET /notes/{id}` · `POST /notes` · `PUT/DELETE /notes/{id}`
 - `PUT /notes/{id}/tags` · `POST/DELETE /notes/{id}/links[/{toNoteId}]`
 
-**Pomodoro** · `POST /pomodoros` (acepta `modo`) · `POST /pomodoros/{id}/complete` (acepta `{focoRealSeg?, notasRealSeg?}`; cuerpo opcional) · `GET /pomodoros/descanso?trabajadoSeg=` (tabla Flowtime, Fase 7.4) · `POST/GET /pomodoros/{id}/distractions`
+**Pomodoro** · `POST /pomodoros` (acepta `modo`; 409 si queda un pendiente de cierre sin resolver) · `POST /pomodoros/{id}/complete` (acepta `{focoRealSeg?, notasRealSeg?}`; cuerpo opcional; resuelve tanto el ciclo normal como un pendiente de cierre) · `GET /pomodoros/descanso?trabajadoSeg=` (tabla Flowtime, Fase 7.4) · `POST/GET /pomodoros/{id}/distractions`
+- **Pausar/terminar (interrupción y reanudación):** `POST /pomodoros/{id}/pause` (EnCurso → Pausado) · `POST /pomodoros/{id}/resume` (Pausado → EnCurso; si ya pasaron más de 10 min desde que se pausó, pasa a PendienteDeCierre en vez de reanudar) · `POST /pomodoros/{id}/terminate` (EnCurso o Pausado → PendienteDeCierre, sin perder el foco ya hecho; salida de emergencia) · `GET /pomodoros/pendiente` (devuelve el ciclo activo —EnCurso/Pausado/PendienteDeCierre— más reciente, 204 si no hay ninguno; re-evalúa el límite de pausa antes de responder) · `POST /pomodoros/{id}/close-without-note` (cierra un pendiente SIN nota → Incompleto)
 
 **Tarjetas / Repaso**
 - `GET/POST /notes/{noteId}/cards` · `PUT/DELETE /cards/{id}`
@@ -209,6 +218,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `/login`, `/register` — públicas
 - `/` — tablero (materias + stats + plan de hoy + accesos)
 - `/estudiar` — ciclo de estudio (+ panel ⛰️ hard-start). **Fase 7:** al iniciar se elige **⏲️ Temporizador** o **⏱️ Cronómetro (Flowtime)**; la máquina de estados es `foco → esperandoNota → notas → sinPantalla → terminado` (el reloj de notas NO corre hasta pulsar "📝 Crear nota"; las notas cuentan hacia arriba; en cronómetro el descanso lo calcula la tabla Flowtime)
+- `/estudiar`: durante el foco hay **tres salidas** — Cancelar (descarta el bloque), **⏸ Pausar** (detiene el reloj, retomable; si la pausa supera 10 min se interrumpe sola y pide resolver el pendiente, anti-"snooze") y **🚨 Terminar/emergencia** (cierra el bloque sin perder el foco hecho, queda **pendiente de cierre**). El estado del ciclo vive en el SERVIDOR (`PomodoroSession.Status`), no solo en `localStorage`: al entrar a `/estudiar` se consulta `GET /pomodoros/pendiente` y, si hay un pendiente de cierre, se obliga a resolverlo (crear la nota — o la bitácora, si la materia es de Trabajo — o cerrar sin nota → Incompleto) antes de dejar empezar otro pomodoro; esto reaparece igual tras reloguear o reconectar con el servidor
 - `/biblioteca` — Materia→Tema→Notas; tags, enlaces, tarjetas, videos, copiar markdown, **dificultad del tema**. Acepta `?subject=&topic=`
 - `/repaso-espaciado` — **Repaso espaciado** (ex `/repaso`): fase de RETENCIÓN, trae solo tarjetas **aprobadas** cuando el espaciado lo calcula (+ toggle 🎯 práctica deliberada, 💡 señal anti-ilusión). Al calificar muestra cuándo vuelve la tarjeta. *(change separar-practica-y-repaso-espaciado)*
 - `/intercalar` — sesión intercalada de 2–3 temas

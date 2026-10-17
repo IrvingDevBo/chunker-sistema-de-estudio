@@ -41,7 +41,9 @@ public static class Phase1Mappings
             p.Mode == SessionMode.Stopwatch && (p.ActualFocusSec is not null || p.ActualNotesSec is not null)
                 ? Services.BreakCalculator.BreakMinFromSeconds((p.ActualFocusSec ?? 0) + (p.ActualNotesSec ?? 0))
                 : null,
-            p.Goal, p.EstimatedMin, p.Achieved, p.Journal);
+            p.Goal, p.EstimatedMin, p.Achieved, p.Journal,
+            // Tarea 3.3/3.4: estado explícito y marca de pausa (ver D1/D6).
+            p.Status.ToDb(), p.PausedAt);
 
     public static DistractionDto ToDto(this Distraction d) =>
         new(d.Id, d.Text, d.CreatedAt);

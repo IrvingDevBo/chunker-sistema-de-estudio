@@ -120,4 +120,38 @@ public static class EnumPersistence
 
     public static RoundResult ParseRoundResult(string s) =>
         TryParseRoundResult(s, false, out var v) ? v : throw new ArgumentException($"RoundResult inválido: '{s}'");
+
+    // ---------------- PomodoroStatus ("EnCurso"/"Pausado"/"PendienteDeCierre"/"Completo"/"Incompleto"/"Cancelado") ----------------
+    public static string ToDb(this PomodoroStatus v) => v switch
+    {
+        PomodoroStatus.InProgress => "EnCurso",
+        PomodoroStatus.Paused => "Pausado",
+        PomodoroStatus.PendingClosure => "PendienteDeCierre",
+        PomodoroStatus.Complete => "Completo",
+        PomodoroStatus.Incomplete => "Incompleto",
+        PomodoroStatus.Cancelled => "Cancelado",
+        _ => throw new ArgumentOutOfRangeException(nameof(v))
+    };
+
+    public static bool TryParsePomodoroStatus(string? s, bool ignoreCase, out PomodoroStatus v)
+    {
+        var t = (s ?? string.Empty).Trim();
+        bool Eq(string x) => ignoreCase ? string.Equals(t, x, StringComparison.OrdinalIgnoreCase) : t == x;
+        if (Eq("EnCurso")) { v = PomodoroStatus.InProgress; return true; }
+        if (Eq("Pausado")) { v = PomodoroStatus.Paused; return true; }
+        if (Eq("PendienteDeCierre")) { v = PomodoroStatus.PendingClosure; return true; }
+        if (Eq("Completo")) { v = PomodoroStatus.Complete; return true; }
+        if (Eq("Incompleto")) { v = PomodoroStatus.Incomplete; return true; }
+        if (Eq("Cancelado")) { v = PomodoroStatus.Cancelled; return true; }
+        v = default; return false;
+    }
+
+    /// <summary>
+    /// Lectura desde BD: filas legacy backfilleadas por la migración (nunca
+    /// deberían llegar vacías, pero si llegaran caen en Cancelled — nunca en
+    /// PendingClosure, que exigiría una decisión del usuario que no puede dar
+    /// una fila histórica).
+    /// </summary>
+    public static PomodoroStatus ParsePomodoroStatusOrDefault(string s) =>
+        TryParsePomodoroStatus(s, false, out var v) ? v : PomodoroStatus.Cancelled;
 }

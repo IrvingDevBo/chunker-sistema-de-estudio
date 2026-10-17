@@ -175,6 +175,15 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
                    .HasConversion(v => v.ToDb(), s => EnumPersistence.ParseSessionModeOrDefault(s))
                    .HasMaxLength(20);
 
+            // Tarea 3.1/3.2: estado explícito como TEXTO, mismo patrón que Modo.
+            // "Estado"/"PausadoEn": nombres físicos en español (convención del
+            // archivo); backfill de las filas preexistentes en la migración.
+            session.Property(p => p.Status)
+                   .HasColumnName("Estado")
+                   .HasConversion(v => v.ToDb(), s => EnumPersistence.ParsePomodoroStatusOrDefault(s))
+                   .HasMaxLength(20);
+            session.Property(p => p.PausedAt).HasColumnName("PausadoEn");
+
             // El histórico de estudio pertenece a su materia/tema: si estos se
             // eliminan, sus sesiones también (cascada). SQLite acepta rutas de
             // cascada múltiples (Subject→Topic→Session y Subject→Session).

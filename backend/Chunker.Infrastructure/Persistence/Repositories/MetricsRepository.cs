@@ -1,5 +1,6 @@
 using Chunker.Application.DTOs.Metrics;
 using Chunker.Application.Interfaces;
+using Chunker.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chunker.Infrastructure.Persistence.Repositories;
@@ -34,14 +35,16 @@ public class MetricsRepository : IMetricsRepository
                 //   que no tienen FocoRealSeg (aproximación explícita).
                 // - El cast a int? evita el fallo de SUM sobre conjunto vacío
                 //   (en SQL devuelve NULL, no 0).
+                // D7 (confirmacion-feedback-y-pausa-pomodoro): Status == Complete, no
+                // CompletedAt != null — un `Incompleto` también tiene CompletedAt.
                 RealSeg = _context.PomodoroSessions
-                    .Where(p => p.TopicId == t.Id && p.CompletedAt != null)
+                    .Where(p => p.TopicId == t.Id && p.Status == PomodoroStatus.Complete)
                     .Sum(p => (int?)(p.ActualFocusSec ?? p.FocusPhaseMin * 60)) ?? 0,
                 Blocks = _context.PomodoroSessions
-                    .Count(p => p.TopicId == t.Id && p.CompletedAt != null),
+                    .Count(p => p.TopicId == t.Id && p.Status == PomodoroStatus.Complete),
                 // Solo tiene sentido en modo trabajo; en estudio queda en 0.
                 Achieved = _context.PomodoroSessions
-                    .Count(p => p.TopicId == t.Id && p.CompletedAt != null && p.Achieved == true)
+                    .Count(p => p.TopicId == t.Id && p.Status == PomodoroStatus.Complete && p.Achieved == true)
             })
             .ToListAsync(ct);
 

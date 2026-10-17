@@ -143,6 +143,52 @@ export function usePomodoroTimer() {
   const crearNota = useCallback(() => cambiarFase('notas'), [cambiarFase])
 
   /**
+   * Tarea 3.9: pausa SUAVE del foco (reanudable), distinta de cancelar.
+   * Se guarda cuánto foco real pasó ANTES de pausar — igual que `terminarFoco`
+   * calcula `actualFocusSec` — para que `reanudar` pueda retomar el reloj sin
+   * perder ni duplicar esos segundos. Solo tiene sentido pausar un foco en
+   * curso; en cualquier otra fase no hace nada.
+   */
+  const pausar = useCallback(() => {
+    setEstado((actual) => {
+      if (!actual || actual.phase !== 'foco') return actual
+      const focoAcumuladoSec = Math.max(0, Math.round((Date.now() - actual.phaseStartMs) / 1000))
+      const nuevo: PomodoroState = {
+        ...actual,
+        focoAcumuladoSec,
+        phase: 'pausado',
+        phaseStartMs: Date.now(),
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
+      return nuevo
+    })
+  }, [])
+
+  /**
+   * Tarea 3.9: vuelve de `pausado` a `foco` dentro del límite del servidor.
+   * `phaseStartMs` se retrocede por el foco YA acumulado antes de pausar: así
+   * `msRestantes`/`msTranscurridos` (que se calculan restando desde
+   * `phaseStartMs`) siguen contando desde donde se habían quedado.
+   * Si el servidor ya pasó el ciclo a PendienteDeCierre (venció el límite de
+   * pausa), quien llama NO debe invocar esto: debe ir directo a resolver el
+   * pendiente (ver `evaluarReanudacion` en pendingFlow.ts).
+   */
+  const reanudar = useCallback(() => {
+    setEstado((actual) => {
+      if (!actual || actual.phase !== 'pausado') return actual
+      const acumuladoMs = (actual.focoAcumuladoSec ?? 0) * 1000
+      const nuevo: PomodoroState = {
+        ...actual,
+        phase: 'foco',
+        phaseStartMs: Date.now() - acumuladoMs,
+        focoAcumuladoSec: undefined,
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevo))
+      return nuevo
+    })
+  }, [])
+
+  /**
    * Fase 7.3/7.4: cierra las NOTAS y entra al descanso. `descansoMin` lo trae
    * quien llama (lo pide al backend en modo cronómetro); si no viene, se usa la
    * duración configurada.
@@ -266,6 +312,8 @@ export function usePomodoroTimer() {
     faseTerminada,
     iniciar,
     terminarFoco,
+    pausar,
+    reanudar,
     crearNota,
     registrarCierre,
     registrarBitacora,

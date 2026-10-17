@@ -37,7 +37,11 @@ public class BridgeRepository : IBridgeRepository
                 p.SubjectId,
                 Subject = p.Subject!.Name,
                 Tipo = p.Subject.Type,
-                Completed = p.CompletedAt != null,
+                // D7 (confirmacion-feedback-y-pausa-pomodoro): un `Incompleto`
+                // (pendiente cerrado sin nota) también tiene CompletedAt seteado
+                // pero NO es un ciclo logrado — el contrato del puente no cambia
+                // de forma (sigue siendo un bool), solo el cálculo.
+                Completed = p.Status == PomodoroStatus.Complete,
                 // Respaldo a los minutos PLANEADOS cuando no hay medición real:
                 // las sesiones anteriores a la Fase 7 no tienen FocoRealSeg.
                 // Es el mismo criterio que usa MetricsRepository, para que los
@@ -144,7 +148,7 @@ public class BridgeRepository : IBridgeRepository
                 // Mismo cálculo que /metricas: solo el FOCO de sesiones
                 // completadas, con respaldo a los minutos planeados.
                 RealSeg = _context.PomodoroSessions
-                    .Where(p => p.TopicId == t.Id && p.CompletedAt != null)
+                    .Where(p => p.TopicId == t.Id && p.Status == PomodoroStatus.Complete)
                     .Sum(p => (int?)(p.ActualFocusSec ?? p.FocusPhaseMin * 60)) ?? 0,
             })
             .ToListAsync(ct);

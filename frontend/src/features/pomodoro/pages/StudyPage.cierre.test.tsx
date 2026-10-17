@@ -9,7 +9,15 @@ vi.mock('../../stats/services/statsService', () => ({
   statsService: { get: vi.fn(() => Promise.resolve({ streakDays: 0, pomodorosToday: 1 })) },
 }))
 vi.mock('../services/pomodoroService', () => ({
-  pomodoroService: { start: vi.fn(), complete: vi.fn(() => Promise.resolve()), getDescanso: vi.fn() },
+  pomodoroService: {
+    start: vi.fn(),
+    complete: vi.fn(() => Promise.resolve()),
+    getDescanso: vi.fn(),
+    // Tarea 3.9: StudyPage consulta el pendiente del servidor al montar. Sin
+    // ningún ciclo activo en el servidor, el estado local (fase 'terminado',
+    // guardado en localStorage por estos tests) sigue siendo la fuente de la UI.
+    getPendiente: vi.fn(() => Promise.resolve(null)),
+  },
 }))
 
 function guardarEstado(parcial: Partial<PomodoroState>) {

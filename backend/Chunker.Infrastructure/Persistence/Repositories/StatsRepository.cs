@@ -1,5 +1,6 @@
 using Chunker.Application.DTOs.Stats;
 using Chunker.Application.Interfaces;
+using Chunker.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chunker.Infrastructure.Persistence.Repositories;
@@ -22,8 +23,11 @@ public class StatsRepository : IStatsRepository
 
         // --- Racha "don't break the chain" (técnica 10) ---
         // Días DISTINTOS (UTC) con al menos un pomodoro COMPLETADO.
+        // D7 (confirmacion-feedback-y-pausa-pomodoro): filtra por Status, no por
+        // CompletedAt != null — un `Incompleto` (pendiente cerrado sin nota)
+        // también tiene CompletedAt seteado, pero NO es un ciclo logrado.
         var diasConEstudio = await _context.PomodoroSessions
-            .Where(p => p.CompletedAt != null)
+            .Where(p => p.Status == PomodoroStatus.Complete)
             .Select(p => p.CompletedAt!.Value.Date)
             .Distinct()
             .OrderByDescending(d => d)
@@ -40,10 +44,10 @@ public class StatsRepository : IStatsRepository
         }
 
         var pomodorosHoy = await _context.PomodoroSessions
-            .CountAsync(p => p.CompletedAt != null && p.CompletedAt.Value.Date == hoy, ct);
+            .CountAsync(p => p.Status == PomodoroStatus.Complete && p.CompletedAt!.Value.Date == hoy, ct);
 
         var pomodorosSemana = await _context.PomodoroSessions
-            .CountAsync(p => p.CompletedAt != null && p.CompletedAt.Value.Date >= inicioSemana, ct);
+            .CountAsync(p => p.Status == PomodoroStatus.Complete && p.CompletedAt!.Value.Date >= inicioSemana, ct);
 
         var totalNotas = await _context.Notes.CountAsync(ct);
         var totalTarjetas = await _context.Cards.CountAsync(ct);
@@ -60,7 +64,7 @@ public class StatsRepository : IStatsRepository
         // proyecta a tipo ANÓNIMO (eso sí es SQL) y el mapeo al DTO se hace
         // en memoria sobre el resultado ya agregado (pocas filas).
         var porMateriaRaw = await _context.PomodoroSessions
-            .Where(p => p.CompletedAt != null)
+            .Where(p => p.Status == PomodoroStatus.Complete)
             .GroupBy(p => new { Name = p.Subject!.Name, p.Subject.Color })
             .Select(g => new { g.Key.Name, g.Key.Color, Cantidad = g.Count() })
             .OrderByDescending(x => x.Cantidad)

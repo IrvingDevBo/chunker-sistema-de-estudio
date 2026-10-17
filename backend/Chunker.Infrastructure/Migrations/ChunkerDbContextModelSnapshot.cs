@@ -361,8 +361,18 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("FaseSinPantallaMin");
 
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("PausadoEn");
+
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Estado");
 
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("TEXT");

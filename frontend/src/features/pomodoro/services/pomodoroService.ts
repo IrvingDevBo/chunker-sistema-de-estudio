@@ -39,4 +39,56 @@ export const pomodoroService = {
     )
     return res.data
   },
+
+  /**
+   * Tarea 3.9: pausa SUAVE de un ciclo en curso (distinta de cancelar: el
+   * ciclo sigue vivo). El DTO que vuelve ya trae `status: "Pausado"`.
+   */
+  pause: async (id: string): Promise<PomodoroSession> => {
+    const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/pause`)
+    return res.data
+  },
+
+  /**
+   * Reanuda un ciclo pausado. Si venció el límite de pausa en el servidor, el
+   * DTO vuelve con `status: "PendienteDeCierre"` en vez de "EnCurso": quien
+   * llama debe mirar ese campo para decidir si retoma el timer o manda al
+   * usuario a resolver el pendiente (ver `evaluarReanudacion` en pendingFlow.ts).
+   */
+  resume: async (id: string): Promise<PomodoroSession> => {
+    const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/resume`)
+    return res.data
+  },
+
+  /**
+   * Salida de EMERGENCIA: termina el ciclo YA (desde EnCurso o Pausado) sin
+   * perder el foco ya hecho. El bloque queda `PendienteDeCierre`.
+   */
+  terminate: async (id: string): Promise<PomodoroSession> => {
+    const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/terminate`)
+    return res.data
+  },
+
+  /**
+   * El ciclo activo más reciente del usuario (EnCurso/Pausado/PendienteDeCierre),
+   * o `null` si no hay ninguno. El backend responde 204 sin cuerpo en ese caso:
+   * con axios eso puede llegar como `res.data` vacío (`''`/`undefined`) en vez
+   * de `null`, así que se normaliza explícitamente para que quien llama solo
+   * tenga que chequear `=== null`.
+   */
+  getPendiente: async (): Promise<PomodoroSession | null> => {
+    const res = await axiosClient.get<PomodoroSession>('/pomodoros/pendiente')
+    if (res.status === 204 || !res.data) return null
+    return res.data
+  },
+
+  /**
+   * Resuelve un `PendienteDeCierre` SIN crear nota: el bloque queda
+   * `Incompleto`. El camino "con nota" reusa `complete` (ya acepta resolver
+   * un pendiente, no solo el cierre normal desde EnCurso).
+   */
+  closeWithoutNote: async (id: string): Promise<PomodoroSession> => {
+    const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/close-without-note`)
+    return res.data
+  },
 }

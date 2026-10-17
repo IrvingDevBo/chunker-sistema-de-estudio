@@ -7,13 +7,16 @@ import { CierrePhase } from '../components/CierrePhase'
 import { EsperandoNotaPhase } from '../components/EsperandoNotaPhase'
 import { FocusPhase } from '../components/FocusPhase'
 import { NotesPhase } from '../components/NotesPhase'
+import { PausedPhase } from '../components/PausedPhase'
+import { PendingClosurePhase } from '../components/PendingClosurePhase'
 import { SetupForm } from '../components/SetupForm'
-import type { SessionMode } from '../types'
+import type { PomodoroSession, SessionMode } from '../types'
 import { statsService } from '../../stats/services/statsService'
 import { usePomodoroTimer } from '../hooks/usePomodoroTimer'
 import { pomodoroService } from '../services/pomodoroService'
 import { beepTransicion } from '../utils/beep'
 import { isKnownPhase } from '../savedState'
+import { evaluarPendienteServidor, evaluarReanudacion } from '../pendingFlow'
 
 /**
  * CONCEPTO (Fase 5.2c): recompensa AMPLIADA del hábito.
@@ -53,6 +56,54 @@ export function StudyPage() {
   const timer = usePomodoroTimer()
   const { estado, faseTerminada } = timer
   const [error, setError] = useState<string | null>(null)
+
+  // Tarea 3.9 (design.md D5): el localStorage es caché SUBORDINADA al servidor.
+  // Antes de confiar en el estado local (o de dejar ver el setup) se consulta
+  // /pendiente; `cargandoPendiente` evita un parpadeo del setup/estado local
+  // mientras llega esa respuesta.
+  const [cargandoPendiente, setCargandoPendiente] = useState(true)
+  const [pendiente, setPendiente] = useState<PomodoroSession | null>(null)
+  // Caso límite (D5): el servidor tiene un EnCurso/Pausado que NO coincide con
+  // el sessionId local (otro dispositivo, o se perdió el localStorage). No hay
+  // fase ni timestamps locales para reconstruir ese ciclo con precisión, así
+  // que no se deja arrancar nada nuevo hasta terminarlo.
+  const [conflicto, setConflicto] = useState<PomodoroSession | null>(null)
+
+  useEffect(() => {
+    let activo = true
+    pomodoroService
+      .getPendiente()
+      .then((servidor) => {
+        if (!activo) return
+        // `estado` se lee del valor con el que montó el hook (localStorage al
+        // cargar la página): es justo lo que hay que cotejar contra el servidor.
+        const resultado = evaluarPendienteServidor(servidor, estado?.sessionId)
+        if (resultado.tipo === 'pendienteDeCierre') setPendiente(resultado.sesion)
+        else if (resultado.tipo === 'conflicto') setConflicto(resultado.sesion)
+      })
+      .catch((err) => activo && setError(getApiErrorMessage(err)))
+      .finally(() => activo && setCargandoPendiente(false))
+    return () => {
+      activo = false
+    }
+    // Solo al montar: es la foto del servidor al ENTRAR a /estudiar, no algo
+    // que deba repetirse en cada cambio de fase local.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Tarea 3.9: termina el ciclo en conflicto (otro dispositivo) para poder empezar de nuevo. */
+  async function terminarConflicto() {
+    if (!conflicto) return
+    setError(null)
+    try {
+      const actualizado = await pomodoroService.terminate(conflicto.id)
+      timer.salir() // por si quedaba algo local inválido
+      setConflicto(null)
+      setPendiente(actualizado) // ya quedó PendienteDeCierre: se resuelve con la pantalla normal
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
 
   // Recompensa ampliada (5.2c): al llegar a "terminado" se leen los stats para
   // felicitar según la racha/pomodoros del día.
@@ -185,6 +236,58 @@ export function StudyPage() {
     navigate('/')
   }
 
+  /** Tarea 3.9: pausa SUAVE y reanudable del foco. */
+  async function pausar() {
+    if (!estado) return
+    setError(null)
+    try {
+      await pomodoroService.pause(estado.sessionId)
+      timer.pausar()
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  /**
+   * Tarea 3.9: salida de EMERGENCIA desde el foco. El ciclo local termina YA
+   * (no es reanudable) y se muestra la pantalla de pendiente directamente con
+   * el DTO que devuelve el backend, en vez de navegar y confiar en que el
+   * remount vuelva a consultar /pendiente — es el camino más simple y no
+   * depende de que React Router remonte la página.
+   */
+  async function terminarEmergencia() {
+    if (!estado) return
+    setError(null)
+    try {
+      const actualizado = await pomodoroService.terminate(estado.sessionId)
+      timer.salir()
+      setPendiente(actualizado)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  /**
+   * Tarea 3.9: reanudar desde `pausado`. `evaluarReanudacion` decide, según lo
+   * que responda el servidor, si el timer local puede retomar la cuenta o si
+   * hay que ir directo a resolver un pendiente (venció el límite de pausa).
+   */
+  async function reanudar() {
+    if (!estado) return
+    setError(null)
+    try {
+      const actualizado = await pomodoroService.resume(estado.sessionId)
+      if (evaluarReanudacion(actualizado) === 'reanudado') {
+        timer.reanudar()
+      } else {
+        timer.salir()
+        setPendiente(actualizado)
+      }
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
   // --- Render por fase ---
 
   // CONCEPTO (Fase 3.1, fallback de render): una pantalla nunca debe quedar en blanco.
@@ -201,6 +304,38 @@ export function StudyPage() {
       </main>
     </div>
   )
+
+  // Tarea 3.9 (D5): el servidor manda. Estas tres ramas van ANTES de mirar el
+  // estado local: un PendienteDeCierre o un conflicto de otro dispositivo
+  // bloquean cualquier otra pantalla hasta resolverse.
+  if (cargandoPendiente) return null
+
+  if (pendiente) {
+    return (
+      <PendingClosurePhase
+        pendiente={pendiente}
+        onResuelto={() => setPendiente(null)}
+      />
+    )
+  }
+
+  if (conflicto) {
+    return (
+      <div className="page">
+        <main className="content estrecho centrado">
+          <div className="fase fase-conflicto">
+            <p className="fase-etiqueta">⚠️ Hay un pomodoro en curso en otro dispositivo</p>
+            <p className="muted">
+              No se puede reconstruir su reloj desde aquí con precisión. Termínalo para poder
+              empezar uno nuevo; el foco que ya hiciste no se pierde.
+            </p>
+            {error && <p className="error">{error}</p>}
+            <button onClick={terminarConflicto}>🚨 Terminar esa sesión y empezar de nuevo</button>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   if (!estado) return renderSetup()
 
@@ -301,7 +436,14 @@ export function StudyPage() {
               if (estado.sound) beepTransicion()
               timer.terminarFoco()
             }}
+            onPausar={pausar}
+            onTerminarEmergencia={terminarEmergencia}
           />
+        )}
+
+        {/* Tarea 3.9: reloj detenido, a la espera de "Reanudar". */}
+        {estado.phase === 'pausado' && (
+          <PausedPhase estado={estado} onReanudar={reanudar} />
         )}
 
         {/* Fase 7.2: el reloj de notas espera a que tú lo arranques. */}

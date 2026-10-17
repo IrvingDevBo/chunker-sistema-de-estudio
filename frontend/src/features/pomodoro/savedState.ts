@@ -14,6 +14,7 @@ import type { Phase, PomodoroState, SessionMode } from './types'
 // Record<Phase, true> hace que, si se agrega o quita una fase en types.ts, falle el build.
 const PHASES: Record<Phase, true> = {
   foco: true,
+  pausado: true,
   esperandoNota: true,
   notas: true,
   cierre: true,

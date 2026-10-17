@@ -15,7 +15,28 @@ export interface PomodoroSession {
   actualNotesSec: number | null
   /** Fase 7.4: descanso Flowtime calculado (solo cronómetro, tras completar). */
   suggestedBreakMin: number | null
+  /**
+   * Tarea 3.9 (design.md D5/D6): estado explícito del ciclo, espejo de
+   * `Status` en el backend. El frontend lo usa para decidir, al entrar a
+   * `/estudiar`, si hay que reanudar un timer, forzar un cierre pendiente o
+   * dejar arrancar uno nuevo — el servidor manda, el `localStorage` es caché.
+   */
+  status: PomodoroStatus
+  /** Instante en que se pausó (null si nunca se pausó o ya se reanudó). */
+  pausedAt: string | null
+  /** Fase 8.2 (modo Trabajo): apertura del bloque. Null en Estudio. */
+  goal?: string | null
+  estimatedMin?: number | null
 }
+
+/** Espejo del enum `Status` del backend (EnumPersistence), tarea 3.1/3.9. */
+export type PomodoroStatus =
+  | 'EnCurso'
+  | 'Pausado'
+  | 'PendienteDeCierre'
+  | 'Completo'
+  | 'Incompleto'
+  | 'Cancelado'
 
 export interface StartPomodoro {
   subjectId: string
@@ -55,8 +76,11 @@ export type SessionMode = 'Temporizador' | 'Cronometro'
  * Fases del ciclo. Fase 7.2 añade `esperandoNota`: al terminar el foco el reloj
  * de notas NO corre hasta que pulsas "Crear nota" — antes, el tiempo de notas
  * se consumía aunque no te hubieras dado cuenta de que el foco acabó.
+ * Tarea 3.9 añade `pausado`: foco interrumpido a propósito (no por error), sin
+ * reloj corriendo, a la espera de "Reanudar" o de que venza el límite del
+ * servidor (en cuyo caso /resume devuelve PendienteDeCierre en vez de reanudar).
  */
-export type Phase = 'foco' | 'esperandoNota' | 'notas' | 'cierre' | 'sinPantalla' | 'terminado'
+export type Phase = 'foco' | 'pausado' | 'esperandoNota' | 'notas' | 'cierre' | 'sinPantalla' | 'terminado'
 
 /** Estado del ciclo activo que se persiste en localStorage (sobrevive a F5). */
 export interface PomodoroState {
@@ -85,6 +109,13 @@ export interface PomodoroState {
   actualNotesSec?: number
   /** Fase 7.4: descanso calculado por el backend (tabla Flowtime), en minutos. */
   breakMin?: number
+  /**
+   * Tarea 3.9: foco real acumulado (segundos) hasta el instante de pausar.
+   * Al reanudar, se usa para retroceder `phaseStartMs` esa misma cantidad, de
+   * forma que el timer siga contando desde donde se había quedado (sin
+   * duplicar ni perder el tiempo ya transcurrido antes de la pausa).
+   */
+  focoAcumuladoSec?: number
 
   // ---- Fase 8: modo TRABAJO ----
   /** true = la materia es un proyecto: el ciclo cierra con bitácora, no con nota. */

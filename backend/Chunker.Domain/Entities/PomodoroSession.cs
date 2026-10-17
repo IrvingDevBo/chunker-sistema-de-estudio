@@ -20,6 +20,34 @@ public enum SessionMode
 }
 
 /// <summary>
+/// CONCEPTO: estado EXPLÍCITO del ciclo Pomodoro (tarea 3.1/3.2, design.md D1).
+/// Hasta ahora el estado se INFERÍA de <see cref="PomodoroSession.CompletedAt"/>
+/// (nulo = abierta, con fecha = completa), lo que no alcanza para distinguir
+/// "en curso", "pausada" y "pendiente de que el usuario decida si fue completa
+/// o no" — los tres nuevos estados que habilitan pausar/retomar y el cierre con
+/// confirmación. POR QUÉ un campo propio y no seguir infiriendo: el estado es
+/// ahora un dato de primera clase que otras reglas (pausar, cancelar) necesitan
+/// LEER y ESCRIBIR directamente, no derivar de combinaciones de otros campos.
+/// Se guarda como TEXTO en español (misma técnica que SessionMode/RoundMode,
+/// ver EnumPersistence) para no acoplar la BD al nombre del miembro en inglés.
+/// </summary>
+public enum PomodoroStatus
+{
+    /// <summary>EnCurso: el ciclo está corriendo (foco, notas o sin pantalla).</summary>
+    InProgress,
+    /// <summary>Pausado: el usuario cortó el cronómetro a mitad de camino.</summary>
+    Paused,
+    /// <summary>PendienteDeCierre: terminó el tiempo y falta que el usuario confirme si fue completa.</summary>
+    PendingClosure,
+    /// <summary>Completo: el usuario confirmó que el ciclo se cumplió.</summary>
+    Complete,
+    /// <summary>Incompleto: el usuario confirmó que el ciclo NO se cumplió.</summary>
+    Incomplete,
+    /// <summary>Cancelado: se abandonó antes de llegar al cierre.</summary>
+    Cancelled
+}
+
+/// <summary>
 /// Registro de UN ciclo Pomodoro (PRD §5.2): qué se estudió, con qué duraciones
 /// y cuándo. Las duraciones se GUARDAN en la sesión (no solo en la config del
 /// usuario) porque son configurables: si mañana cambias 25→30 min, el
@@ -46,6 +74,15 @@ public class PomodoroSession : Entity
     // Fase 7.1: cómo se cronometró. Las sesiones históricas quedan en
     // Temporizador (default del enum), que es lo que realmente eran.
     public SessionMode Mode { get; set; }
+
+    // Tarea 3.1/3.2: estado explícito (ver PomodoroStatus arriba). Una sesión
+    // nueva nace EnCurso — lo pone PomodoroService.StartAsync, no el default
+    // del enum, para que quede explícito en el flujo de creación.
+    public PomodoroStatus Status { get; set; }
+
+    // Marca de cuándo se pausó. Nullable: solo tiene valor mientras Status es
+    // Paused (o como traza de la última pausa); no reemplaza a CompletedAt.
+    public DateTime? PausedAt { get; set; }
 
     // Fase 7.3: duraciones REALES medidas por el frontend, en segundos.
     // Nullable: las sesiones anteriores a la Fase 7 no las tienen (sin backfill).

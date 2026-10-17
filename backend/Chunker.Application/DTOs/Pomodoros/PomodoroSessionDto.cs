@@ -26,7 +26,13 @@ public record PomodoroSessionDto(
     string? Goal = null,
     int? EstimatedMin = null,
     bool? Achieved = null,
-    string? Journal = null);
+    string? Journal = null,
+    // Tarea 3.3/3.4 (design.md D1/D6): estado explícito del ciclo (serializado
+    // en español vía EnumPersistence, igual que Mode) y la marca de pausa. El
+    // frontend los necesita para saber si hay un ciclo pausado o pendiente de
+    // cierre que retomar en vez de arrancar uno nuevo.
+    string Status = "EnCurso",
+    DateTime? PausedAt = null);
 
 /// <summary>Respuesta de GET /pomodoros/descanso: cuánto descanso toca por lo trabajado (Fase 7.4).</summary>
 public record SuggestedBreakDto(int WorkedMin, int BreakMin);
