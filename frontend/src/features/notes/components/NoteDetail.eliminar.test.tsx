@@ -13,14 +13,14 @@ const nota: Note = {
   tags: [], links: [], cards: 0, videos: [],
 }
 
-const removeMock = vi.fn(() => Promise.resolve())
+const removeMock = vi.fn((_id: string) => Promise.resolve())
 
 vi.mock('../services/notesService', () => ({
   notesService: {
     getByTopic: vi.fn(() => Promise.resolve([])),
     getById: vi.fn(() => Promise.resolve(nota)),
     getMarkdown: vi.fn(() => Promise.resolve({ fileName: 'a.md', markdown: '# a' })),
-    remove: (...a: unknown[]) => removeMock(...a),
+    remove: (id: string) => removeMock(id),
   },
 }))
 vi.mock('../../cards/services/cardsService', () => ({

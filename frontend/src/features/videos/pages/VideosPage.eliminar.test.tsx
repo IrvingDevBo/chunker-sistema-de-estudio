@@ -13,12 +13,12 @@ const video: Video = {
   platform: null, transcript: null, linkedNotes: 0, createdAt: '2026-01-01T00:00:00Z',
 }
 
-const removeMock = vi.fn(() => Promise.resolve())
+const removeMock = vi.fn((_id: string) => Promise.resolve())
 
 vi.mock('../services/videosService', () => ({
   videosService: {
     getAll: vi.fn(() => Promise.resolve([video])),
-    remove: (...a: unknown[]) => removeMock(...a),
+    remove: (id: string) => removeMock(id),
   },
 }))
 
