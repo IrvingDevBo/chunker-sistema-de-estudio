@@ -12,75 +12,18 @@
 
 ### Prioridad 1 — Features de alto valor (ya desbloqueadas)
 
-- **La RONDA como unidad de repaso (replanteo del repaso espaciado)** — *NUEVO, explore 2026-10-16 con Irving. ALGO FUERTE: es la columna vertebral del método; requiere su propio explore dedicado + propose. NO proponer sin ese explore. Explore RETOMADO 2026-10-16: avanzó hasta la 1.ª decisión (α/β); abajo quedan "Instrucciones para retomar en sesión aparte" con un prompt listo para pegar.* Es un replanteo de fondo de cómo funciona el repaso, no un arreglo chico; se **come** el viejo candidato "Puente ronda → repaso". **Decisión del usuario (confirmada):** el repaso deja de ser **por tarjeta** (SM-2 clásico de hoy) y pasa a ser **por RONDA/SET** — la ronda deja de ser práctica suelta y PASA A SER el repaso.
-  - **Modelo acordado.** Materia → tarjetas (cada una = una pregunta, con su ID) → armo una RONDA con N tarjetas → respondo (ej. 6 bien, 4 mal) → exporto para que un LLM me explique y **mejore** las preguntas (NUNCA las borra; 10 entran, 10 o más salen; eventualmente alguna se podría borrar) → reimporto y se **actualizan por ID solo las que cambiaron** → el sistema me recuerda **"repasá ESTA ronda" (la última ronda de la materia)** → repito hasta que la ronda quede toda **en verde**. Objetivo final: **toda la materia en verde** (todo sabido). Chunker NO califica (lo hace el LLM externo; integración IA propia = futuro).
+- **La RONDA como unidad de repaso (replanteo del repaso espaciado)** — ***EXPLORE COMPLETO (2026-10-16).*** El explore dedicado se hizo y cerró; de ahí salieron **tres changes**. El Change 1 ya está propuesto como `separar-practica-y-repaso-espaciado` (artefactos validados, 0/38 tareas); los Changes 2 y 3 quedan como candidatos propios abajo. Se **comió** el viejo candidato "Puente ronda → repaso". **El modelo final NO fue "repaso por ronda":** quedó en **dos fases** con SM-2 **por tarjeta** debajo (ver las decisiones).
+  - **Modelo FINAL (reemplaza al "modelo acordado" previo, que era por ronda).** Materia → tarjetas (cada una = una pregunta con su ID) → armo una **práctica** con las tarjetas que elijo → respondo por escrito (ej. 6 bien, 4 mal) → exporto para que un LLM me explique y **mejore** las preguntas (NUNCA las borra) → reimporto y se **actualizan por ID solo las que cambiaron** → repito la práctica los días que quiera (**no mueve el calendario**) → cuando el tema está listo lo **apruebo** → sus tarjetas entran al **repaso espaciado**, cada una con su propio `NextReview` SM-2. Objetivo: toda la materia aprobada y al día. Chunker NO califica en la práctica (lo hace el LLM externo; integración IA propia = futuro). *Lo que cambió respecto del modelo viejo: el sistema NO recuerda "repasá ESTA ronda" ni espacia por set, y "repetir hasta que quede en verde" ocurre en la práctica, no en el repaso.*
   - **Hallazgo clave: el "versionado por ID" YA EXISTE** por el round-trip de Obsidian (`ImportService` + `NoteMarkdownExporter`/`MarkdownParser`): el export lleva `id:` de la nota y cada tarjeta como `pregunta :: respuesta ^marcador`; al reimportar se reconoce la tarjeta por su `^marcador` y se **actualiza la que cambió / agrega la nueva / deja igual la intacta** (contadores CardsAdded/CardsUpdated; "gana el .md"). Lo que FALTA: conectar ese mecanismo al lazo del LLM — hoy "Copiar para evaluar" (ronda) e "Importar tarjetas" (lote) **NO llevan los marcadores**, así que el lote duplica en vez de versionar.
   - **Gratis por diseño:** como hay **una sola tarjeta por ID** (no copias), al mejorar una tarjeta tanto la ronda como `/repaso` usan la versión nueva automáticamente ("el repaso usa el último set" ya es cierto). Y "después de 2 semanas recordame aunque sean las correctas" es justo lo que hace el espaciado por tarjeta hoy.
   - **Confirmado también:** las tarjetas que NO entran en una ronda quedan disponibles para armar OTRAS rondas / mezclar; al final el usuario decide si repasa solo las tarjetas de la ronda o la materia entera.
-  - **Preguntas abiertas para el explore dedicado:** (1) **espaciado de la ronda** — ¿cada cuánto vuelve una ronda: tiempo fijo (ej. 2 semanas) o según cuántas fallaste (más fallos = antes)?; (2) **cuándo una ronda queda "en verde"** y deja de recordar (¿todas acertadas X veces seguidas?); (3) **qué pasa con el `/repaso` por tarjeta actual** — ¿se reemplaza o queda como "repasar toda la materia"?; (4) **qué tarjetas trae "rehacer la ronda"** — ¿exactamente las de la última vez o se refresca con las tarjetas nuevas de esos temas?; (5) cómo llevar los IDs/marcadores al export de la ronda e import del lote.
-  - **Tensión LHTL (ficha 5/7):** el espaciado clásico es **por tarjeta** (cada pieza en su punto óptimo de olvido); el modelo por ronda es más simple de seguir pero reparte más grueso. Es decisión del usuario, asumida a propósito; revisar en el explore que no se pierda el espaciado real.
+  - **DECISIONES DEL EXPLORE (todas cerradas):** (1) **dos fases, no espaciado por ronda** — la práctica (ex rondas) es la fase de **adquisición** y no toca el calendario; el repaso espaciado es la de **retención** con SM-2 **por tarjeta**. (2) **Sin recordatorio de falladas**: basta ver el estado al armar la práctica. (3) **Selección de tarjetas una por una** (materia → nota → tarjeta) con su estado visible. (4) **Aprobación manual**: la acción es por tema, el estado vive en la **tarjeta** (si viviera en el tema, las tarjetas nuevas de un tema aprobado entrarían directo a retención). (5) Al aprobar se **resiembra** el primer repaso desde la fecha de aprobación; las que ya tienen historial no se tocan. (6) **Autoreporte a las 3 fallas**, contadas desde `Card.UpdatedAt` (el reset sale gratis: editar la tarjeta mueve esa fecha y lo anterior deja de contar), con opción de editar **o partir** la tarjeta. (7) Nombres: **"Practicar y mejorar tarjetas"** y **"Repaso espaciado"**, con texto explicativo al entrar a cada una. (8) **Formato del lazo con la IA**: se extiende el del banco (`---`/`===`, que ya es multilínea y preserva el código) con una línea de metadatos opcional `^marcador`; dos secciones (`## Resultados` para todas, `## Tarjetas` solo para las que cambiaron o son nuevas). (9) El **contrato del puente NO cambia**: solo cambia qué tarjetas califican como vencidas, que es algoritmo interno de Chunker (el contrato ya anticipa eso para FSRS).
+  - **Tensión LHTL (ficha 5/7) — RESUELTA:** el modelo "espaciar por ronda" habría roto la ficha 5 (la tarjeta dominada y la fallada vuelven juntas). Se descartó: SM-2 sigue **por tarjeta** y la ronda es solo la unidad de interacción. La 2.ª alerta ("repetir hasta que quede en verde" dentro de la misma sesión = cramming) se resolvió con la separación de fases: machacar en la práctica está **permitido por diseño** porque no mueve el calendario — eso es adquisición, no cramming (investigación de adquisición vs. retención, 2026-10-16).
   - **Lo que ya existe en código (hallado 2026-10-16):** rondas = entidad `Round` (`RoundService`/`RoundsController`/`RoundRepository`; frontend `features/rounds/` con `types.ts`/`RoundsPage.tsx`), HOY práctica suelta con resultado binario `Saque/Falle` que **no toca el calendario**; `RoundItem.marker` ya lleva los 8 hex del `cardId`. Espaciado = **SM-2 por tarjeta** en `Sm2Scheduler.cs` (`ReviewPage.tsx` para `/repaso`). Versionado por ID = round-trip de Obsidian (`ImportService`/`NoteMarkdownExporter`/`MarkdownParser`).
-  - **1.ª DECISIÓN que destraba el resto (aún SIN confirmar) — α vs β:** (α) la ronda es la **unidad de interacción** y SM-2 sigue **por tarjeta** debajo; "en verde" = todas sus tarjetas al día/acertadas → **NO rompe ficha 5**. (β) la **ronda** es la unidad **programada**, un solo `NextReview` para todo el set → más simple pero **rompe ficha 5** (la dominada y la fallada vuelven juntas). *Recomendación de la sesión: α.* 2.ª alerta LHTL: "repetir hasta que quede en verde" debe ser **espaciado**, no en la misma sesión (si no, es cramming — fichas 5/6).
-
-  **Instrucciones para retomar el explore en una sesión aparte (pegar como arranque):**
-
-  ```
-  /opsx:explore La RONDA como unidad de repaso (Grupo 1, Prioridad 1 del BACKLOG.md)
-
-  Esto es el EXPLORE DEDICADO de una feature grande. NO implementar (modo explore).
-  Regla de metodología del proyecto: evaluar contra Learning How to Learn
-  (EVALUACION-PRINCIPIOS-LHTL.md) ANTES de proponer; si tensiona un principio,
-  plantearlo con opciones. Idioma: charla y artefactos en español, código en inglés.
-
-  QUÉ ES (decisión del usuario confirmada): el repaso deja de vivirse como tarjetas
-  sueltas y gira en torno a la RONDA/SET. Flujo: Materia -> tarjetas (cada una = una
-  pregunta con ID) -> armo una RONDA de N tarjetas -> respondo (ej. 6 bien/4 mal) ->
-  exporto para que un LLM me explique y MEJORE las preguntas (nunca las borra;
-  versiona) -> reimporto y se actualizan POR ID solo las que cambiaron -> el sistema
-  me recuerda "repasá ESTA ronda" -> repito hasta que la ronda quede toda EN VERDE.
-  Objetivo: toda la materia en verde. Chunker NO califica (lo hace el LLM externo).
-  Leer el ítem completo en BACKLOG.md (Prioridad 1).
-
-  LO QUE YA EXISTE EN CÓDIGO (no se parte de cero):
-  - Rondas: entidad Round + RoundService.cs/RoundsController.cs/RoundRepository.cs;
-    frontend features/rounds/ (types.ts, RoundsPage.tsx). Hoy práctica suelta:
-    resultado binario Saque/Falle, NO toca el calendario. RoundItem ya tiene `marker`
-    (8 hex del cardId).
-  - Espaciado: SM-2 POR TARJETA en Sm2Scheduler.cs (Interval/EaseFactor/Repetitions/
-    NextReview; 4 notas otraVez/dificil/bien/facil). ReviewPage.tsx para /repaso.
-  - Versionado por ID: YA EXISTE vía round-trip de Obsidian (ImportService.cs,
-    NoteMarkdownExporter.cs, MarkdownParser.cs): reconoce la tarjeta por su ^marcador
-    y actualiza/agrega/deja igual. FALTA: que "Copiar para evaluar" (ronda) e
-    "Importar tarjetas" (lote) lleven los marcadores para cerrar el lazo con el LLM.
-
-  TENSIÓN LHTL A RESOLVER (fichas 5 y 6):
-  - Ficha 5: el espaciado programa CADA TARJETA justo antes de olvidarla (dificultad
-    deseable por pieza). Espaciar "por ronda" reparte más grueso.
-  - Ficha 6 + 5: "repetir hasta que quede en verde" en la MISMA sesión es cramming,
-    que el curso desaconseja: la ronda debe volver ESPACIADA.
-
-  PRIMERA DECISIÓN (destraba el resto) — aún SIN resolver:
-    α) La ronda es la UNIDAD DE INTERACCIÓN y SM-2 sigue POR TARJETA debajo.
-       "En verde" = todas sus tarjetas al día/acertadas. NO rompe ficha 5.
-    β) La RONDA es la unidad PROGRAMADA (un solo NextReview para todo el set).
-       Más simple, pero rompe ficha 5 (dominada y fallada vuelven juntas).
-    Recomendación de la sesión anterior: α. Confirmar con el usuario antes de seguir.
-
-  LAS OTRAS 4 PREGUNTAS ABIERTAS (dependen de α/β):
-    1. Espaciado de la ronda: ¿tiempo fijo (ej. 2 semanas) o según cuántas fallaste?
-    2. ¿Cuándo una ronda queda "en verde" y deja de recordar? (¿X aciertos seguidos?)
-    3. ¿Qué pasa con el /repaso por tarjeta actual: se reemplaza o queda como
-       "repasar toda la materia"?
-    4. "Rehacer la ronda": ¿trae exactamente las de la última vez o se refresca con
-       las tarjetas nuevas de esos temas?
-    5. Cómo llevar los IDs/marcadores al export de la ronda e import del lote.
-
-  CONTEXTO DE FLUJO: después del explore va /opsx:propose. Rigen las reglas de
-  CLAUDE.md (SDD+TDD, modos de ejecución, cadencia de commits). Absorbe el viejo
-  candidato "Puente ronda -> repaso" (no tratarlo aparte).
-
-  Empezá retomando la decisión α vs β con el usuario; de ahí seguí con las otras 4.
-  ```
+  - **Los TRES changes que salieron del explore:**
+    1. **`separar-practica-y-repaso-espaciado` — YA PROPUESTO** (artefactos validados, 0/38 tareas, 8 grupos). Renombrado transversal de las dos fases, textos explicativos, aprobación con estado en `Card` (migración **con backfill**: las tarjetas existentes quedan aprobadas, si no el repaso se vacía al desplegar) y próximo repaso visible por tarjeta. Capacidad nueva `study-phases`; deltas en `scoped-review` y `subject-study-overview`.
+    2. **Armar la práctica con lo que elijas** — *CANDIDATO, requiere propose.* Selección de tarjetas una por una entrando por materia → nota, con el estado de cada una visible, y **mezclas por tema** (hoy `/mezclas` solo acepta materias, aunque el backend ya soporta `?topics=`).
+    3. **El lazo con la IA** — *CANDIDATO, requiere propose.* Formato de ida y vuelta (ver decisión 8), importador por marcador y autoreporte a las 3 fallas. **Dos riesgos ya detectados en el código:** (a) hoy un marcador desconocido **crea un duplicado en silencio** (`ImportService`: *"Tarjeta sin ^marker (o marker desconocido) → se CREA"*) — debe pasar a ser **error reportado**; (b) los marcadores se buscan **dentro de una sola nota** (`note.Cards`), pero una ronda cruza varias notas, así que el importador nuevo tiene que buscar en **toda la base**. Absorbe el "lote atómico" (deja de ser opcional: `cards/lote` siempre crea una nota nueva, así que no sirve para actualizar por marcador).
 
 - **Carga en bloque de un curso estudiado offline + backdating del repaso** — *HECHO (explore 2026-10-15; implementado y archivado 2026-10-16 como `carga-en-bloque-de-curso`; spec `course-bulk-import`).* Subir en UN archivo (generado por IA) una jerarquía completa Materia → Tema → Notas → Tarjetas que **no existe todavía** en la app, y **sembrar el calendario SM-2 desde una fecha de estudio** (no desde la subida), para el caso "estudié de viaje sin el sistema y lo cargo al volver". Formato acordado en `FORMATO-CARGA-IA.md`. *Por qué es nuevo:* la importación actual (`/import/markdown`) es **round-trip** — exige que la nota ya exista (la reconoce por GUID) y no crea jerarquía; y toda tarjeta nueva entra "hoy" (`Sm2Scheduler.CreateInitial` = `DateTime.UtcNow`), sin forma de retrodatar. *Matiz LHTL:* el backdating siembra la fecha del **primer repaso** (fecha-estudio + primer intervalo), NO fabrica historial de aciertos ni vuelca todo como vencido (anti-ilusión: el primer recuerdo sigue siendo real). *Dependencias:* menos que la Fase 13 — no necesita "datos por materia"; solo la base de prueba aislada (P1) para verificar. *Sinergia:* comparte el concepto "fecha de inicio del curso" con la Fase 13; si se hace antes, el timeline de la Fase 13 muestra de una las fechas retrodatadas. *Orden dentro de P2:* por tener menos prerrequisitos, puede ir ANTES que la Fase 13 (decisión del usuario). Verificada por API y navegador contra la base de prueba aislada; 291/291 tests verdes.
 
@@ -95,7 +38,10 @@
 > spec). Orden sugerido: primero los que **ya tienen la decisión tomada** (se van casi
 > directo a propose): *Marca con/sin pomodoro por nota* y lo que quede de *Sistema de
 > color*. Después los que **necesitan explore propio**: *Selector de tema*, *Renombrar
-> bitácora*, *Exportar Card.Metaphor*, *i18n*, *Lote atómico*. Para arrancar el explore
+> bitácora*, *Exportar Card.Metaphor*, *i18n*. (*Lote atómico* salió de este grupo: lo
+> absorbió el Change 3 de la Prioridad 1.) Nota 2026-10-16: *Renombrar bitácora* conviene
+> mirarlo junto al renombrado de las dos fases del Change 1 — misma naturaleza transversal.
+> Para arrancar el explore
 > del grupo en sesión aparte, pegar: `/opsx:explore Grupo de modificaciones (Prioridad 2
 > del BACKLOG.md): revisar cada ítem como su propio change, empezando por los que ya
 > tienen decisión tomada.`
@@ -119,7 +65,7 @@
 - **Pulidos chicos tras `ui-hub-jerarquia-y-cierre-guiado`** — *HECHO en su mayoría (change `pulidos-grupo-2-subjects`, aplicado y archivado 2026-10-16). Queda pendiente solo el "lote atómico", que se trata como candidato aparte dentro de este grupo.*
   - **Espaciado:** *HECHO (`pulidos-grupo-2-subjects`).* chips "N sin cerrar" pegados al nombre del tema (`SubjectPeekModal`) y botones "Importar notas y tarjetas" / "Eliminar" apretados en `SubjectPage`.
   - **Verificación del cierre guiado:** *HECHA en navegador (`pulidos-grupo-2-subjects`).* El cierre guiado de estudio ("✍️ Crear las tarjetas de esta nota" al terminar un pomodoro) quedó confirmado contra la base aislada.
-  - **Lote atómico (opcional, PENDIENTE):** "Importar tarjetas" en una nota guarda tarjeta por tarjeta (`POST /notas/{id}/cards` en bucle), no atómico — una falla a mitad dejaría el lote incompleto. Riesgo bajo en localhost. Si se quiere atómico, endpoint nuevo que agregue varias tarjetas a una nota EXISTENTE en una transacción (el `cards/lote` actual siempre crea una nota "Banco de preguntas…" nueva). Conviene sumarlo si ya se toca el backend por otro motivo (p. ej. el versionado por ID de la Prioridad 1).
+  - **Lote atómico — ABSORBIDO por el Change 3 del lazo con la IA (Prioridad 1); ya NO es opcional.** "Importar tarjetas" en una nota guarda tarjeta por tarjeta (`POST /notas/{id}/cards` en bucle), no atómico. El explore del 2026-10-16 lo volvió obligatorio: el importador por marcador necesita un endpoint que **agregue o actualice** varias tarjetas sobre notas EXISTENTES en una transacción, porque el `cards/lote` actual siempre crea una nota "Banco de preguntas…" nueva y por eso duplica en vez de versionar. No tratarlo por separado.
   - **RESUELTO (2026-10-16, change `fix-tinte-fondo-modo-claro`, archivado en `openspec/changes/archive/2026-10-16-fix-tinte-fondo-modo-claro/`; commit `1a05779`) — modo claro: las cajas internas pierden el tinte (casi blancas).** En `index.css`, modo claro deriva `--surface = color-mix(--bg 40%, white)` y `--surface-2 = color-mix(--bg 12%, white)`: `--surface-2` queda ~88% blanco, así que la caja interna (tarjetas, caja de repaso) se ve casi blanca y pierde el tinte teal que sí tiene el artefacto/mockup. En modo OSCURO no pasa (ahí `--surface`/`--surface-2` se mezclan hacia `--text` y conservan el tinte). Se coló en el change `tema-claro-oscuro-y-paleta`. Fix: subir la proporción de `--bg` en `--surface`/`--surface-2` del modo claro para conservar el tinte (el fondo teñido FUERTE que pedía la decisión de color), cuidando que todo par texto/fondo siga pasando WCAG AA. Detectado 2026-10-16 comparando artefacto vs sistema real.
   - **Resuelto / ya existe:** "nombre editable de la nota al importar un banco" — `cards/lote` ya acepta `NoteTitle` y `BanksPage` ya tiene el campo; vacío usa "Banco de preguntas — fecha". Sin acción.
 
@@ -138,7 +84,10 @@
 ## Huecos conocidos
 
 - No hay UI para **borrar/renombrar temas** (solo crear y fijar dificultad). *(Hueco funcional real; candidato a pulido cuando toque.)*
-- **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) — quedó fuera de la Fase 6 a propósito.
+- **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) — quedó fuera de la Fase 6 a propósito. *Revisado 2026-10-16: pasa a ser el Change 3 de la Prioridad 1 (el lazo con la IA), con formato y riesgos ya definidos. Deja de ser un hueco pasivo.*
+- **Evento de Google Calendar por tarjeta, no por tema** (hallado 2026-10-16). `CalendarSynchronizer` crea **un evento por tarjeta** dentro de la ventana de 14 días, así que 47 vencidas son 47 eventos. Idea de Irving: un evento por **tema o materia** con la fecha más próxima de sus tarjetas, que es cómo ya funcionan las sugerencias del puente (`SuggestionService` arma `"Repasar {N} tarjetas de {tema}"`). Coherente con la regla del contrato de mostrar "un número a triar, nunca una lista de 47 ítems que abrume". Toca la Fase 9; candidato propio.
+- **"Vencido" significa dos cosas distintas** (hallado 2026-10-16, confundió a Irving en el explore). En `/repaso` vencido = "llegó la fecha" (`NextReview <= ahora`); en el hub y en el puente, `vencido` es un nivel de **urgencia** más estricto (`atraso > max(1 día, 30 % del intervalo)`). Una tarjeta puede estar vencida para la cola y no marcarse `vencido` en el hub. Además la palabra sugiere "fracasado" cuando solo significa "toca hoy": candidato a renombrar en la UI (junto al candidato de renombrar "bitácora"). Cambiar el criterio NO se puede hacer unilateralmente — está en `CONTRATO-PUENTE.md`.
+- **Una tarjeta siempre marcada "Difícil" se queda clavada en 1 día** (hallado 2026-10-16). `Sm2Scheduler` calcula `Interval = max(1, round(max(1, Interval) × 1.2))`: desde 1, `round(1.2) = 1`, así que nunca crece. Puede ser deseable (si siempre te cuesta, verla a diario es correcto) pero no tiene salida, y difiere del SM-2 clásico, que aplica la progresión normal con el factor reducido. Decidir si se deja documentado o se corrige.
 - **Candidatos anotados al cerrar la Fase 9:** empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las sesiones YA hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre sincronizaciones (el evento lleva el `cardId` en sus propiedades extendidas justo para eso).
 - **Candidatos anotados al cerrar la Fase 8 (revisitados en la Fase 12):** vista "diario del día" cruzando bitácoras de todos los proyectos/materias (se descartó a propósito en la Fase 12 para no mezclar Estudio y Trabajo — sigue siendo candidato); recordatorio del techo diario (~4 h de foco sumando estudio + trabajo); extender la apertura con objetivo también al modo Estudio.
 - `Note.Difficulty` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Difficulty`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
