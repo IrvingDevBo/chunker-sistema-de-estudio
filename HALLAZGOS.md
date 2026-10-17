@@ -22,7 +22,7 @@ ningún lado.
 ## MarkdownParser
 *(`backend/Chunker.Tests/MarkdownParserTests.cs`)*
 
-- **Un `id` corrupto en el frontmatter se ignora en silencio.** `id: no-es-un-guid` no lanza excepción ni deja rastro: la línea no matchea ningún `case` del switch y `Id` queda `null`, como si la nota nunca hubiera tenido id. **Candidato a mejora:** en un round-trip esto podría terminar creando una nota duplicada en vez de avisar que el `.md` traía un dato corrupto.
+- **Un `id` corrupto en el frontmatter se ignora en silencio.** `id: no-es-un-guid` no lanza excepción ni deja rastro: la línea no matchea ningún `case` del switch y `Id` queda `null`, como si la nota nunca hubiera tenido id. **Candidato a mejora:** en un round-trip esto podría terminar creando una nota duplicada en vez de avisar que el `.md` traía un dato corrupto. — ✅ **RESUELTO** (change archivado `2026-10-13-import-reject-invalid-id`): `MarkdownParser` distingue ahora el id ausente del corrupto (flag `idInvalido`) y el import lo rechaza por archivo con el status `id-invalido`.
 
 - **La línea `---` es un no-op en cualquier posición del cuerpo**, no solo "antes de `#flashcards`" como sugiere el formato documentado. Un `---` suelto en medio de texto normal (sin relación con flashcards) también desaparece silenciosamente del `Body`. **Candidato a mejora:** si alguna nota real usara `---` como separador visual dentro del texto (no como marcador de sección), el parser se lo comería sin avisar.
 
