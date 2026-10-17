@@ -1094,3 +1094,71 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
 - **Por qué el estado en la tarjeta y no en el tema:** un tema acumula notas nuevas con cada pomodoro. Si el estado viviera en el tema, al aprobarlo una vez todas las tarjetas FUTURAS de ese tema entrarían directo a la retención sin pasar por la práctica — justo el defecto que el change corrige. Con el estado en la tarjeta, lo nuevo siempre nace en práctica y el tema solo reporta "N tarjetas sin aprobar".
 - **Por qué la acción en el tema:** el usuario razona por temas ("cuando de un tema van a estar todas bien"), no por nota ni por tarjeta suelta; el tema ya es la unidad de dificultad y de selección de práctica.
 - **Por qué una fecha y no un booleano:** la fecha ancla la resiembra del primer repaso (las tarjetas sin historial se agendan desde la aprobación, no desde que se crearon) y deja rastro de cuándo graduó cada tarjeta. Reversible con `return-to-practice`, que **no** borra agenda ni historial.
+
+## Novedades — Conceptos del change `confirmacion-feedback-y-pausa-pomodoro`
+
+*(2026-10-17 — resumen breve para repasar; el detalle completo de D1-D8 vive en
+`openspec/changes/confirmacion-feedback-y-pausa-pomodoro/design.md`. Aquí solo las
+decisiones de ALCANCE NUEVAS, tomadas durante el apply y no resueltas de antemano por
+design.md. El código lleva comentarios QUÉ/POR QUÉ propios; esto es el índice.)*
+
+Tres pulidos agrupados: modal de confirmación in-app (reemplaza `window.confirm`),
+feedback de formularios, y pausa/terminación del pomodoro con estado persistido en el
+servidor (D1 reemplaza el binario `CompletedAt` por un enum `PomodoroStatus` explícito;
+D3 evalúa el límite de pausa contra el reloj del SERVIDOR, no el del cliente; D5 hace que
+el servidor mande sobre el `localStorage`, que queda como caché subordinada; D7 cambia
+las consultas de métricas/racha/puente de `CompletedAt != null` a `Status == Complete`,
+porque un `Incompleto` también tiene `CompletedAt` seteado pero no cuenta como logrado).
+
+- **"Cerrar sin nota" como endpoint propio, no una señal en `/complete`.**
+  - *Qué:* design.md D6 dejaba abierto cómo resolver un pendiente sin nota ("vía
+    `complete` con una señal, o un endpoint `.../close-without-note`, a decidir en la
+    tarea"). Se implementó como endpoint separado: `POST /{id}/close-without-note`.
+  - *Alternativa descartada:* sobrecargar `POST /{id}/complete` con un flag
+    `sinNota: true`.
+  - *Por qué:* mantiene `CompletePomodoroDto` con un solo significado ("se completó con
+    nota/datos reales") en vez de dos caminos semánticamente distintos (Completo vs.
+    Incompleto) agazapados detrás del mismo cuerpo opcional. El endpoint propio es
+    además más fácil de auditar en Swagger/tests: su sola existencia dice qué hace.
+
+- **Conflicto de otro dispositivo: se resuelve TERMINANDO la sesión ajena, no
+  descartándola en el cliente.**
+  - *Qué:* si `/pendiente` devuelve un ciclo `EnCurso`/`Pausado` cuyo `sessionId` no
+    coincide con el del `localStorage` local, `StudyPage` no deja arrancar nada nuevo:
+    ofrece un único botón que llama a `POST /{id}/terminate` sobre la sesión del
+    SERVIDOR (no la local, que puede ni existir) y de ahí cae al flujo normal de
+    pendiente de cierre.
+  - *Alternativa descartada:* dejar que el usuario "descarte" el conflicto sin tocar el
+    servidor, o intentar reconstruir el timer con el DTO ajeno.
+  - *Por qué:* no hay timestamps locales de ESE ciclo (corrió en otro dispositivo o se
+    perdió el `localStorage`) para reconstruir su reloj con precisión; terminar es la
+    única salida que no arriesga mentir sobre cuánto foco se hizo, y reutiliza la MISMA
+    ruta de resolución (`PendienteDeCierre`) que cualquier otra terminación.
+
+- **Evaluación del límite de pausa centralizada en un método privado, reusado por
+  `Resume` y `GetPending`.**
+  - *Qué:* `EvaluatePauseLimitAsync(session, ct)` (privado, recibe la entidad) es la
+    ÚNICA implementación de "¿venció el límite de 10 min?"; `ResumeAsync` y
+    `GetPendingAsync` la llaman en vez de repetir la resta de fechas cada uno.
+  - *Alternativa descartada:* repetir la comparación `ahora - PausedAt > límite` en cada
+    lugar que necesita saber si una pausa venció.
+  - *Por qué:* design.md D3 exige que el límite atrape también "se cortó la luz" / "no
+    volvió a la pestaña" — eso significa evaluarlo en más de un punto de entrada
+    (reanudar explícito Y consultar el pendiente al entrar a `/estudiar`). Centralizarlo
+    evita que un tercer punto de entrada futuro (p. ej. un endpoint de estadísticas)
+    implemente el límite con un número distinto por copiar mal la condición.
+
+- **Bug real encontrado por el `tester` y corregido por el orquestador** (detalle en
+  COMANDOS.md): `AddDistractionAsync` seguía mirando `CompletedAt == null` para decidir
+  si una sesión admite distracciones nuevas, en vez de `Status != InProgress`. Con el
+  estado explícito de D1, una sesión `Pausada` o `PendienteDeCierre` también tiene
+  `CompletedAt` nulo, pero el usuario NO está enfocado en ese momento — admitir
+  distracciones ahí sería un hueco real, no cosmético.
+
+- **Resumen para repasar:** (1) estado explícito > binario inferido cuando hay más de
+  dos situaciones reales que distinguir (D1); (2) el límite temporal lo evalúa el
+  SERVIDOR, el cliente solo lo muestra (D3); (3) `localStorage` como caché subordinada:
+  ante cualquier duda, gana el servidor (D5); (4) al migrar un campo de "existe" a
+  "tiene el valor correcto", auditar TODAS las consultas que lo leían bajo el criterio
+  viejo (D7 + el bug de `AddDistractionAsync`); (5) centralizar una regla temporal
+  evaluada desde varios puntos de entrada, no copiarla.

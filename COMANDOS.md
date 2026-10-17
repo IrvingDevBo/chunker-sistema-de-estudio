@@ -898,3 +898,42 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:5226/api/topics/$temaId/re
 
 - La cola de repaso (`GET /api/reviews/due`) y los conteos por materia pasan a incluir **solo tarjetas aprobadas**: una tarjeta en práctica y vencida no aparece.
 - Verificación final contra la base aislada (`:5226`, entorno `Testing`), nunca la real; datos `[TEST]` y `*@test.local`.
+
+## Novedades — Comandos del change `confirmacion-feedback-y-pausa-pomodoro`
+
+**Migración con backfill** (design.md D2: ninguna sesión histórica puede quedar
+`PendienteDeCierre`, porque ese estado exige una decisión del usuario que una fila
+vieja no puede dar):
+```powershell
+cd backend
+dotnet ef migrations add EstadoDePomodoroConBackfill -p Chunker.Infrastructure -s Chunker.Api
+```
+El `Up()` agrega `Estado`/`PausadoEn` y corre un `UPDATE` que reproduce EXACTAMENTE la
+regla vieja de inferencia (`CompletedAt != null → Completo`, si no → `Cancelado`) para
+que ninguna sesión pasada cambie de sentido al desplegar. Mismo cuidado que ya exigió
+`AprobacionDeTarjetaConBackfill` — verificar el SQL real con
+`dotnet ef migrations script`, no solo leer el `.cs`.
+
+### 🐞 Bug encontrado por el `tester` — `AddDistractionAsync` seguía mirando `CompletedAt`, no `Status`
+
+**Causa:** el cambio de alcance de esta fase (design.md D1) reemplaza el binario
+`CompletedAt` nulo/con fecha por un enum `PomodoroStatus` explícito con seis valores.
+`AddDistractionAsync` (anotar una distracción durante el foco) había quedado con su
+guarda ORIGINAL — `if (session.CompletedAt != null) throw ConflictException` — que ya
+no alcanza: con el estado nuevo, una sesión `Pausada` o `PendienteDeCierre` **también**
+tiene `CompletedAt == null` (solo `Completo`/`Incompleto`/`Cancelado` lo setean), así
+que el código viejo seguía aceptando distracciones en una sesión pausada o pendiente de
+cierre, donde el usuario no está activamente enfocado.
+
+**Corrección:** la guarda pasa a leer el campo de primera clase que esta misma fase
+introdujo: `if (session.Status != PomodoroStatus.InProgress) throw ConflictException`.
+Deja un comentario explícito en el código (`PomodoroService.cs`) anclando el porqué,
+para que no se repita el mismo descuido en el próximo lugar que siga mirando
+`CompletedAt` de memoria.
+
+**Lección:** al migrar un campo de "¿existe un valor?" a "¿tiene el valor correcto?",
+no basta con corregir las consultas que el `design.md` lista explícitamente (D7 ya
+señalaba métricas/racha/puente) — hay que auditar TODO lector del campo viejo, incluidos
+los que viven en el mismo servicio y no en una capa de reporting. Un `grep` de
+`CompletedAt` sobre `Chunker.Application`/`Chunker.Infrastructure` antes de cerrar la
+fase es más barato que depender de que el tester lo encuentre.
