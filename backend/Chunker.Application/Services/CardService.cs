@@ -257,5 +257,6 @@ public class CardService : ICardService
         c.Schedule?.Repetitions ?? 0,
         c.Schedule?.NextReview ?? DateTime.UtcNow,
         c.Schedule?.LastResult,
-        c.Metaphor);
+        c.Metaphor,
+        c.ApprovedAt);
 }

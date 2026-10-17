@@ -1,6 +1,12 @@
 namespace Chunker.Application.DTOs.Cards;
 
-/// <summary>Tarjeta con su estado de repaso (para la Biblioteca).</summary>
+/// <summary>
+/// Tarjeta con su estado de repaso (para la Biblioteca).
+/// <paramref name="ApprovedAt"/> (change separar-practica-y-repaso-espaciado):
+/// nulo = EN PRÁCTICA (no entra al repaso espaciado); con fecha = APROBADA. La UI
+/// la usa para mostrar el próximo repaso solo en las aprobadas e indicar las que
+/// están en práctica. Opcional al final para no romper a quien construye el DTO a mano.
+/// </summary>
 public record CardDto(
     Guid Id,
     Guid NoteId,
@@ -12,7 +18,8 @@ public record CardDto(
     int Repetitions,
     DateTime NextReview,
     string? LastResult,
-    string? Metaphor = null);
+    string? Metaphor = null,
+    DateTime? ApprovedAt = null);
 
 public record CreateCardDto(string Question, string Answer, string? Metaphor = null);
 

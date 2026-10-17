@@ -32,6 +32,23 @@ public class Card : Entity
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    /// <summary>
+    /// Fecha en que la tarjeta fue APROBADA (change separar-practica-y-repaso-espaciado).
+    /// Nulo = EN PRÁCTICA: la tarjeta se practica pero NO entra al repaso espaciado
+    /// ni a sus conteos. Con fecha = APROBADA: ya es material de retención.
+    ///
+    /// POR QUÉ el estado vive en la tarjeta y no en el tema: un tema acumula notas
+    /// nuevas con cada pomodoro; si el estado viviera en el tema, las tarjetas nuevas
+    /// de un tema ya aprobado entrarían directo a la retención sin pasar por la
+    /// práctica — justo el defecto que este change corrige. Lo nuevo siempre nace en
+    /// práctica (ApprovedAt nulo por defecto).
+    ///
+    /// POR QUÉ una FECHA y no un booleano: la fecha ancla la resiembra del primer
+    /// repaso (las tarjetas sin historial se agendan desde que el tema graduó, no
+    /// desde que se crearon) y deja rastro de cuándo graduó cada tarjeta.
+    /// </summary>
+    public DateTime? ApprovedAt { get; set; }
+
     // 1:1 — cada tarjeta tiene exactamente una agenda de repaso.
     public ReviewSchedule? Schedule { get; set; }
 

@@ -94,6 +94,9 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Respuesta");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
