@@ -13,19 +13,25 @@ export function SubjectColorPicker({
   onChange: (hex: string) => void
 }) {
   return (
-    <div className="color-presets" role="group" aria-label="Color de la materia">
-      {SUBJECT_PRESETS.map((p) => (
-        <button
-          key={p.hex}
-          type="button"
-          className="color-preset"
-          style={{ backgroundColor: p.hex }}
-          aria-label={p.name}
-          aria-pressed={value.toLowerCase() === p.hex.toLowerCase()}
-          title={p.name}
-          onClick={() => onChange(p.hex)}
-        />
-      ))}
+    <div className="color-presets-wrapper">
+      {/* Rótulo VISIBLE: antes solo existía el aria-label del grupo, legible
+          por lector de pantalla pero invisible en la UI. Se deja el aria-label
+          igual como refuerzo (describe el grupo completo, no solo esta etiqueta). */}
+      <span className="color-presets-label">Color</span>
+      <div className="color-presets" role="group" aria-label="Color de la materia">
+        {SUBJECT_PRESETS.map((p) => (
+          <button
+            key={p.hex}
+            type="button"
+            className="color-preset"
+            style={{ backgroundColor: p.hex }}
+            aria-label={p.name}
+            aria-pressed={value.toLowerCase() === p.hex.toLowerCase()}
+            title={p.name}
+            onClick={() => onChange(p.hex)}
+          />
+        ))}
+      </div>
     </div>
   )
 }

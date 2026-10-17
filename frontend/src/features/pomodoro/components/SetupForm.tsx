@@ -239,7 +239,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       )}
 
       <label>
-        {voc.subject}
+        {voc.subject} *
         <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} required>
           <option value="">— elige una materia o proyecto —</option>
           {subjects.map((s) => (
@@ -254,7 +254,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       )}
 
       <label>
-        {voc.topic}
+        {voc.topic} *
         <select
           value={topicId}
           onChange={(e) => setTopicId(e.target.value)}
@@ -279,7 +279,13 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           maxLength={100}
         />
         <button type="button" className="ghost" onClick={crearTema} disabled={!subjectId || !nuevoTema.trim()}>
-          Crear {voc.topic.toLowerCase()}
+          {/* Patrón de CierrePhase: el texto deshabilitado dice QUÉ falta, en vez de un
+              "Crear" fijo que no explica por qué no se puede apretar. */}
+          {!subjectId
+            ? `Elige ${voc.subject.toLowerCase()} para crear`
+            : !nuevoTema.trim()
+              ? 'Escribe un nombre para crear'
+              : `Crear ${voc.topic.toLowerCase()}`}
         </button>
       </div>
 
@@ -360,19 +366,19 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
         {mode === 'Temporizador' && (
           <>
             <label>
-              🎯 Foco
+              🎯 Foco (minutos)
               <input type="number" min={1} max={120} value={focusMin}
                 onChange={(e) => setFocusMin(Number(e.target.value))} />
             </label>
             <label>
-              ✍️ Notas
+              ✍️ Notas (minutos)
               <input type="number" min={1} max={120} value={notesMin}
                 onChange={(e) => setNotesMin(Number(e.target.value))} />
             </label>
           </>
         )}
         <label>
-          🌙 Sin pantalla
+          🌙 Sin pantalla (minutos)
           <input type="number" min={1} max={120} value={offScreenMin}
             onChange={(e) => setOffScreenMin(Number(e.target.value))} />
         </label>
@@ -389,13 +395,21 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
         type="submit"
         disabled={cargando || !subjectId || !topicId || (isWork && !goal.trim())}
       >
+        {/* Mismo patrón que CierrePhase: en vez de un texto fijo mientras falta
+            algo, se dice explícitamente QUÉ falta completar para poder empezar. */}
         {cargando
           ? 'Empezando…'
-          : isWork
-            ? `💼 Empezar bloque${mode === 'Temporizador' ? ` de ${focusMin} min` : ' (cronómetro)'}`
-            : mode === 'Temporizador'
-              ? `Empezar foco de ${focusMin} min`
-              : '⏱️ Empezar cronómetro'}
+          : !subjectId
+            ? `Elige ${voc.subject.toLowerCase()} para empezar`
+            : !topicId
+              ? `Elige ${voc.topic.toLowerCase()} para empezar`
+              : isWork && !goal.trim()
+                ? 'Declara el objetivo para empezar'
+                : isWork
+                  ? `💼 Empezar bloque${mode === 'Temporizador' ? ` de ${focusMin} min` : ' (cronómetro)'}`
+                  : mode === 'Temporizador'
+                    ? `Empezar foco de ${focusMin} min`
+                    : '⏱️ Empezar cronómetro'}
       </button>
     </form>
   )
