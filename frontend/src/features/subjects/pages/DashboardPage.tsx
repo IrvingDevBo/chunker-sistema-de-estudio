@@ -440,7 +440,7 @@ export function DashboardPage() {
             </div>
           )}
           <div className="cta-botones">
-            {/* D3 (ui-hub-repaso-y-mezclas): ya no va directo a /repaso — pasa por
+            {/* D3 (ui-hub-repaso-y-mezclas): ya no va directo a /repaso-espaciado — pasa por
                 /mezclas, donde "Repasar todo" sigue siendo la acción principal. */}
             <Link to="/mezclas" className="boton-link secundario">
               🔁 Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}

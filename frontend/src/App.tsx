@@ -33,14 +33,14 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/estudiar" element={<StudyPage />} />
         <Route path="/biblioteca" element={<LibraryPage />} />
-        <Route path="/repaso" element={<ReviewPage />} />
+        <Route path="/repaso-espaciado" element={<ReviewPage />} />
         <Route path="/mezclas" element={<ReviewLaunchPage />} />
         <Route path="/videos" element={<VideosPage />} />
         <Route path="/importar" element={<ImportPage />} />
         <Route path="/planificar" element={<PlanPage />} />
         <Route path="/ajustes" element={<SettingsPage />} />
         <Route path="/intercalar" element={<InterleavePage />} />
-        <Route path="/rondas" element={<RoundsPage />} />
+        <Route path="/practicar" element={<RoundsPage />} />
         <Route path="/bancos" element={<BanksPage />} />
         <Route path="/metricas" element={<MetricsPage />} />
         <Route path="/metodologia" element={<MethodologyPage />} />

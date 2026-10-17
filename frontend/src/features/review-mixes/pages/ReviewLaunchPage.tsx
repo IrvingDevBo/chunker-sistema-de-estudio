@@ -10,12 +10,12 @@ import type { ReviewMix } from '../types'
 /**
  * Página de lanzamiento de repaso (ruta `/mezclas`, D3 de
  * ui-hub-repaso-y-mezclas). El botón de repaso del hub llega AQUÍ en vez de
- * ir directo a `/repaso`: "Repasar todo" (cola global barajada) es la acción
+ * ir directo a `/repaso-espaciado`: "Repasar todo" (cola global barajada) es la acción
  * PRIMARIA y dominante — la vía recomendada (intercalado, LHTL ficha 7) sigue
  * a la vista aunque ahora haya un paso intermedio.
  *
  * Las mezclas guardadas (D3/D4/D5) son un atajo SECUNDARIO, subordinado,
- * debajo: elegir una lanza `/repaso` filtrado a sus materias (D4, misma
+ * debajo: elegir una lanza `/repaso-espaciado` filtrado a sus materias (D4, misma
  * pantalla de sesión). Crear una mezcla muestra el "porqué" (D5): agrupar
  * materias RELACIONADAS, porque mezclar dominios ajenos es ruido, no
  * intercalado (LHTL ficha 7).
@@ -90,7 +90,7 @@ export function ReviewLaunchPage() {
             </p>
           </div>
           <div className="cta-botones">
-            <Link to="/repaso" className="boton-link">
+            <Link to="/repaso-espaciado" className="boton-link">
               🔁 Repasar todo
             </Link>
           </div>
@@ -114,7 +114,7 @@ export function ReviewLaunchPage() {
                   </span>
                   <div className="subject-card-acciones">
                     <Link
-                      to={`/repaso?subjects=${m.subjectIds.join(',')}`}
+                      to={`/repaso-espaciado?subjects=${m.subjectIds.join(',')}`}
                       className="boton-link secundario pequeno"
                     >
                       ▶ {m.name}

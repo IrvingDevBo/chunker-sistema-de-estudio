@@ -49,10 +49,10 @@ describe('ReviewLaunchPage — "Repasar todo" como acción primaria', () => {
     expect(repasarTodo).toBeInTheDocument()
   })
 
-  it('elegir "Repasar todo" lleva a /repaso SIN filtro de materias', async () => {
+  it('elegir "Repasar todo" lleva a /repaso-espaciado SIN filtro de materias', async () => {
     await renderPage()
     const repasarTodo = await screen.findByRole('link', { name: /repasar todo/i })
-    expect(repasarTodo).toHaveAttribute('href', '/repaso')
+    expect(repasarTodo).toHaveAttribute('href', '/repaso-espaciado')
   })
 })
 
@@ -76,7 +76,7 @@ describe('ReviewLaunchPage — mezclas: atajo secundario, lanzar, gestionar y el
   it('elegir una mezcla guardada inicia el repaso filtrado a sus materias', async () => {
     await renderPage()
     const lanzar = await screen.findByRole('link', { name: /\[TEST\] Programación/i })
-    expect(lanzar).toHaveAttribute('href', '/repaso?subjects=s1,s2')
+    expect(lanzar).toHaveAttribute('href', '/repaso-espaciado?subjects=s1,s2')
   })
 
   it('crear una mezcla muestra la línea del porqué (agrupar materias relacionadas)', async () => {
@@ -110,7 +110,7 @@ describe('ReviewLaunchPage — mezclas: atajo secundario, lanzar, gestionar y el
     mezclas = [{ id: 'mix-solo', name: '[TEST] Solo React', subjectIds: ['s1'] }]
     await renderPage()
     const lanzar = await screen.findByRole('link', { name: /\[TEST\] Solo React/i })
-    expect(lanzar).toHaveAttribute('href', '/repaso?subjects=s1')
+    expect(lanzar).toHaveAttribute('href', '/repaso-espaciado?subjects=s1')
   })
 
   it('crear mezcla sin nombre ni materias elegidas muestra el error y no llama a create', async () => {

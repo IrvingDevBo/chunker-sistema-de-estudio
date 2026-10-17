@@ -140,17 +140,20 @@ export function MethodologyPage() {
               previsualizar → guardar.
             </li>
             <li>
-              <strong>Repasar</strong> — <Link to="/repaso">/repaso</Link>. El único carril que
-              escribe en la agenda SM-2.
+              <strong>Repaso espaciado</strong> — <Link to="/repaso-espaciado">/repaso-espaciado</Link>.
+              El carril de RETENCIÓN: trae solo tarjetas <strong>aprobadas</strong> cuando el
+              espaciado calcula que toca, y es el único que escribe en la agenda SM-2.
             </li>
             <li>
-              <strong>Ronda de entrevista</strong> — <Link to="/rondas">/rondas</Link> → responder →
-              marcar los problemas que encuentres → cerrar → <strong>📋 Copiar para evaluar</strong> →
-              pegar en el chat → corregir lo reportado desde <Link to="/bancos">/bancos</Link>.
+              <strong>Practicar y mejorar tarjetas</strong> — <Link to="/practicar">/practicar</Link> →
+              responder de memoria → marcar los problemas que encuentres → cerrar →{' '}
+              <strong>📋 Copiar para evaluar</strong> → pegar en el chat → corregir lo reportado desde{' '}
+              <Link to="/bancos">/bancos</Link>.
               <br />
               <em>
-                Termina en: ir a <Link to="/repaso">/repaso</Link> y calificar honestamente lo que
-                fallaste. La ronda no toca SM-2; si no das este paso, el algoritmo no se enteró de nada.
+                Practicar NO mueve el calendario: podés machacar un tema a diario. Cuando ya lo
+                respondés bien, <strong>aprobás el tema</strong> (desde su materia) y recién ahí sus
+                tarjetas entran al repaso espaciado. No se califica con memoria fresca.
               </em>
             </li>
             <li>
@@ -167,7 +170,7 @@ export function MethodologyPage() {
               al calendario.
             </li>
             <li>
-              <strong>Turbo (cram pre-entrevista)</strong> — <Link to="/rondas">/rondas</Link> en modo
+              <strong>Turbo (cram pre-entrevista)</strong> — <Link to="/practicar">/practicar</Link> en modo
               Turbo. Recorre el banco entero sin respetar la agenda SM-2 y sin escribir en ella. Es
               para los días previos a un evento concreto.
               <br />
@@ -220,7 +223,7 @@ export function MethodologyPage() {
                 </tr>
                 <tr>
                   <td>💡 Ilusión de competencia</td>
-                  <td><Link to="/repaso">/repaso</Link></td>
+                  <td><Link to="/repaso-espaciado">/repaso-espaciado</Link></td>
                   <td>Tres «fácil» seguidos en la misma tarjeta</td>
                   <td>Desconfía: reconocer no es recordar</td>
                 </tr>
@@ -265,7 +268,7 @@ export function MethodologyPage() {
             </WhyBox>
           </Mechanic>
 
-          <Mechanic title="Espaciado: repasar justo antes de olvidar" where={{ text: 'Tu cola de repaso', to: '/repaso' }}>
+          <Mechanic title="Espaciado: repasar justo antes de olvidar" where={{ text: 'Tu cola de repaso', to: '/repaso-espaciado' }}>
             Repetir algo cinco veces seguidas rinde mucho menos que repetirlo cinco veces
             repartidas en semanas. El sistema calcula cuándo toca cada tarjeta según cómo
             te fue la última vez: si te costó, vuelve pronto; si te salió sola, se aleja.
@@ -292,7 +295,7 @@ export function MethodologyPage() {
             significar no llegar a ello.
           </Mechanic>
 
-          <Mechanic title="La señal anti-ilusión" where={{ text: 'Al repasar', to: '/repaso' }}>
+          <Mechanic title="La señal anti-ilusión" where={{ text: 'Al repasar', to: '/repaso-espaciado' }}>
             Si una tarjeta te sale "fácil" una y otra vez sin fallar nunca, el sistema te
             lo dice: puede que la pregunta sea demasiado sencilla. Practicar solo lo que
             ya dominas se siente bien y no mueve nada.

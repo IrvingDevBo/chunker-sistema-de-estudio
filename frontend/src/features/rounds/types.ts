@@ -33,7 +33,7 @@ export interface RoundDetail {
   createdAt: string
   closedAt: string | null
   topics: string[]
-  /** Cierre guiado: ids de los temas ancla (derivados en el backend), para acotar /repaso. Opcional: fixtures viejos no lo traen. */
+  /** Cierre guiado: ids de los temas ancla (derivados en el backend), para acotar /repaso-espaciado. Opcional: fixtures viejos no lo traen. */
   topicIds?: string[]
   items: RoundItem[]
 }
