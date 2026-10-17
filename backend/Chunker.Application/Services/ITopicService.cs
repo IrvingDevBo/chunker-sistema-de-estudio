@@ -9,4 +9,10 @@ public interface ITopicService
     Task<TopicDto> CreateAsync(Guid subjectId, CreateTopicDto dto, CancellationToken ct = default);
     Task<TopicDto> UpdateAsync(Guid id, UpdateTopicDto dto, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Aprobar un tema: sus tarjetas en práctica pasan a aprobadas (entran al repaso espaciado).</summary>
+    Task ApproveAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Devolver un tema a la práctica: sus tarjetas vuelven a práctica sin perder agenda ni historial.</summary>
+    Task ReturnToPracticeAsync(Guid id, CancellationToken ct = default);
 }

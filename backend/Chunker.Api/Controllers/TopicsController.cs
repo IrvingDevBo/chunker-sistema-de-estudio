@@ -54,4 +54,28 @@ public class TopicsController : ControllerBase
         await _topics.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    /// <summary>
+    /// Aprobar un tema (change separar-practica-y-repaso-espaciado): sus tarjetas en
+    /// práctica pasan a aprobadas y entran al repaso espaciado. Acción de negocio
+    /// sobre el tema ya identificado, por eso cuelga de la ruta plana con un verbo.
+    /// </summary>
+    [HttpPost("topics/{id:guid}/approve")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
+    {
+        await _topics.ApproveAsync(id, ct);
+        return NoContent();
+    }
+
+    /// <summary>Devolver un tema a la práctica: sus tarjetas vuelven a práctica sin perder agenda ni historial.</summary>
+    [HttpPost("topics/{id:guid}/return-to-practice")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReturnToPractice(Guid id, CancellationToken ct)
+    {
+        await _topics.ReturnToPracticeAsync(id, ct);
+        return NoContent();
+    }
 }

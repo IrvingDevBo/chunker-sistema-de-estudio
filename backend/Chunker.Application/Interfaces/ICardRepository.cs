@@ -15,6 +15,21 @@ public interface ICardRepository : IRepository<Card>
     Task<List<Card>> ListByNoteAsync(Guid noteId, CancellationToken ct = default);
 
     /// <summary>
+    /// Cuántas tarjetas EN PRÁCTICA (ApprovedAt nulo) tiene cada tema de la lista.
+    /// GROUP BY en SQL; un tema sin ninguna tarjeta en práctica NO aparece en el
+    /// diccionario (el llamador asume 0). Alimenta el "N tarjetas sin aprobar" del tema.
+    /// </summary>
+    Task<Dictionary<Guid, int>> CountInPracticeByTopicAsync(
+        IReadOnlyCollection<Guid> topicIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Tarjetas de un tema (vía nota) con su agenda, RASTREADAS para mutarlas:
+    /// aprobar un tema y devolverlo a la práctica cambian <c>Card.ApprovedAt</c> y
+    /// (al aprobar) la fecha del próximo repaso. Sin AsNoTracking a propósito.
+    /// </summary>
+    Task<List<Card>> ListByTopicWithScheduleTrackedAsync(Guid topicId, CancellationToken ct = default);
+
+    /// <summary>
     /// Cola del día: tarjetas cuyo ProximoRepaso ya venció, con todo el
     /// contexto (nota→tema→materia) para mostrarlo al repasar.
     /// <paramref name="subjectIds"/> opcional: null o vacío = todas las materias;
