@@ -25,6 +25,12 @@ public class SubjectRepository : ISubjectRepository
         // Por qué Sum(cond ? 1 : 0) y no Count(cond): es la forma que EF Core
         // traduce con seguridad a SQL (CASE WHEN dentro del SUM), y da 0 si ninguna cumple.
         var agenda = await _context.ReviewSchedules
+            // FILTRO DE APROBACIÓN (change separar-practica-y-repaso-espaciado): el hub
+            // refleja la RETENCIÓN, así que los agregados consideran solo tarjetas
+            // APROBADAS. Las que siguen en práctica no cuentan como repaso pendiente ni
+            // mueven el próximo repaso de la materia. Va antes del GROUP BY para que
+            // tanto ReviewsDue como el Min(NextReview) las ignoren.
+            .Where(r => r.Card!.ApprovedAt != null)
             .GroupBy(r => r.Card!.Note!.Topic!.SubjectId)
             .Select(g => new
             {

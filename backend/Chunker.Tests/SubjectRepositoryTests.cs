@@ -211,6 +211,9 @@ public class SubjectRepositoryTests : IDisposable
             Question = "[TEST] pregunta",
             Answer = "[TEST] respuesta",
             CreatedAt = Ahora,
+            // Los agregados por materia solo cuentan tarjetas APROBADAS (change
+            // separar-practica-y-repaso-espaciado); el material de repaso nace aprobado.
+            ApprovedAt = Ahora,
         };
         _contexto.Notes.Add(nota);
         _contexto.Cards.Add(tarjeta);
