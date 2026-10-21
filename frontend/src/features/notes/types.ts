@@ -18,13 +18,36 @@ export interface Note {
   links: NoteLink[]
   cards: number
   videos: { id: string; title: string; url: string }[]
+  /**
+   * Puente al vault (change add-vault-export): material de referencia (source_kind reference).
+   * Opcional en el tipo porque las respuestas de algunos endpoints no lo traen en los fixtures viejos.
+   */
+  isReference?: boolean
+  /**
+   * Estado de exportación al vault. Solo lo calcula la LISTA por tema (GET topics/{id}/notes);
+   * en GET notes/{id} y en PUT viene null, que significa "no calculado aquí", no "nunca exportada".
+   */
+  vaultStatus?: VaultStatus | null
+  vaultExportedAt?: string | null
 }
+
+/**
+ * Estado de exportación de una nota al vault (valores congelados del backend, GLOSARIO.md sección B:
+ * NO se traducen). NuncaExportada = sin envío; AlDia = el último envío coincide con el contenido;
+ * ConCambios = la nota cambió desde el último envío.
+ */
+export type VaultStatus = 'NuncaExportada' | 'AlDia' | 'ConCambios'
+
+/** Resultado de POST notes/{id}/vault-export (valores congelados: "Escrito" | "SinCambios"). */
+export type VaultExportResult = 'Escrito' | 'SinCambios'
 
 export interface UpdateNote {
   title: string
   body: string
   metaphor?: string | null
   difficulty?: number | null
+  /** Puente al vault: omitido = no tocar la marca de referencia. */
+  isReference?: boolean
 }
 
 /** Markdown exportado: nombre de archivo sugerido + contenido (espejo de MarkdownExportDto). */

@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { CreateNote, MarkdownExport, Note, UpdateNote } from '../types'
+import type { CreateNote, MarkdownExport, Note, UpdateNote, VaultExportResult } from '../types'
 
 export const notesService = {
   create: async (data: CreateNote): Promise<Note> => {
@@ -56,6 +56,16 @@ export const notesService = {
   /** Fase 12.2: un .md por nota, de TODOS los temas de la materia. */
   getSubjectMarkdown: async (subjectId: string): Promise<MarkdownExport[]> => {
     const res = await axiosClient.get<MarkdownExport[]>(`/subjects/${subjectId}/notes/markdown`)
+    return res.data
+  },
+
+  /**
+   * Puente al vault (change add-vault-export): deposita la nota en la carpeta de entrada del vault.
+   * Disparo MANUAL y unidireccional. Errores: 409 si hay tarjetas sin aprobar; 422 si falta configurar
+   * la carpeta del vault (ambos llegan con { mensaje }, que muestra getApiErrorMessage).
+   */
+  exportToVault: async (id: string): Promise<{ resultado: VaultExportResult }> => {
+    const res = await axiosClient.post<{ resultado: VaultExportResult }>(`/notes/${id}/vault-export`)
     return res.data
   },
 }

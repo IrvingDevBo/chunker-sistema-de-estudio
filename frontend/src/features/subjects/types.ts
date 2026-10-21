@@ -31,6 +31,11 @@ export interface Subject {
   /** Último tema estudiado (el del pomodoro de lastActivity); null si no hay pomodoros. */
   lastTopicId?: string | null
   lastTopicName?: string | null
+  /**
+   * URL del curso de la materia (change add-vault-export): viaja al Second Brain como course_url.
+   * Null = la materia no tiene URL (en el .md la línea no aparece, nunca un valor vacío).
+   */
+  courseUrl?: string | null
 }
 
 export interface CreateSubject {

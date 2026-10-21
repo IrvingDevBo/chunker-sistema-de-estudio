@@ -27,4 +27,7 @@ public record SubjectDto(
     DateTime? LastActivity,
     string ReviewUrgency,
     Guid? LastTopicId = null,
-    string? LastTopicName = null);
+    string? LastTopicName = null,
+    // Puente al vault (change add-vault-export): URL del curso de la materia. Va al final y opcional
+    // para no romper a quien construye el DTO sin ella. Null = la materia no tiene URL de curso.
+    string? CourseUrl = null);

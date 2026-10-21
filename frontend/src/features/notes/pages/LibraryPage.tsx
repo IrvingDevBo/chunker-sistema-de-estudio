@@ -10,6 +10,7 @@ import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { NoteDetail } from '../components/NoteDetail'
 import { NewNoteForm } from '../components/NewNoteForm'
+import { CourseUrlEditor } from '../../subjects/components/CourseUrlEditor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { journalService, type JournalEntry } from '../../pomodoro/services/journalService'
 import { notesService } from '../services/notesService'
@@ -99,6 +100,12 @@ export function LibraryPage() {
   /** Reemplaza una nota en la lista tras un cambio (tags, enlaces, edición). */
   function updateNote(updated: Note) {
     setNotas((prev) => prev.map((n) => (n.id === updated.id ? updated : n)))
+    // Puente al vault: el PUT de la nota no trae vaultStatus (solo la lista lo calcula), así que tras
+    // un cambio se relee la lista para que el estado de exportación no se pierda ni quede desfasado.
+    notesService
+      .getByTopic(updated.topicId)
+      .then(setNotas)
+      .catch(() => {})
   }
 
   const currentTopic = topics.find((t) => t.id === topicId) ?? null
@@ -327,6 +334,16 @@ export function LibraryPage() {
               )}{' '}
               <Link to={`/metricas?subject=${currentSubject.id}`}>📊 ver métricas</Link>
             </p>
+          )}
+
+          {/* Puente al vault (6.2): URL del curso de la materia; viaja al Second Brain como course_url. */}
+          {currentSubject && (
+            <CourseUrlEditor
+              materia={currentSubject}
+              onCambio={(actualizada) =>
+                setSubjects((prev) => prev.map((s) => (s.id === actualizada.id ? actualizada : s)))
+              }
+            />
           )}
 
           {/* Fase 8.3: pendientes del tema/tarea. Disponibles en AMBOS tipos —

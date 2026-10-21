@@ -29,7 +29,8 @@ public static class SubjectMappings
             agregado?.LastActivity,
             urgencia ?? SuggestionUrgency.OnTime.Name(),
             agregado?.LastTopicId,
-            agregado?.LastTopicName);
+            agregado?.LastTopicName,
+            s.CourseUrl);
 
     public static Subject ToEntity(this CreateSubjectDto dto) => new()
     {
@@ -51,5 +52,10 @@ public static class SubjectMappings
         // Si no viene tipo, se conserva el actual (no se degrada a Estudio).
         if (EnumPersistence.TryParseSubjectType(dto.Type, true, out var tipo))
             s.Type = tipo;
+        // CONCEPTO: semántica de "campo ausente" en un PUT (como con Type). Null = el cliente no lo
+        // mandó → se conserva. Cadena vacía = el usuario lo borró explícitamente → se limpia a null.
+        // POR QUÉ: así editar el nombre desde otra pantalla (que no conoce la URL) no la borra en silencio.
+        if (dto.CourseUrl is not null)
+            s.CourseUrl = string.IsNullOrWhiteSpace(dto.CourseUrl) ? null : dto.CourseUrl.Trim();
     }
 }

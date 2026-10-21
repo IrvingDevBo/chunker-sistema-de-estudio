@@ -30,7 +30,14 @@ export const subjectsService = {
    */
   update: async (
     id: string,
-    data: { name: string; description?: string | null; color?: string | null; type?: SubjectType },
+    // courseUrl: omitido = no tocar; "" = borrar (el backend lo interpreta así).
+    data: {
+      name: string
+      description?: string | null
+      color?: string | null
+      type?: SubjectType
+      courseUrl?: string | null
+    },
   ): Promise<Subject> => {
     const res = await axiosClient.put<Subject>(`/subjects/${id}`, data)
     return res.data

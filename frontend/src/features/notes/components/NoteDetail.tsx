@@ -7,6 +7,7 @@ import { CardsEditor } from '../../cards/components/CardsEditor'
 import type { Topic } from '../../topics/types'
 import { VideoLinker } from '../../videos/components/VideoLinker'
 import { NoteStages } from './NoteStages'
+import { VaultExportButton } from './VaultExportButton'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
 
@@ -33,6 +34,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
   const [title, setTitle] = useState(nota.title)
   const [body, setBody] = useState(nota.body)
   const [metaphor, setMetaphor] = useState(nota.metaphor ?? '')
+  // Puente al vault: marca la nota como material de referencia (se exporta como source_kind reference).
+  const [esReferencia, setEsReferencia] = useState(nota.isReference ?? false)
 
   // --- tags ---
   const [nuevoTag, setNuevoTag] = useState('')
@@ -67,6 +70,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         body: body.trim(),
         metaphor: metaphor.trim() || null,
         difficulty: nota.difficulty,
+        isReference: esReferencia,
       })
       onCambio(updated)
       setEditando(false)
@@ -176,6 +180,16 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
             </WhyBox>
             <input value={metaphor} onChange={(e) => setMetaphor(e.target.value)} maxLength={500} />
           </label>
+          {/* Puente al vault: una referencia (configuración, apuntes ajenos) no lleva Q&A ni metáfora
+              en el Second Brain. Se marca aquí, no al exportar, para que el archivo sea predecible. */}
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={esReferencia}
+              onChange={(e) => setEsReferencia(e.target.checked)}
+            />{' '}
+            Material de referencia
+          </label>
           <div className="acciones-nota">
             <button type="submit">Guardar cambios</button>
             <button type="button" className="ghost" onClick={() => setEditando(false)}>
@@ -273,6 +287,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         <button type="button" className="ghost pequeno" onClick={copiarMarkdown}>
           {copiado ? '✅ ¡Copiado!' : '📋 Copiar markdown'}
         </button>
+        {/* Puente al vault: exportar es manual y NO cuenta como estudio (no toca rachas ni pomodoros). */}
+        <VaultExportButton nota={nota} onCambio={onCambio} />
         {!editando && (
           <button type="button" className="ghost" onClick={() => setEditando(true)}>
             Editar

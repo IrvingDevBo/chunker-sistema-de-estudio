@@ -28,7 +28,9 @@ public static class Phase1Mappings
             n.Videos
                 .Select(v => new Application.DTOs.Videos.VideoRefDto(v.Id, v.Title, v.Url))
                 .OrderBy(v => v.Title)
-                .ToList());
+                .ToList(),
+            // Puente al vault: la marca viaja siempre (la edición y el detalle de la nota la necesitan).
+            IsReference: n.IsReference);
 
     public static PomodoroSessionDto ToDto(this PomodoroSession p) =>
         new(p.Id, p.SubjectId, p.TopicId, p.FocusPhaseMin, p.NotesPhaseMin,
