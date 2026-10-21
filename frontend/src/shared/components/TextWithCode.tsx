@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 
 /**
  * CONCEPTO (Fase 7.6): render de texto con BLOQUES DE CÓDIGO, sin librerías.
@@ -67,6 +67,39 @@ function conCodigoInline(texto: string): ReactNode[] {
   )
 }
 
+/**
+ * CONCEPTO (note-rich-content, 4.2): botón "Copiar" por bloque de código.
+ *
+ * POR QUÉ: el usuario copia el código para pegarlo en otra herramienta (sobre
+ * todo Mermaid, que se dibuja fuera de Chunker). El botón recibe SOLO el
+ * contenido del bloque ya partido, así que nunca copia los ``` ni la etiqueta.
+ *
+ * CONCEPTO: API async del portapapeles (navigator.clipboard.writeText devuelve
+ * una Promise). Va en try/catch porque el navegador puede bloquearlo (permisos,
+ * contexto no seguro como http en LAN) y un fallo aquí no debe romper el render.
+ */
+function BotonCopiar({ texto }: { texto: string }) {
+  const [estado, setEstado] = useState<'inicial' | 'copiado' | 'error'>('inicial')
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto)
+      setEstado('copiado')
+    } catch {
+      // POR QUÉ estado de error discreto y no alert: el usuario sigue leyendo la
+      // nota; solo necesita saber que el copiado no funcionó.
+      setEstado('error')
+    }
+  }
+
+  return (
+    // type="button": sin esto, dentro de un formulario el botón enviaría el form.
+    <button type="button" className="ghost pequeno bloque-codigo-copiar" onClick={copiar}>
+      {estado === 'copiado' ? 'Copiado' : estado === 'error' ? 'No se pudo copiar' : 'Copiar'}
+    </button>
+  )
+}
+
 export function TextWithCode({ texto, className }: Props) {
   if (!texto) return null
   const bloques = partirEnBloques(texto)
@@ -77,6 +110,7 @@ export function TextWithCode({ texto, className }: Props) {
         b.tipo === 'codigo' ? (
           <pre key={i} className="bloque-codigo">
             {b.lenguaje && <span className="bloque-codigo-lang">{b.lenguaje}</span>}
+            <BotonCopiar texto={b.contenido} />
             <code>{b.contenido}</code>
           </pre>
         ) : (

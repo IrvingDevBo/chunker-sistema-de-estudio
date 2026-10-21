@@ -1696,10 +1696,19 @@ input[type='file'] {
   white-space: pre;
   color: var(--code-text);
 }
-.bloque-codigo-lang {
+/* Botón Copiar: esquina superior derecha. Va absoluto como la etiqueta de lenguaje,
+   que se desplaza a su izquierda para no quedar debajo del botón. */
+.bloque-codigo-copiar {
   position: absolute;
   top: 0.35rem;
   right: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-size: var(--text-xs);
+}
+.bloque-codigo-lang {
+  position: absolute;
+  top: 0.35rem;
+  right: 6rem;
   font-size: var(--text-xs);
   color: var(--muted);
   text-transform: lowercase;
