@@ -40,6 +40,14 @@ public class Subject : Entity
     // Color de acento para la UI (hex, ej. "#7c3aed"); lo elige el usuario.
     public string? Color { get; set; }
 
+    /// <summary>
+    /// URL del curso o fuente de la materia (puente al vault). Si existe, el artefacto exportado
+    /// lleva <c>course_url</c> en su frontmatter; si es nulo, esa línea simplemente no se escribe.
+    /// POR QUÉ opcional: no todas las materias vienen de un curso con URL, y un valor vacío en
+    /// el .md sería ruido que el Second Brain tendría que interpretar.
+    /// </summary>
+    public string? CourseUrl { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     // CONCEPTO: Propiedad de navegación (EF Core la materializa, pero para el

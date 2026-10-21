@@ -26,6 +26,17 @@ public class Note : Entity
 
     public int? Difficulty { get; set; }
 
+    /// <summary>
+    /// Marca de nota de referencia (puente al vault, Fase 1). Por defecto <c>false</c>: la nota
+    /// se exporta como <c>recalled-chunk</c> (dictada de memoria, con su Q&amp;A y metáfora).
+    /// <c>true</c> la exporta como <c>reference</c> (material de consulta, sin Q&amp;A ni metáfora).
+    ///
+    /// POR QUÉ es un bool y no un enum: el contrato con el Second Brain solo distingue estas
+    /// dos clases emitibles desde una nota; las otras dos (transcript, worklog) nacen de otras
+    /// entidades. Un booleano es lo mínimo fiel al contrato y se puede volver enum si hace falta.
+    /// </summary>
+    public bool IsReference { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 

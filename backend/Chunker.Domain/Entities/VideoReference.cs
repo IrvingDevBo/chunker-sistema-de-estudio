@@ -13,6 +13,13 @@ public class VideoReference : Entity
     public string Title { get; set; } = string.Empty;
     public string? Platform { get; set; }
 
+    /// <summary>
+    /// Dónde vive el archivo físico del video (ruta o disco externo), como referencia para
+    /// el Second Brain (<c>video_location</c>). Es SOLO una pista de ubicación: el video nunca
+    /// entra al vault. POR QUÉ nullable: muchos videos son solo una URL y no tienen copia local.
+    /// </summary>
+    public string? VideoLocation { get; set; }
+
     // Texto plano; la búsqueda dentro de transcripciones es v2 (PRD §5.5).
     public string? Transcript { get; set; }
 

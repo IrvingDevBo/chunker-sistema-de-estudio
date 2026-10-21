@@ -230,6 +230,11 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("Dificultad");
 
+                    b.Property<bool>("IsReference")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Metaphor")
                         .HasColumnType("TEXT")
                         .HasColumnName("Metafora");
@@ -630,6 +635,10 @@ namespace Chunker.Infrastructure.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CourseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -740,6 +749,46 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Chunker.Domain.Entities.VaultExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExportHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExportedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceKind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceKind", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("VaultExports", (string)null);
+                });
+
             modelBuilder.Entity("Chunker.Domain.Entities.VideoReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -766,6 +815,10 @@ namespace Chunker.Infrastructure.Migrations
 
                     b.Property<string>("Url")
                         .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VideoLocation")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 

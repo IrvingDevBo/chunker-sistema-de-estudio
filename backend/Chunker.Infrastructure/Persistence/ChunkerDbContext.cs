@@ -43,6 +43,7 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
     public DbSet<RoundAnswer> RoundAnswers => Set<RoundAnswer>();
     public DbSet<ReviewMix> ReviewMixes => Set<ReviewMix>();
     public DbSet<ReviewMixSubject> ReviewMixSubjects => Set<ReviewMixSubject>();
+    public DbSet<VaultExport> VaultExports => Set<VaultExport>();
 
     /// <summary>
     /// CONCEPTO: Fluent API de EF Core.
@@ -78,6 +79,9 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             subject.Property(s => s.Name).HasColumnName("Nombre").IsRequired().HasMaxLength(100);
             subject.Property(s => s.Description).HasColumnName("Descripcion").HasMaxLength(500);
             subject.Property(s => s.Color).HasMaxLength(7); // "#rrggbb"
+            // Puente al vault: URL del curso, nullable. Sin HasDefaultValue: una materia
+            // sin URL simplemente guarda NULL y el exportador omite la línea course_url.
+            subject.Property(s => s.CourseUrl).HasMaxLength(500);
             // Fase 8.1: enum como TEXTO (misma técnica que SessionMode). Las
             // materias creadas antes de esta fase quedan en "Estudio" — que es
             // lo que realmente eran (ver el default de la migración).
@@ -107,6 +111,11 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             note.Property(n => n.Metaphor).HasColumnName("Metafora");
             note.Property(n => n.Difficulty).HasColumnName("Dificultad");
             note.Property(n => n.ContentHash).HasMaxLength(64); // SHA-256 hex
+            // Puente al vault: marca de referencia. HasDefaultValue(false) fija el DEFAULT en la
+            // columna para que las filas que ya existen (y cualquier INSERT que no la nombre)
+            // queden como recalled-chunk. Sin esto, AddColumn sobre una tabla con datos fallaría
+            // al exigir un valor para una columna NOT NULL.
+            note.Property(n => n.IsReference).HasDefaultValue(false);
             note.HasOne(n => n.Topic)
                 .WithMany(t => t.Notes)
                 .HasForeignKey(n => n.TopicId)
@@ -286,6 +295,7 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             video.Property(v => v.Title).HasColumnName("Titulo").IsRequired().HasMaxLength(200);
             video.Property(v => v.Platform).HasColumnName("Plataforma").HasMaxLength(50);
             video.Property(v => v.Transcript).HasColumnName("Transcripcion");
+            video.Property(v => v.VideoLocation).HasMaxLength(500);
             // N:N gestionada por EF (misma técnica que NoteTags).
             video.HasMany(v => v.Notes)
                  .WithMany(n => n.Videos)
@@ -300,6 +310,19 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             import.Property(i => i.CardsAdded).HasColumnName("TarjetasAgregadas");
             import.Property(i => i.CardsUpdated).HasColumnName("TarjetasActualizadas");
             import.Property(i => i.Conflicts).HasColumnName("Conflictos");
+        });
+
+        modelBuilder.Entity<VaultExport>(export =>
+        {
+            export.ToTable("VaultExports");
+            export.Property(e => e.SourceKind).IsRequired().HasMaxLength(30);
+            export.Property(e => e.OriginId).IsRequired().HasMaxLength(100);
+            export.Property(e => e.ExportHash).IsRequired().HasMaxLength(64); // SHA-256 hex
+            export.Property(e => e.FileName).IsRequired().HasMaxLength(300);
+            // CONCEPTO: índice ÚNICO compuesto como llave lógica de la entidad polimórfica.
+            // POR QUÉ: como no hay FK a Note, la BD es la única que impide dos filas para la misma
+            // fuente. Así el upsert del envío es seguro aunque dos reexportaciones corran a la vez.
+            export.HasIndex(e => new { e.SourceKind, e.SourceId }).IsUnique();
         });
 
         modelBuilder.Entity<DailyPlan>(plan =>
