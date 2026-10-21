@@ -89,6 +89,62 @@ describe('los dos bloques de modo claro declaran los mismos valores de luz', () 
   })
 })
 
+// Luminancia relativa (WCAG) de un color hex sRGB.
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// Luminosidad perceptual L* (CIELAB): la usamos para medir cuánto se separa un nivel del siguiente.
+function lightnessOf(hex: string): number {
+  return 116 * Math.cbrt(relativeLuminance(hex)) - 16
+}
+
+// Contraste WCAG entre dos colores hex.
+function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Resuelve color-mix(in srgb, var(--accent) P%, #base) a hex, sin depender del navegador.
+function resolveColorMix(value: string, accentHex: string): string {
+  const match = /^color-mix\(in srgb, var\(--accent\) (\d+)%, (#[0-9a-f]{6})\)$/i.exec(value)
+  if (!match) throw new Error(`Valor no soportado por el test: ${value}`)
+  const percent = Number(match[1]) / 100
+  const accent = [1, 3, 5].map((i) => parseInt(accentHex.slice(i, i + 2), 16))
+  const base = [1, 3, 5].map((i) => parseInt(match[2].slice(i, i + 2), 16))
+  return (
+    '#' +
+    accent
+      .map((c, i) => Math.round(percent * c + (1 - percent) * base[i]).toString(16).padStart(2, '0'))
+      .join('')
+  )
+}
+
+describe('escalera de luz en modo claro (niveles separados y texto legible)', () => {
+  for (const [name, block] of Object.entries(lightBlocks)) {
+    describe(`bloque ${name}`, () => {
+      const accent = declarationValue(block, '--accent')!
+      const levelOf = (property: string) => resolveColorMix(declarationValue(block, property)!, accent)
+
+      it('cada nivel se separa del anterior por al menos 3.5 de L* (página < tarjeta < caja)', () => {
+        const page = lightnessOf(levelOf('--bg'))
+        const card = lightnessOf(levelOf('--surface'))
+        const inner = lightnessOf(levelOf('--surface-2'))
+        expect(card - page).toBeGreaterThanOrEqual(3.5)
+        expect(inner - card).toBeGreaterThanOrEqual(3.5)
+      })
+
+      it('el texto secundario (--muted) conserva contraste AA de 4.5 sobre la página', () => {
+        expect(contrastRatio(declarationValue(block, '--muted')!, levelOf('--bg'))).toBeGreaterThanOrEqual(4.5)
+      })
+    })
+  }
+})
+
 describe('modo oscuro intacto (no se toca en este cambio)', () => {
   // El primer `:root {` del archivo es el tema oscuro. Si se reordena el CSS, este test
   // se rompe a propósito: hay que revisar que siga apuntando al bloque correcto.

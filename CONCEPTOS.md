@@ -1078,7 +1078,7 @@ Una vía nueva para cargar un curso estudiado **offline** (un `.md` jerárquico:
 - **Compromiso:** detecta que alguien vuelva a mezclar hacia `white`; no detecta que un valor elegido sea ilegible. Por eso la verificación visual va aparte.
 
 ### Derivar superficies del acento, no de blanco
-- **Qué:** en modo claro, cada nivel (página → tarjeta → caja interna) mezcla el acento con un gris base propio, con un porcentaje de acento que CRECE hacia adentro (10 → 13 → 16 %).
+- **Qué:** en modo claro, cada nivel (página → tarjeta → caja interna) mezcla el acento con un gris base propio, con un porcentaje de acento que CRECE hacia adentro (8 → 12 → 16 %) y exige un salto mínimo de luz entre niveles.
 - **Por qué:** mezclar hacia `white` lava el tinte y deja la caja interna casi blanca. Con una base gris explícita y el acento aportando el tinte, la escalera de luz se mantiene y el color sigue siendo de la paleta.
 - **Ojo:** los valores vienen de la receta del artefacto "Paletas Chunker"; si se cambian, hay que re-verificar contraste AA.
 
