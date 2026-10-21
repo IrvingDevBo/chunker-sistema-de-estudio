@@ -43,6 +43,7 @@
 | 10 | **API de puente al planificador** (solo lectura): `GET /api/puente` con evidencia del día y sugerencias del siguiente, con su `motivo` ya redactado; página `/puente` de vista previa | ✅ |
 | 12 | **Bitácora de Estudio + exportación por materia**: una sesión de Estudio puede cerrarse guardando lo que hiciste (sin crear nota, con el tiempo contado); panel y exportación de bitácora por materia; exportar todas las notas de una materia | ✅ |
 | 11 | **Cerrar la fuga entre estudiar y repasar**: señal de notas sin tarjeta, marcar problemas dentro de la ronda, panel de tarjetas reportadas, prompt de evaluación copiable, ritual documentado en `/metodologia#flujos` | ✅ |
+| Puente al vault, Fase 1 (change `add-vault-export`) | Exportación MANUAL y unidireccional de notas verificadas a la carpeta de entrada del Second Brain (artefacto `type: source` con `source_kind` `recalled-chunk` o `reference`), idempotente por hash y `origin_id`; estado de exportación por nota; `course_url` de la materia y marca de referencia editables. No cuenta como estudio (no toca rachas ni pomodoros). Contrato en `CONTRATO-SECOND-BRAIN.md` | 🚧 en implementación: grupos 1 a 6 hechos (backend con tests y frontend con tests y build); falta la verificación integral API + navegador (tarea 7.1) |
 | Carga en bloque (change `carga-en-bloque-de-curso`) | Carga de un curso estudiado offline desde un `.md`: crea materia → tema → nota → tarjeta (crear o reutilizar materia y tema por nombre), con el primer repaso anclado a la fecha de estudio (`fecha-estudio` + 1 día, sin historial fabricado). Trabajo crea jerarquía sin repasos. Spec `course-bulk-import` | ✅ |
 | Hub con jerarquía y cierre guiado (change `ui-hub-jerarquia-y-cierre-guiado`) | Hub con "Continuar" dominante, tarjeta de materia calma + modal informativo; cierre guiado tras pomodoro/ronda; etapas de cierre por nota; lote de tarjetas con preview; importar a una materia existente (`subjectId`). Backend: último tema por materia, `/reviews/due?topics=`, `RoundDto.TopicIds`. Implementado, testeado y verificado en navegador contra la base aislada (escritorio y móvil, contraste AA en ambos temas). Archivado el 2026-10-16. Sin verificar visualmente: el cierre de estudio tras un pomodoro real (solo por tests) | ✅ |
 
@@ -148,6 +149,7 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `GET/POST /subjects/{subjectId}/topics` · `PUT/DELETE /topics/{id}` *(el PUT fija `Difficulty`)*
 - `GET /topics/{topicId}/notes` · `GET /notes/{id}` · `POST /notes` · `PUT/DELETE /notes/{id}`
 - `PUT /notes/{id}/tags` · `POST/DELETE /notes/{id}/links[/{toNoteId}]`
+- **Puente al vault (Fase 1):** `POST /notes/{id}/vault-export` (200 `Escrito` | `SinCambios`; 409 si hay tarjetas sin aprobar; 422 si falta configurar la carpeta del vault). `GET /topics/{id}/notes` trae `vaultStatus` (`NuncaExportada` | `AlDia` | `ConCambios`) y `vaultExportedAt`, solo en la lista. `PUT /subjects/{id}` acepta `courseUrl` ("" lo borra; omitido lo conserva) y `PUT /notes/{id}` acepta `isReference` (omitido lo conserva)
 
 **Pomodoro** · `POST /pomodoros` (acepta `modo`; 409 si queda un pendiente de cierre sin resolver) · `POST /pomodoros/{id}/complete` (acepta `{focoRealSeg?, notasRealSeg?}`; cuerpo opcional; resuelve tanto el ciclo normal como un pendiente de cierre) · `GET /pomodoros/descanso?trabajadoSeg=` (tabla Flowtime, Fase 7.4) · `POST/GET /pomodoros/{id}/distractions`
 - **Pausar/terminar (interrupción y reanudación):** `POST /pomodoros/{id}/pause` (EnCurso → Pausado) · `POST /pomodoros/{id}/resume` (Pausado → EnCurso; si ya pasaron más de 10 min desde que se pausó, pasa a PendienteDeCierre en vez de reanudar) · `POST /pomodoros/{id}/terminate` (EnCurso o Pausado → PendienteDeCierre, sin perder el foco ya hecho; salida de emergencia) · `GET /pomodoros/pendiente` (devuelve el ciclo activo —EnCurso/Pausado/PendienteDeCierre— más reciente, 204 si no hay ninguno; re-evalúa el límite de pausa antes de responder) · `POST /pomodoros/{id}/close-without-note` (cierra un pendiente SIN nota → Incompleto)
@@ -292,6 +294,8 @@ Pregunta :: Respuesta ^<marker>   ← ^marker (8 hex del GUID) conserva el repas
 ```
 
 Al reimportar: nota por `id`, tarjeta por `^marker` (actualiza Q/A **sin resetear SM-2**), tarjeta sin marker → nueva. Si difiere, **gana el `.md`** (con confirmación).
+
+> **Puente al vault (Fase 1):** su artefacto `type: source` NO es este formato. No usa `#flashcards` ni `::` (las tarjetas viajan como lista inerte) y su contrato vive en `CONTRATO-SECOND-BRAIN.md`.
 
 ---
 

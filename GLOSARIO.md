@@ -78,6 +78,9 @@ Regla general: el código y los identificadores van en inglés; la UI visible y 
 | Nombre | Name | Nombre de materia, tema, usuario o etiqueta |
 | Descripción | Description | Descripción de una materia |
 | Título | Title | Título de nota o de video |
+| Material de referencia | IsReference | Marca de `Note`: la nota se exporta al vault como `source_kind: reference` (sin Q&A ni metáfora). Puente al vault |
+| URL del curso | CourseUrl | Propiedad de `Subject`: viaja al vault como `course_url` (ver sección B). Puente al vault |
+| Ubicación del video | VideoLocation | Propiedad de `VideoReference`: dónde está el archivo físico; viaja como `video_location` solo en el artefacto `transcript` (ver sección B), que la Fase 1 todavía no exporta. Puente al vault |
 | Cuerpo | Body | Contenido de una nota |
 | Dificultad | Difficulty | Dificultad de un tema o nota; alimenta el hard-start |
 | Texto | Text | Texto de una distracción, plan o pendiente |
@@ -208,6 +211,17 @@ El estudio tiene **dos fases** con nombres propios; ningún nombre visible usa u
 
 **Backfill de despliegue:** la migración `AprobacionDeTarjetaConBackfill` sella como **aprobadas** todas las tarjetas que existían antes del change (ancladas a su `CreatedAt`), para que el repaso no se vacíe al desplegar. Lo que no estaba listo se devuelve a la práctica por tema.
 
+### A.7 Puente al vault (change `add-vault-export`)
+
+Chunker deposita, de forma unidireccional y a mano, el conocimiento verificado en la carpeta de entrada del Second Brain. El contrato completo vive en `CONTRATO-SECOND-BRAIN.md`.
+
+| Término (UI/dominio) | Inglés (código) | Nota de dominio |
+|---|---|---|
+| Exportación al vault | VaultExport | Fila que recuerda el último envío de una nota (hash de exportación, nombre de archivo, fecha). Es lo que hace la exportación idempotente |
+| Estado de exportación | VaultStatus | Lo que ve el usuario por nota: nunca exportada, al día o con cambios. Valores en la sección B |
+| Puerto/escritor del vault | IVaultWriter / FileSystemVaultWriter | Escritura atómica (`.tmp` → `.md`) en la carpeta de entrada; el vault nunca ve un `.md` a medias |
+| Exportador de fuente | VaultSourceWriter | Genera el markdown puro del artefacto `type: source` (función estática, sin E/S) |
+
 ---
 
 ## B) Términos congelados en el wire (quedan en español a propósito, NO renombrar)
@@ -232,3 +246,7 @@ Estos valores forman parte de un contrato externo o de datos ya guardados. Cambi
 | Frontmatter de Obsidian | `id`, `titulo`, `materia`, `tema`, `tags`, `fecha`, `tecnica` | `NoteMarkdownExporter` y `MarkdownParser` | Contrato con el vault de Obsidian |
 | Literales markdown de exportación | `recuerdo-activo`, `## Conecta con`, `## Referencia de video`, `#flashcards`, `**Metáfora:**`, `Pregunta :: Respuesta ^marker` | Exportadores markdown | Contrato con el plugin Spaced Repetition y con Obsidian |
 | Prompt de evaluación de rondas | Texto en español (visible para el evaluador externo) | `RoundEvaluationPrompt` | Es prosa visible al usuario; solo cambia el nombre de la clase |
+| Artefacto del puente al vault | `type: source`, `origin: chunker`, `origin_id` (`chunker-<guid>`), `lang: und`, `status: undistilled`, `source_kind` = `recalled-chunk` / `reference`, `course_url`, `video_location`; sufijos de archivo `(source)` / `(reference)`; secciones `## Content`, `## Metaphor`, `## Q&A`, `## References` | `VaultSourceWriter` y el contrato `CONTRATO-SECOND-BRAIN.md` | Contrato compartido con el Second Brain; las claves y los valores no se traducen |
+| Resultado de exportación (API) | `Escrito`, `SinCambios` | Respuesta de `POST /api/notes/{id}/vault-export` (`VaultExportResultDto`) | Valores que consume el frontend |
+| Estado de exportación (API) | `NuncaExportada`, `AlDia`, `ConCambios` | `vaultStatus` de `GET /api/topics/{id}/notes` (`VaultStatus`) | Valores que consume el frontend; en otros endpoints el campo viene `null` |
+| Ruta del puente al vault | `api/notes/{id}/vault-export` | `[HttpPost]` de `NotesController` | Contrato con el frontend |
