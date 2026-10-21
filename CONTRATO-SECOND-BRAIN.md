@@ -176,6 +176,51 @@ Mismo `origin_id` entre reenvíos. Reenviar solo si el contenido cambió. Al lle
 
 `supersedes` lo emite **el vault**, nunca Chunker. Chunker solo reenvía con el mismo id.
 
+**Identidad por `origin_id` y renombrado del propio depósito.** El vault identifica las
+notas externas SOLO por `origin_id` (frontmatter), nunca por el nombre de archivo (no
+mantiene índice ni caché por nombre). Por eso Chunker puede **renombrar o quitar su
+propio depósito** mientras siga en la carpeta de entrada y `status: undistilled` (p. ej.
+cuando cambia el título de la nota y con él el nombre de archivo), para mantener **un
+archivo por `origin_id`** — es best-effort y tolera que el vault ya lo haya procesado.
+Frontera: una vez que el vault procesa o mueve la nota, es del vault y Chunker no la toca;
+si cambió después, Chunker reenvía con el MISMO `origin_id` y aplica la regla de arriba
+(`(source v2)` + `supersedes`).
+
+### 1.5 Nota de referencia — `source_kind: reference`
+
+Material de referencia/configuración que **no pasó por recuerdo activo** y no tiene
+tarjetas (p. ej. una configuración, un dato que no se memoriza). A diferencia de
+`recalled-chunk`, NO es un recuerdo cuajado: el vault **SÍ** puede destilarlo/resaltarlo
+(mismo trato que `transcript`; el único que no se destila sigue siendo `recalled-chunk`).
+
+```markdown
+---
+type: source
+origin: chunker
+origin_id: chunker-<guid>
+source_kind: reference
+subject: <Materia/Proyecto>
+topic: <Tema>                # opcional
+tags: [docker, config]       # opcional
+course_url: <url>            # opcional
+date: <YYYY-MM-DD>
+lang: und
+status: undistilled
+---
+# <Título>
+
+## Content
+<cuerpo, texto plano>
+
+## References
+<enlaces o fuentes, opcional>
+```
+
+Notas:
+- SIN `## Q&A` (no hay tarjetas) y SIN metáfora.
+- Nombre de archivo: `<Título> (reference).md`.
+- Routing en el vault: igual que los demás, por `subject` + `source_kind`.
+
 ---
 
 ## 2. Cómo se guarda e indexa (lado vault — informativo)
