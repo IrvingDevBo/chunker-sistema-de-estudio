@@ -39,6 +39,8 @@ public static class DependencyInjection
         services.AddScoped<IActionItemService, ActionItemService>();
         services.AddScoped<IMetricsService, MetricsService>();
         services.AddScoped<ICalendarSynchronizer, CalendarSynchronizer>();
+        // Fase 1 del puente al vault: compuerta + hash + idempotencia del envío.
+        services.AddScoped<IVaultExportService, VaultExportService>();
         // Fase 10: el puente (solo lectura).
         services.AddScoped<IEvidenceService, EvidenceService>();
         services.AddScoped<IReviewSpeedService, ReviewSpeedService>();
