@@ -56,3 +56,10 @@ copia para verlo renderizado fuera de Chunker.
 - **THEN** se muestra el código fuente del diagrama en un bloque de código con la
   etiqueta `mermaid`
 - **AND** no se renderiza ningún diagrama ni imagen dentro de la nota
+
+#### Scenario: Botón copiar en cada bloque de código
+
+- **WHEN** el cuerpo contiene un bloque de código (con o sin lenguaje, incluido `mermaid`)
+- **THEN** el bloque muestra un botón "Copiar" que copia al portapapeles solo el contenido
+  del bloque, sin los delimitadores ` ``` `
+- **AND** tras copiar, el botón confirma el resultado (p. ej. "Copiado")

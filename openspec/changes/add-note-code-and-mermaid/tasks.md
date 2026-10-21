@@ -37,3 +37,12 @@
   cuerpo tenga un bloque de código y un bloque ` ```mermaid `: confirmar que el código
   se ve formateado, el Mermaid se ve como código copiable (no renderizado), y el
   cuerpo multilínea se ve igual que antes. Limpiar los datos de prueba al cerrar.
+
+## 4. Botón copiar en los bloques de código (frontend)
+
+- [x] 4.1 (ROJO) Test en `TextWithCode` (o `NoteDetail.test.tsx`): cada bloque de código
+  muestra un botón "Copiar"; al pulsarlo se copia solo el contenido del bloque (sin los
+  delimitadores ` ``` `) y el botón muestra "Copiado". Falla contra el render actual.
+- [x] 4.2 (VERDE) En `TextWithCode.tsx` agregar el botón "Copiar" a cada `pre.bloque-codigo`
+  usando `navigator.clipboard.writeText`, con try/catch (el portapapeles puede estar
+  bloqueado). Verificación: el test 4.1 pasa y la suite de `notes` sigue en verde.
