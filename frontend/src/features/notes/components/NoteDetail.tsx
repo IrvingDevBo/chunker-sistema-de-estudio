@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
+import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { CardsEditor } from '../../cards/components/CardsEditor'
 import type { Topic } from '../../topics/types'
@@ -200,8 +201,11 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
       ) : (
         <>
           {/* Nota PROTAGONISTA: texto completo, antes que cualquier otra cosa.
-              Se ve la nota mientras se escriben las preguntas (recuperación activa). */}
-          <p className="nota-cuerpo nota-protagonista">{nota.body}</p>
+              Se ve la nota mientras se escriben las preguntas (recuperación activa).
+              CONCEPTO: TextWithCode da formato (bloques ``` y código en línea) sin
+              dangerouslySetInnerHTML. POR QUÉ un div y no un p: TextWithCode mete
+              <pre> dentro, y un <p> no puede contener bloques (HTML inválido). */}
+          <TextWithCode texto={nota.body} className="nota-cuerpo nota-protagonista" />
           <NoteStages note={nota} />
           {nota.metaphor && <p className="muted">💡 {nota.metaphor}</p>}
         </>

@@ -67,6 +67,53 @@ describe('NoteDetail — nota protagonista (8.1)', () => {
   })
 })
 
+describe('NoteDetail — código y Mermaid en el cuerpo (note-rich-content)', () => {
+  // CONCEPTO: el cuerpo se lee con formato (TextWithCode), no en crudo. Esta
+  // nota trae los tres casos de la spec: bloque con lenguaje, bloque Mermaid
+  // (se muestra como su código fuente, nunca como diagrama) y código en línea.
+  const cuerpoConCodigo = [
+    'Usa `inline` para el fragmento corto.',
+    '```python',
+    'print("hola")',
+    '```',
+    '```mermaid',
+    'graph TD',
+    'A-->B',
+    '```',
+  ].join('\n')
+
+  it('renderiza bloques de código con etiqueta de lenguaje, código en línea y sin backticks crudos', async () => {
+    await renderDetail({ ...nota, body: cuerpoConCodigo })
+
+    // Bloques de código: uno de python y uno de mermaid, cada uno con su etiqueta.
+    const bloques = document.querySelectorAll('pre.bloque-codigo')
+    expect(bloques).toHaveLength(2)
+    const etiquetas = Array.from(document.querySelectorAll('.bloque-codigo-lang')).map((e) => e.textContent)
+    expect(etiquetas).toEqual(['python', 'mermaid'])
+
+    // Código en línea: el fragmento `inline` aparece como <code>, no entre backticks.
+    const inline = document.querySelector('code.codigo-inline')
+    expect(inline).not.toBeNull()
+    expect(inline?.textContent).toBe('inline')
+
+    // Ningún backtick de fence o de código en línea se ve como texto.
+    expect(document.body.textContent).not.toContain('```')
+    expect(document.body.textContent).not.toContain('`inline`')
+  })
+
+  it('el bloque mermaid se muestra como código fuente, no como diagrama ni imagen', async () => {
+    await renderDetail({ ...nota, body: cuerpoConCodigo })
+
+    const mermaid = Array.from(document.querySelectorAll('pre.bloque-codigo')).find(
+      (p) => p.querySelector('.bloque-codigo-lang')?.textContent === 'mermaid',
+    )
+    expect(mermaid).toBeDefined()
+    expect(mermaid?.querySelector('code')?.textContent).toContain('graph TD')
+    // Ningún diagrama renderizado ni imagen dentro de la nota.
+    expect(document.querySelector('img, svg')).toBeNull()
+  })
+})
+
 describe('NoteDetail — pipeline por nota (8.3)', () => {
   it('sin tarjetas: etapa de tarjetas pendiente, sin barra ni porcentaje', async () => {
     await renderDetail()
