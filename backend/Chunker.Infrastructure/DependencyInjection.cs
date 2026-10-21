@@ -3,6 +3,7 @@ using Chunker.Infrastructure.Google;
 using Chunker.Infrastructure.Persistence;
 using Chunker.Infrastructure.Persistence.Repositories;
 using Chunker.Infrastructure.Security;
+using Chunker.Infrastructure.Vault;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +60,13 @@ public static class DependencyInjection
         services.AddScoped<GoogleConnection>();
         services.AddScoped<IGoogleConnection>(sp => sp.GetRequiredService<GoogleConnection>());
         services.AddScoped<ICalendarProvider, GoogleCalendarProvider>();
+
+        // --- Fase 1 del puente al vault (Second Brain) ---
+        // Solo la ruta de la carpeta de entrada; ausente = exportación "no disponible".
+        services.Configure<VaultSettings>(configuration.GetSection(VaultSettings.SectionName));
+        services.AddScoped<IVaultWriter, FileSystemVaultWriter>();
+        // Filas de rastreo de los envíos (idempotencia y estado por nota).
+        services.AddScoped<IVaultExportRepository, VaultExportRepository>();
 
         // Patrón Options: enlaza la sección "Jwt" de appsettings.json a la
         // clase tipada JwtSettings.
