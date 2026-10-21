@@ -1,7 +1,9 @@
 using Chunker.Application.DTOs.Notes;
 using Chunker.Application.Services;
+using Chunker.Infrastructure.Vault;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Chunker.Api.Controllers;
 
@@ -15,8 +17,20 @@ namespace Chunker.Api.Controllers;
 public class NotesController : ControllerBase
 {
     private readonly INoteService _notes;
+    private readonly IVaultExportService _vaultExport;
+    private readonly VaultSettings _vaultSettings;
 
-    public NotesController(INoteService notes) => _notes = notes;
+    /// <summary>
+    /// CONCEPTO: la API es la capa que conoce la CONFIGURACIÓN (VaultSettings, en Infrastructure). POR QUÉ
+    /// aquí y no en Application: la regla "¿hay carpeta de entrada?" depende de la máquina y de appsettings,
+    /// y Application no debe saber de eso. El controlador comprueba la ruta y luego delega en el caso de uso.
+    /// </summary>
+    public NotesController(INoteService notes, IVaultExportService vaultExport, IOptions<VaultSettings> vaultSettings)
+    {
+        _notes = notes;
+        _vaultExport = vaultExport;
+        _vaultSettings = vaultSettings.Value;
+    }
 
     [HttpGet("topics/{topicId:guid}/notes")]
     [ProducesResponseType(typeof(List<NoteDto>), StatusCodes.Status200OK)]
@@ -104,4 +118,55 @@ public class NotesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<MarkdownExportDto>>> GetSubjectMarkdown(Guid subjectId, CancellationToken ct) =>
         Ok(await _notes.GetMarkdownBySubjectAsync(subjectId, ct));
+
+    // ------------------- Puente al vault (Fase 1): exportación manual -------------------
+
+    /// <summary>
+    /// Deposita la nota en la carpeta de entrada del vault (disparo MANUAL, unidireccional).
+    ///
+    /// CONCEPTO: el endpoint traduce el resultado del caso de uso a HTTP. POR QUÉ esta forma:
+    /// <list type="bullet">
+    /// <item>200 "Escrito" / "SinCambios": el envío terminó (con o sin reescritura de archivo);</item>
+    /// <item>409 Conflict: la compuerta está cerrada (hay tarjetas sin aprobar). Es un conflicto con el
+    ///   ESTADO de la nota, no un dato mal formado, así que se usa el mismo código que la API ya emplea
+    ///   para "no se puede hacer ahora" (ver ConflictException);</item>
+    /// <item>422 Unprocessable Entity: falta configurar la carpeta de entrada. Es un problema de
+    ///   CONFIGURACIÓN del servidor y no del cuerpo de la petición: la sintaxis es correcta pero no se
+    ///   puede procesar hasta que Irving configure <c>Vault:InboxPath</c>.</item>
+    /// </list>
+    /// La exportación NO toca rachas, estadísticas ni pomodoros: este controlador no recibe esos servicios.
+    /// </summary>
+    [HttpPost("notes/{id:guid}/vault-export")]
+    [ProducesResponseType(typeof(VaultExportResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<VaultExportResultDto>> ExportToVault(Guid id, CancellationToken ct)
+    {
+        // CONCEPTO: comprobación previa de configuración (fail-fast). POR QUÉ antes del caso de uso: sin
+        // carpeta escribible no hay nada que intentar, y el mensaje tiene que ser el de configuración, no
+        // un error de E/S genérico al escribir.
+        if (!_vaultSettings.IsConfigured)
+        {
+            return UnprocessableEntity(new
+            {
+                mensaje = "Falta configurar la carpeta de entrada del vault (sección Vault, InboxPath), " +
+                          "o no se puede escribir en ella."
+            });
+        }
+
+        // CONCEPTO: "ahora" se pasa como parámetro (no lo lee el servicio), igual que CalendarSynchronizer.
+        // POR QUÉ: así el caso de uso es determinista y sus tests no dependen del reloj.
+        var resultado = await _vaultExport.ExportAsync(id, DateTime.UtcNow, ct);
+
+        return resultado switch
+        {
+            VaultExportOutcome.NotExportable => Conflict(new
+            {
+                mensaje = "La nota no se puede exportar: tiene tarjetas sin aprobar. Aprueba todas sus tarjetas primero."
+            }),
+            VaultExportOutcome.Unchanged => Ok(new VaultExportResultDto("SinCambios")),
+            _ => Ok(new VaultExportResultDto("Escrito")),
+        };
+    }
 }

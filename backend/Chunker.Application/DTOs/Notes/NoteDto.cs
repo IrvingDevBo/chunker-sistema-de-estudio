@@ -16,4 +16,11 @@ public record NoteDto(
     List<string> Tags,
     List<NoteLinkDto> Links,
     int Cards,
-    List<Videos.VideoRefDto> Videos);
+    List<Videos.VideoRefDto> Videos,
+    // Puente al vault (Fase 1): estado de exportación de la nota. Son opcionales a propósito: solo la
+    // LISTA por tema los calcula (con una consulta en lote); en las demás respuestas van en null, que
+    // significa "no calculado aquí", no "nunca exportada".
+    string? VaultStatus = null,
+    DateTime? VaultExportedAt = null,
+    // Puente al vault (change add-vault-export): marca de material de referencia (source_kind reference).
+    bool IsReference = false);

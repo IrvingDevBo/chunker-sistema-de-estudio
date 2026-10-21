@@ -57,12 +57,22 @@ public sealed class ChunkerWebApplicationFactory : WebApplicationFactory<Program
     private readonly string _carpetaTemporal;
     private readonly string _rutaBaseTemporal;
 
+    /// <summary>
+    /// Carpeta de entrada del vault de ESTA fábrica (dentro de la carpeta temporal, se borra al final).
+    /// Los tests de exportación al vault la leen para comprobar qué se depositó.
+    /// </summary>
+    public string CarpetaVault { get; }
+
     public ChunkerWebApplicationFactory()
     {
         // Carpeta única por fábrica: aísla la base y las claves de DataProtection entre clases de test.
         _carpetaTemporal = Path.Combine(Path.GetTempPath(), "chunker-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_carpetaTemporal);
         _rutaBaseTemporal = Path.Combine(_carpetaTemporal, "chunker-test.db");
+
+        // El vault de prueba es una carpeta temporal: nunca se toca la carpeta inbox real de Obsidian.
+        CarpetaVault = Path.Combine(_carpetaTemporal, "vault-inbox");
+        Directory.CreateDirectory(CarpetaVault);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -72,6 +82,8 @@ public sealed class ChunkerWebApplicationFactory : WebApplicationFactory<Program
         // (a) Base temporal y carpeta de datos temporal (DataProtection y GoogleStateStore).
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_rutaBaseTemporal}");
         builder.UseSetting("Google:DatosPath", _carpetaTemporal);
+        // (a') Carpeta de entrada del vault temporal (sección "Vault" del puente al vault).
+        builder.UseSetting("Vault:InboxPath", CarpetaVault);
 
         // appsettings.json de la API no se copia al bin de los tests, así que la sección
         // 'Jwt' (obligatoria en Program.cs) se provee aquí. Son valores SOLO de prueba.

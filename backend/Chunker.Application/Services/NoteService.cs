@@ -28,6 +28,7 @@ public class NoteService : INoteService
     private readonly IValidator<CreateNoteDto> _createValidator;
     private readonly IValidator<UpdateNoteDto> _updateValidator;
     private readonly IValidator<SetTagsDto> _tagsValidator;
+    private readonly IVaultExportRepository _exportaciones;
 
     public NoteService(
         INoteRepository notes,
@@ -38,7 +39,8 @@ public class NoteService : INoteService
         IUnitOfWork unitOfWork,
         IValidator<CreateNoteDto> createValidator,
         IValidator<UpdateNoteDto> updateValidator,
-        IValidator<SetTagsDto> tagsValidator)
+        IValidator<SetTagsDto> tagsValidator,
+        IVaultExportRepository exportaciones)
     {
         _notes = notes;
         _topics = topics;
@@ -49,6 +51,7 @@ public class NoteService : INoteService
         _createValidator = createValidator;
         _updateValidator = updateValidator;
         _tagsValidator = tagsValidator;
+        _exportaciones = exportaciones;
     }
 
     public async Task<List<NoteDto>> GetByTopicAsync(Guid topicId, CancellationToken ct = default)
@@ -59,7 +62,33 @@ public class NoteService : INoteService
         // Con detalles (tags y enlaces): la Biblioteca los muestra en la lista.
         // Más recientes primero: lo último que dictaste es lo primero que ves.
         var notes = await _notes.ListByTopicWithDetailsAsync(topicId, ct);
-        return notes.Select(n => n.ToDto()).ToList();
+
+        // CONCEPTO: carga en LOTE (batch). POR QUÉ: el estado de exportación de cada nota necesita su fila de
+        // rastreo; traerlas en una sola consulta para todas las notas del tema evita el N+1 (una consulta por nota).
+        var filas = await _exportaciones.ListBySourceIdsAsync(notes.Select(n => n.Id).ToList(), ct);
+
+        return notes.Select(n => ConEstadoDeExportacion(n.ToDto(), n, filas)).ToList();
+    }
+
+    /// <summary>
+    /// Añade el estado de exportación a un DTO ya construido, comparando el hash ACTUAL de la nota con la fila
+    /// de SU clase (recalled-chunk o reference). El estado es derivado: se calcula al leer, no se guarda.
+    /// </summary>
+    private static NoteDto ConEstadoDeExportacion(NoteDto dto, Note nota, IReadOnlyCollection<VaultExport> filas)
+    {
+        // Buscamos la fila de la clase ACTUAL de la nota: si la nota cambió de clase, la fila vieja de la otra
+        // clase no debe contar como su último envío.
+        var clase = VaultExportService.SourceKindOf(nota);
+        var fila = filas.FirstOrDefault(f => f.SourceId == nota.Id && f.SourceKind == clase);
+        var estado = VaultExportService.GetStatus(nota, fila);
+
+        // CONCEPTO: "with" de un record copia el DTO cambiando solo los campos indicados (inmutabilidad).
+        // Fecha del último envío: se muestra también con cambios pendientes; sin fila, no hay fecha.
+        return dto with
+        {
+            VaultStatus = estado.ToDb(),
+            VaultExportedAt = fila?.ExportedAt,
+        };
     }
 
     public async Task<NoteDto> GetByIdAsync(Guid id, CancellationToken ct = default)
@@ -105,6 +134,8 @@ public class NoteService : INoteService
         note.Body = dto.Body.Trim();
         note.Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim();
         note.Difficulty = dto.Difficulty;
+        if (dto.IsReference is { } esReferencia)
+            note.IsReference = esReferencia;
         note.UpdatedAt = DateTime.UtcNow;
         note.ContentHash = ComputeContentHash(note);
 
