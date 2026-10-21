@@ -112,8 +112,24 @@ public static class VaultSourceWriter
         if (note.Topic is not null && !string.IsNullOrWhiteSpace(note.Topic.Name))
             sb.Append("topic: ").Append(Quote(note.Topic.Name)).Append('\n');
 
+        // CONCEPTO: filtro en la frontera de exportación (guarda de seguridad del vault).
+        // QUÉ: se omite el tag "flashcards" (sin distinguir mayúsculas) antes de emitir la línea tags:.
+        // POR QUÉ: "flashcards" es el único tag que activa el motor de repaso del vault; si saliera
+        // en el frontmatter, la nota se convertiría en tarjetas no deseadas. Se filtra aquí y no al
+        // crear tags porque la restricción es sobre lo que se deposita en el vault: dentro de
+        // Chunker el tag es inofensivo y el usuario puede seguir etiquetando libremente.
+        // StringComparison.OrdinalIgnoreCase: comparación ordinal (sin sorpresas culturales) e
+        // insensible a mayúsculas, para que "Flashcards" o "FLASHCARDS" tampoco se filtren.
+        // TrimStart('#'): el usuario puede escribir "#flashcards" con almohadilla. NoteService solo
+        // hace Trim() y ToLowerInvariant() sobre los tags guardados, así que el '#' inicial llega
+        // intacto hasta aquí. Se ignora al comparar (no al guardar) para no tocar la normalización
+        // de tags dentro de Chunker, y así el vault nunca recibe "#flashcards" en el frontmatter.
         // Tags ordenados (ordinal) para que la lista no dependa del orden de carga de EF.
-        var tags = note.Tags.Select(t => t.Name).OrderBy(t => t, StringComparer.Ordinal).ToList();
+        var tags = note.Tags
+            .Select(t => t.Name)
+            .Where(name => !string.Equals(name.TrimStart('#'), "flashcards", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(t => t, StringComparer.Ordinal)
+            .ToList();
         if (tags.Count > 0)
             sb.Append("tags: [").Append(string.Join(", ", tags.Select(Quote))).Append("]\n");
 

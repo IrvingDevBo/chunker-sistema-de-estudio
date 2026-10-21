@@ -180,6 +180,74 @@ public class VaultSourceWriterRecalledChunkTests
         Assert.Contains("tags: [\"alfa\", \"zeta\"]\n", mdA);
         Assert.True(mdA.IndexOf("aaaaaaaa", StringComparison.Ordinal) < mdA.IndexOf("bbbbbbbb", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Se_Omite_el_tag_flashcards_del_frontmatter_y_conserva_los_demas()
+    {
+        // QUÉ: guarda del export (spec vault-export, "El artefacto nunca incluye un tag llamado
+        // flashcards"). POR QUÉ: "flashcards" es el único tag que activa el motor de repaso del
+        // vault; si sale en el frontmatter, la nota se convierte en tarjetas no deseadas.
+        // El tag "python" debe seguir apareciendo porque es temático e inocuo.
+        var nota = CrearNota();
+        nota.Tags = new List<Tag>
+        {
+            new() { Id = Guid.NewGuid(), Name = "flashcards" },
+            new() { Id = Guid.NewGuid(), Name = "python" },
+        };
+
+        var md = VaultSourceWriter.Generate(nota);
+
+        Assert.Contains("tags: [\"python\"]\n", md);
+        Assert.DoesNotContain("flashcards", md);
+    }
+
+    [Fact]
+    public void Se_Omite_el_tag_Flashcards_con_mayusculas_porque_la_comparacion_es_insensible()
+    {
+        // QUÉ: la comparación del nombre del tag ignora mayúsculas. POR QUÉ: el vault interpreta
+        // el tag sin distinguir caso, así que "Flashcards" activaría el mismo motor de repaso que
+        // "flashcards" y también debe quedar fuera del artefacto.
+        var nota = CrearNota();
+        nota.Tags = new List<Tag>
+        {
+            new() { Id = Guid.NewGuid(), Name = "Flashcards" },
+            new() { Id = Guid.NewGuid(), Name = "python" },
+        };
+
+        var md = VaultSourceWriter.Generate(nota);
+
+        Assert.Contains("tags: [\"python\"]\n", md);
+        Assert.DoesNotContain("Flashcards", md);
+    }
+
+    [Fact]
+    public void El_Codigo_Del_Cuerpo_Viaja_Verbatim_En_Content_Sin_Alterarse()
+    {
+        // QUÉ: caracterización del escenario "El código del cuerpo viaja sin alterarse" (spec
+        // vault-export). Un cuerpo con "std::vector" y un bloque mermaid con ":::" debe salir
+        // tal cual en la sección ## Content.
+        // POR QUÉ: "::" y ":::" parecen marcadores de repaso (separador de tarjeta nativa), pero
+        // aquí son contenido legítimo. Si el export los tocara, el código del usuario quedaría
+        // corrompido y el vault lo leería distinto de lo que se escribió en Chunker.
+        // Nace en verde: el código de producción ya emite note.Body verbatim; este test solo
+        // fija ese comportamiento para que no se rompa en el futuro.
+        const string cuerpo =
+            "Usa std::vector<int> para guardar los datos.\n" +
+            "```mermaid\n" +
+            "graph LR\n" +
+            "    A[Inicio]:::paso --> B[Fin]:::paso\n" +
+            "```";
+        var nota = CrearNota();
+        nota.Body = cuerpo;
+
+        var md = VaultSourceWriter.Generate(nota);
+
+        // Se comprueba el bloque completo, incluido el ":::" y "std::" intactos, justo tras el
+        // encabezado de la sección.
+        Assert.Contains("## Content\n" + cuerpo + "\n", md);
+        Assert.Contains("std::vector<int>", md);
+        Assert.Contains("A[Inicio]:::paso --> B[Fin]:::paso", md);
+    }
 }
 
 /// <summary>
@@ -322,5 +390,103 @@ public class VaultSourceWriterFileNameTests
         // NoteMarkdownExporter) y el sufijo de la clase se mantiene intacto.
         Assert.Equal("React- Hooks (reference).md",
             VaultSourceWriter.FileName(CrearNota("React: Hooks", esReferencia: true)));
+    }
+}
+
+/// <summary>
+/// Refuerzo (pasada independiente del tester, modo B): casos borde de la guarda del tag
+/// <c>flashcards</c> y del contenido verbatim del cuerpo. Solo fijan comportamiento que el
+/// código actual ya cumple; no sustituyen a los tests del coder.
+/// </summary>
+public class VaultSourceWriterRefuerzoTests
+{
+    private static Note CrearNota(params string[] tags) => new()
+    {
+        Id = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+        Title = "Nota de refuerzo",
+        Body = "cuerpo",
+        CreatedAt = new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc),
+        Tags = tags.Select(n => new Tag { Id = Guid.NewGuid(), Name = n }).ToList(),
+    };
+
+    [Fact]
+    public void Si_flashcards_es_el_unico_tag_no_se_emite_la_linea_tags()
+    {
+        // QUÉ: con un único tag y filtrado, la lista queda vacía y NO debe aparecer "tags: []".
+        // POR QUÉ: una línea tags vacía sería ruido en el frontmatter; el contrato omite campos sin dato.
+        var md = VaultSourceWriter.Generate(CrearNota("flashcards"));
+
+        Assert.DoesNotContain("tags:", md);
+        Assert.DoesNotContain("flashcards", md);
+    }
+
+    [Fact]
+    public void Solo_se_filtra_el_nombre_exacto_flashcards_no_los_que_lo_contienen()
+    {
+        // QUÉ: "flashcards-extra" y "mis-flashcards" son tags temáticos distintos.
+        // POR QUÉ: el motor del vault solo se activa con el tag exacto; filtrar por subcadena
+        // ocultaría etiquetas legítimas del usuario sin motivo.
+        var md = VaultSourceWriter.Generate(CrearNota("flashcards-extra", "mis-flashcards"));
+
+        Assert.Contains("tags: [\"flashcards-extra\", \"mis-flashcards\"]\n", md);
+    }
+
+    [Fact]
+    public void Tag_con_espacios_se_emite_entre_comillas_sin_alterarlo()
+    {
+        // POR QUÉ: un tag multipalabra con espacio rompería el YAML sin comillas; con comillas
+        // el valor se lee como texto literal.
+        var md = VaultSourceWriter.Generate(CrearNota("machine learning"));
+
+        Assert.Contains("tags: [\"machine learning\"]\n", md);
+    }
+
+    [Fact]
+    public void Tag_con_comillas_se_escapa_para_no_romper_el_frontmatter()
+    {
+        // POR QUÉ: una comilla doble sin escapar cerraría la cadena YAML antes de tiempo.
+        var md = VaultSourceWriter.Generate(CrearNota("a\"b"));
+
+        Assert.Contains("tags: [\"a\\\"b\"]\n", md);
+    }
+
+    [Fact]
+    public void Bloque_sin_cerrar_y_codigo_inline_pegado_viajan_verbatim_en_content()
+    {
+        // QUÉ: el export no interpreta Markdown; el cuerpo tal cual va a ## Content.
+        // POR QUÉ: un fence sin cerrar no debe provocar pérdida de contenido en el artefacto.
+        const string cuerpo = "Antes de todo`x`y\n```python\nprint(1)";
+        var nota = CrearNota();
+        nota.Body = cuerpo;
+
+        var md = VaultSourceWriter.Generate(nota);
+
+        Assert.Contains("## Content\n" + cuerpo + "\n", md);
+    }
+
+    [Fact]
+    public void Bloque_mermaid_vacio_viaja_verbatim_en_content()
+    {
+        // POR QUÉ: un bloque vacío no debe colapsar ni eliminar sus delimitadores.
+        const string cuerpo = "```mermaid\n```";
+        var nota = CrearNota();
+        nota.Body = cuerpo;
+
+        var md = VaultSourceWriter.Generate(nota);
+
+        Assert.Contains("## Content\n" + cuerpo + "\n", md);
+    }
+
+    [Fact]
+    public void Tag_flashcards_con_almohadilla_se_filtra_y_conserva_los_demas()
+    {
+        // QUÉ: un tag escrito como "#flashcards" (con '#') debe tratarse igual que "flashcards".
+        // POR QUÉ: NoteService solo normaliza espacios y mayúsculas; el '#' inicial llega intacto.
+        // Si pasara al frontmatter, el vault lo leería como el tag que activa el motor de repaso,
+        // y el contrato prohíbe que el artefacto contenga "#flashcards".
+        var md = VaultSourceWriter.Generate(CrearNota("#flashcards", "python"));
+
+        Assert.DoesNotContain("#flashcards", md);
+        Assert.Contains("tags: [\"python\"]\n", md);
     }
 }
