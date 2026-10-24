@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink, matchPath, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { ThemeToggle } from '../theme/ThemeToggle'
+import { useDismiss } from './useDismiss'
 import { LibraryIcon, MoreIcon, PracticeIcon, ReviewIcon, StudyIcon } from '../icons'
 
 // Barra de navegación global (spec app-navigation).
@@ -33,14 +34,52 @@ export function AppNavigation() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  // QUÉ: ruta en la que se abrió "Más". POR QUÉ: permite cerrar el desplegable cuando la ruta
+  // cambia (ver el ajuste durante el render más abajo), igual que la hamburguesa.
+  const [moreOpenedAt, setMoreOpenedAt] = useState<string | null>(null)
+  // Hamburguesa (design D4). QUÉ: guarda la ruta en la que se abrió el menú; está abierto solo
+  // mientras la ruta siga siendo esa. POR QUÉ: así cambiar de pathname lo cierra sin un efecto
+  // que haga setState (menos renders y sin estados desincronizados).
+  const [menuOpenedAt, setMenuOpenedAt] = useState<string | null>(null)
+  const menuOpen = menuOpenedAt === pathname
+  // QUÉ: patrón "ajustar estado durante el render": si la ruta cambió, se limpian la hamburguesa y
+  // "Más". POR QUÉ: sin limpiar menuOpenedAt, volver con "atrás" a la ruta de apertura reabría el
+  // menú solo; y cerrar "Más" al cambiar de ruta por programa evita un desplegable huérfano.
+  if ((menuOpenedAt !== null && menuOpenedAt !== pathname) || (moreOpen && moreOpenedAt !== pathname)) {
+    if (menuOpenedAt !== null && menuOpenedAt !== pathname) setMenuOpenedAt(null)
+    if (moreOpen && moreOpenedAt !== pathname) setMoreOpen(false)
+  }
+  const closeMenu = () => setMenuOpenedAt(null)
+  const headerRef = useRef<HTMLElement>(null)
+  const moreRef = useRef<HTMLDivElement>(null)
+  // QUÉ: Escape y clic fuera cierran "Más" y la hamburguesa; Escape devuelve el foco al botón.
+  // POR QUÉ: spec "Los menús de la barra se cierran sin elegir" (accesibilidad de teclado).
+  useDismiss(moreRef, moreOpen, () => setMoreOpen(false))
+  useDismiss(headerRef, menuOpen, closeMenu)
 
   // "Más" se marca activa cuando la sección actual vive dentro de su menú.
   const moreActive = MORE_SECTIONS.some((s) => matchPath(s.to, pathname))
 
   return (
-    <header className="topbar">
+    <header className="topbar" ref={headerRef}>
       <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
 
+      {/* Botón de menú: solo visible bajo 768 px (CSS). */}
+      <button
+        type="button"
+        className="ghost topbar-burger"
+        aria-label="Menú"
+        aria-expanded={menuOpen}
+        aria-controls="topbar-panel"
+        onClick={() => setMenuOpenedAt(menuOpen ? null : pathname)}
+      >
+        <span aria-hidden="true">☰</span>
+      </button>
+
+      {/* QUÉ: contenedor único de secciones + tema + sesión. POR QUÉ: en pantalla ancha CSS lo
+          vuelve transparente (display: contents) y en angosta lo reubica como panel; así no se
+          duplican enlaces (design D4). */}
+      <div id="topbar-panel" className={`topbar-panel${menuOpen ? ' topbar-panel--open' : ''}`}>
       <nav className="app-nav" aria-label="Navegación principal">
         {MAIN_SECTIONS.map((s) => (
           <NavLink
@@ -55,14 +94,14 @@ export function AppNavigation() {
           </NavLink>
         ))}
 
-        <div className="app-nav-mas">
+        <div className="app-nav-mas" ref={moreRef}>
           <button
             type="button"
             className={`ghost${moreActive ? ' activa' : ''}`}
             aria-haspopup="true"
             aria-expanded={moreOpen}
             aria-current={moreActive ? 'true' : undefined}
-            onClick={() => setMoreOpen((o) => !o)}
+            onClick={() => { setMoreOpenedAt(pathname); setMoreOpen((o) => !o) }}
           >
             Más <MoreIcon className="icon" aria-hidden="true" />
           </button>
@@ -86,6 +125,7 @@ export function AppNavigation() {
         <button type="button" className="ghost" onClick={logout}>
           Cerrar sesión
         </button>
+      </div>
       </div>
     </header>
   )

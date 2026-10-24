@@ -1,6 +1,7 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -115,6 +116,11 @@ export function RoundsPage() {
   }
 
   const item = ronda?.items[idx] ?? null
+
+  // Ocultar la barra en sesión (polish-header-and-vocabulary, D5). QUÉ: solo con una ronda abierta
+  // respondiéndose (vista activa); no en la configuración ni en el detalle/historial. POR QUÉ: la
+  // ronda es recuperación activa y ya tiene su propia salida ("Terminar y cerrar ahora").
+  useHideAppNavigation(vista === 'activa' && ronda != null && item != null)
 
   /**
    * ÚNICO punto de guardado de una respuesta. Existe porque el endpoint
@@ -541,7 +547,13 @@ export function RoundsPage() {
                 ? 'Elige al menos un tema'
                 : turbo
                   ? <><TurboIcon className="icon" aria-hidden="true" /> Empezar Turbo</>
-                  : <><RoundIcon className="icon" aria-hidden="true" /> {`Empezar ronda (${seleccion.length} ${seleccion.length === 1 ? 'tema' : 'temas'})`}</>}
+                  : <><RoundIcon className="icon" aria-hidden="true" /> {
+                    /* D8 — QUÉ: si la ronda será más corta, el botón dice el número REAL de preguntas.
+                       POR QUÉ: coherente con el aviso de arriba; no se deshabilita porque una ronda corta es válida. */
+                    rondaMasCorta
+                      ? `Empezar ronda (${tarjetasDisponibles} ${tarjetasDisponibles === 1 ? 'pregunta' : 'preguntas'})`
+                      : `Empezar ronda (${seleccion.length} ${seleccion.length === 1 ? 'tema' : 'temas'})`
+                  }</>}
           </button>
         </section>
 

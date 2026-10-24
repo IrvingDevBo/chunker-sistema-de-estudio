@@ -1,5 +1,7 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -65,6 +67,11 @@ export function InterleavePage() {
 
   const cardActual: DueCard | null = sesion?.cards[idx] ?? null
 
+  // Ocultar la barra en sesión (polish-header-and-vocabulary, D5). QUÉ: mientras la sesión existe
+  // y no terminó, la barra global no se muestra. POR QUÉ: es práctica de recuperación y la barra
+  // distrae; al elegir temas o al terminar vuelve. Va antes del return condicional (reglas de hooks).
+  useHideAppNavigation(sesion != null && cardActual != null)
+
   // --- Vista de sesión activa ---
   if (sesion && cardActual) {
     return (
@@ -103,6 +110,8 @@ export function InterleavePage() {
               </>
             )}
           </div>
+          {/* Salida propia (D5): sin barra, la sesión necesita una puerta visible al tablero. */}
+          <Link to="/" className="boton-link secundario">Salir de la sesión</Link>
         </main>
       </div>
     )

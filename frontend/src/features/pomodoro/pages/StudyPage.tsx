@@ -78,7 +78,10 @@ export function StudyPage() {
     // Un cierre pendiente (ciclo cortado por emergencia o pausa vencida) no tiene estado local
     // pero sigue siendo parte del ciclo en curso: también oculta la barra. `conflicto` NO: es una
     // pantalla de decisión previa a retomar (otro dispositivo) y debe poder salirse de ella.
-    pendiente != null || (estado != null && estado.phase !== 'terminado'),
+    // Fase desconocida (polish-header-and-vocabulary, D5): solo oculta si la fase es una del ciclo
+    // y no es 'terminado'. POR QUÉ: con una fase que no se reconoce, la pantalla cae al formulario
+    // de preparación; ocultar la barra ahí dejaría al usuario sin salida.
+    pendiente != null || (estado != null && isKnownPhase(estado.phase) && estado.phase !== 'terminado'),
   )
 
   useEffect(() => {

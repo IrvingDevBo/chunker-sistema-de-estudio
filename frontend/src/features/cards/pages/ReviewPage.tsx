@@ -10,6 +10,7 @@ import { cardsService } from '../services/cardsService'
 import type { Grade, DueCard } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 import { useReviewShortcuts } from '../useReviewShortcuts'
+import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
 
 /**
  * QUÉ: texto del intervalo previsto (D4): 0 -> "hoy", 1 -> "1 día", N -> "N días".
@@ -70,6 +71,11 @@ export function ReviewPage() {
   // Progreso dentro de la tarjeta: hechas + la actual, sobre hechas + lo que queda.
   // "Otra vez" reencola la tarjeta (no suma a hechas), así que el total no cambia.
   const totalSesion = hechas + cola.length
+
+  // Ocultar la barra en sesión (polish-header-and-vocabulary, D5). QUÉ: mientras hay una tarjeta
+  // en curso (cola cargada y no terminada) la barra global no se muestra. POR QUÉ: es recuperación
+  // activa, y los enlaces de la barra son una puerta de distracción; al elegir o terminar vuelve.
+  useHideAppNavigation(!cargando && actual != null)
 
   async function rate(grade: Grade) {
     if (!actual || enviando) return
@@ -143,7 +149,7 @@ export function ReviewPage() {
             <p className="muted">
               {hechas > 0
                 ? `Repasaste ${hechas} ${hechas === 1 ? 'tarjeta' : 'tarjetas'}. El espaciado hará el resto.`
-                : 'Las tarjetas nuevas y las vencidas aparecerán aquí. Crea tarjetas desde la Biblioteca.'}
+                : 'Las tarjetas nuevas y las que toque repasar hoy aparecerán aquí. Crea tarjetas desde la Biblioteca.'}
             </p>
             <div className="acciones-nota" style={{ justifyContent: 'center' }}>
               <Link to="/" className="boton-link">Volver al tablero</Link>
@@ -213,6 +219,12 @@ export function ReviewPage() {
               </>
             )}
           </div>
+        )}
+
+        {/* Salida propia (D5): sin barra, la sesión necesita una puerta visible. Lo ya calificado
+            se guardó al calificar (rate), así que salir a mitad no pierde nada. */}
+        {actual && (
+          <Link to="/" className="boton-link secundario">Salir de la sesión</Link>
         )}
       </main>
     </div>

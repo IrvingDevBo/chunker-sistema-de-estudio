@@ -63,6 +63,65 @@ describe('AppNavigation', () => {
     expect(screen.getByRole('button', { name: /Más/ })).toHaveAttribute('aria-current', 'true')
   })
 
+  it('cierra "Más" con Escape y devuelve el foco al botón "Más"', async () => {
+    renderEn('/')
+    const mas = screen.getByRole('button', { name: /Más/ })
+    await userEvent.click(mas)
+    expect(mas).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.keyboard('{Escape}')
+    expect(mas).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('link', { name: /Métricas/ })).not.toBeInTheDocument()
+    expect(mas).toHaveFocus()
+  })
+
+  it('cierra "Más" con clic fuera', async () => {
+    renderEn('/')
+    await userEvent.click(screen.getByRole('button', { name: /Más/ }))
+    await userEvent.click(screen.getByText('Tablero'))
+    expect(screen.queryByRole('link', { name: /Métricas/ })).not.toBeInTheDocument()
+  })
+
+  // Hamburguesa (D4). En jsdom no hay media query: el botón existe en el DOM y el CSS decide
+  // si se ve. Se prueba el estado accesible, el contenido del panel y el cierre.
+  it('el botón de menú declara aria-expanded y aria-controls hacia el panel', async () => {
+    renderEn('/')
+    const burger = screen.getByRole('button', { name: /^Menú$/ })
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+    const panelId = burger.getAttribute('aria-controls')
+    expect(panelId).toBeTruthy()
+    const panel = document.getElementById(panelId!)!
+    expect(panel).toContainElement(screen.getByRole('navigation', { name: /principal/i }))
+    expect(panel).toContainElement(screen.getByRole('button', { name: /Cerrar sesión/ }))
+    expect(panel).toContainElement(screen.getByRole('button', { name: /modo (claro|oscuro)/i }))
+    expect(panel).toContainElement(screen.getByRole('button', { name: /Más/ }))
+    await userEvent.click(burger)
+    expect(burger).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).toHaveClass('topbar-panel--open')
+  })
+
+  it('las secciones se renderizan una sola vez (un enlace por sección)', () => {
+    renderEn('/')
+    expect(screen.getAllByRole('link', { name: /Biblioteca/ })).toHaveLength(1)
+  })
+
+  it('elegir una sección cierra el menú', async () => {
+    renderEn('/')
+    const burger = screen.getByRole('button', { name: /^Menú$/ })
+    await userEvent.click(burger)
+    await userEvent.click(screen.getByRole('link', { name: /Biblioteca/ }))
+    expect(screen.getByText('Pagina de biblioteca')).toBeInTheDocument()
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('el menú se cierra con Escape devolviendo el foco al botón de menú', async () => {
+    renderEn('/')
+    const burger = screen.getByRole('button', { name: /^Menú$/ })
+    await userEvent.click(burger)
+    await userEvent.keyboard('{Escape}')
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+    expect(burger).toHaveFocus()
+  })
+
   it('ofrece ir al inicio, alternar el tema y cerrar sesión', async () => {
     renderEn('/bancos')
     await userEvent.click(screen.getByRole('link', { name: /Chunker/ }))
