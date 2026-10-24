@@ -13,8 +13,18 @@
      siguen con el hex de la spec. */
   --accent-text: var(--accent-hover);
   --danger-text: #fb8585;
+  --success-text: var(--green);
+  --amber-text: var(--amber);
   --info-text: #60a5fa;
   --project-text: #cf8a6e;
+  /* Borde de CONTROLES (inputs, selects, botones secundarios): >= 3:1 contra tarjeta y caja
+     (spec visual-theme, "Límites de controles distinguibles"). --border sigue siendo el
+     separador decorativo, más sutil a propósito (jerarquía por luz). */
+  --control-border: #7c8697;
+  /* Anillo de foco de dos tonos: anillo (--focus-ring) + halo (--focus-halo) que lo separa
+     de un relleno teal. En oscuro: anillo claro y halo casi negro. */
+  --focus-ring: var(--text);
+  --focus-halo: #080b0d;
   --accent-hover: color-mix(in srgb, var(--accent) 62%, white);
   /* Escalera de luz página -> tarjeta -> caja: cada nivel sube un paso de luminosidad
      (mezcla con el texto) para que la jerarquía se lea por luz, no por bordes. */
@@ -52,6 +62,10 @@
   /* Tipografía: 6 tamaños + 3 pesos */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
+  /* Anchos por tipo de pantalla (D12): formulario, lectura y tablero/lista. */
+  --width-form: 40rem;
+  --width-reading: 70ch;
+  --width-wide: 1180px;
   --text-base: 1rem;
   --text-md: 1.125rem;
   --text-lg: 1.375rem;
@@ -120,10 +134,20 @@
     --info: #1d4ed8;
     --project: #9a5a3f;
     --shadow: rgba(23, 35, 38, 0.15);
-    --accent-text: var(--accent);
-    --danger-text: var(--danger);
+    /* Variantes de TEXTO en claro (AA >= 4,5:1 sobre tarjeta y caja); los rellenos no cambian.
+       Mantener sincronizado con el bloque [data-theme='light']. */
+    --accent-text: #0c5e58;
+    --danger-text: #991b1b;
+    --success-text: #166534;
+    --amber-text: #92400e;
     --info-text: var(--info);
-    --project-text: var(--project);
+    --project-text: #80452f;
+    --control-border: #5a6a6a;
+    --focus-ring: var(--text);
+    --focus-halo: #ffffff;
+    /* Código en claro: pareja clara con AA (D11); en oscuro se queda la oscura. */
+    --code-bg: #f4f7f7;
+    --code-text: #172326;
     color-scheme: light;
   }
 }
@@ -144,10 +168,17 @@
   --info: #1d4ed8;
   --project: #9a5a3f;
   --shadow: rgba(23, 35, 38, 0.15);
-  --accent-text: var(--accent);
-  --danger-text: var(--danger);
+  --accent-text: #0c5e58;
+  --danger-text: #991b1b;
+  --success-text: #166534;
+  --amber-text: #92400e;
   --info-text: var(--info);
-  --project-text: var(--project);
+  --project-text: #80452f;
+  --control-border: #5a6a6a;
+  --focus-ring: var(--text);
+  --focus-halo: #ffffff;
+  --code-bg: #f4f7f7;
+  --code-text: #172326;
   color-scheme: light;
 }
 
@@ -185,6 +216,14 @@ a {
   font-size: var(--text-sm);
 }
 
+/* QUÉ: un PÁRRAFO apagado es una descripción para leer, así que va a --text-base; el .muted en
+   línea (span, etiquetas) sigue siendo metadato a --text-sm. POR QUÉ: LHTL ficha 14 / spec
+   visual-theme: el texto de lectura no se encoge. :where() deja la especificidad en 0 para que
+   cualquier regla más específica de un párrafo concreto (p. ej. .progreso-tarjeta) siga ganando. */
+:where(p).muted {
+  font-size: var(--text-base);
+}
+
 .error {
   color: var(--danger-text);
   font-size: var(--text-sm);
@@ -216,16 +255,17 @@ label {
 
 input {
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   color: var(--text);
   padding: var(--space-3) var(--space-3);
   font-size: var(--text-base);
 }
 
+/* El foco de teclado lo dibuja la regla global :focus-visible (anillo + halo, >= 3:1):
+   aquí solo se refuerza el borde, sin un outline propio que la pise. */
 input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  border-color: var(--accent-text);
 }
 
 input[type='color'] {
@@ -250,14 +290,18 @@ button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent-fill) 80%, black);
 }
 
+/* QUÉ: deshabilitado = apagado en color + más transparente + cursor de prohibido.
+   POR QUÉ: la sola opacidad 0.6 se confundía con un botón habilitado (spec visual-theme,
+   "Estados de los controles reconocibles"); desaturar quita el teal que invita a pulsar. */
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
+  filter: grayscale(1);
   cursor: not-allowed;
 }
 
 button.ghost {
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   color: var(--muted);
   font-weight: var(--fw-semibold);
 }
@@ -267,9 +311,29 @@ button.ghost:hover:not(:disabled) {
   color: var(--text);
 }
 
-button.ghost.danger:hover:not(:disabled) {
-  border-color: var(--danger);
+/* QUÉ: variante de peligro VISIBLE de entrada (texto y borde rojos), no solo al pasar el
+   puntero. POR QUÉ: Eliminar (materia, tarjeta, nota) debe leerse como destructivo antes de
+   interactuar (spec visual-theme, "Estados de los controles reconocibles"). */
+button.ghost.danger {
+  border-color: var(--danger-text);
   color: var(--danger-text);
+}
+
+button.ghost.danger:hover:not(:disabled) {
+  border-color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger-text);
+}
+
+/* ---------- Foco de teclado (spec visual-theme, "Foco de teclado visible") ----------
+   QUÉ: indicador de foco global de DOS tonos: un halo (--focus-halo) pegado al control y un
+   anillo (--focus-ring) por fuera. POR QUÉ: ningún color único alcanza 3:1 a la vez contra el
+   fondo de la página y contra un relleno teal; el halo se separa del teal y el anillo de la
+   página, y ambos se miden en tokenContrast.test.ts. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-halo);
 }
 
 /* ---------- Layout de autenticación ---------- */
@@ -333,6 +397,65 @@ button.ghost.danger:hover:not(:disabled) {
 
 .topbar > .brand + .theme-toggle {
   margin-left: auto;
+}
+
+/* Barra de navegación global (app-navigation, polish-ui-and-ux D1).
+   QUÉ: el layout autenticado apila la barra y la página; la página rellena el resto.
+   POR QUÉ: cada página trae su propio .page con min-height:100vh; dentro del layout eso
+   haría scroll de más, así que aquí se anula y la página solo ocupa el espacio sobrante. */
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-layout > .page {
+  min-height: 0;
+  flex: 1;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-4);
+  margin-right: auto;
+  flex-wrap: wrap;
+}
+
+.app-nav a,
+.app-nav .ghost {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Sección activa: subrayado grueso + negrita, no solo color (el estado no depende del tono). */
+.app-nav a.activa,
+.app-nav .ghost.activa {
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.app-nav-mas {
+  position: relative;
+}
+
+.app-nav-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 11rem;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
 }
 
 .auth-card > .theme-toggle {
@@ -409,10 +532,6 @@ button.ghost.danger:hover:not(:disabled) {
 /* Tablero en pantalla ancha (≥900px): "Listo para estudiar" y "Nueva materia" a la
    izquierda, las materias/proyectos a la derecha, las cifras arriba a todo el ancho y
    "Otros" al pie. En móvil el contenido sigue en columna, como antes. */
-.content.tablero {
-  width: min(1180px, 100%);
-}
-
 @media (min-width: 900px) {
   .content.tablero {
     display: grid;
@@ -504,7 +623,7 @@ button.ghost.danger:hover:not(:disabled) {
 select,
 textarea {
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   color: var(--text);
   padding: var(--space-3) var(--space-3);
@@ -514,8 +633,7 @@ textarea {
 
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  border-color: var(--accent-text);
 }
 
 textarea {
@@ -527,8 +645,25 @@ textarea {
   color: var(--text);
 }
 
-.content.estrecho {
-  width: min(640px, 100%);
+/* QUÉ: el tipo de ancho que cada pantalla declara en su <main className="content ...">.
+   POR QUÉ (D12): form = pocos campos (40rem, igual que el antiguo "estrecho"); reading =
+   texto largo con ~70 caracteres por línea; wide = tableros y listas que aprovechan la
+   pantalla. Tokens, no píxeles sueltos, para cambiar el criterio en un solo lugar. */
+.content.width-form {
+  width: min(var(--width-form), 100%);
+}
+
+.content.width-reading {
+  width: min(var(--width-reading), 100%);
+}
+
+.content.width-wide {
+  width: min(var(--width-wide), 100%);
+}
+
+/* El cuerpo de una nota se lee en columna de lectura aunque su pantalla sea ancha. */
+.nota-detalle {
+  max-width: var(--width-reading);
 }
 
 .content.centrado {
@@ -644,13 +779,17 @@ textarea {
   gap: var(--space-4);
 }
 
+/* QUÉ: la etiqueta de estado/contador es TEXTO informativo: sin relleno, sin borde y sin forma
+   de píldora (la forma de botón). POR QUÉ: "aprobado" junto a "Devolver a la práctica" se
+   leía como un segundo botón (spec visual-theme, "Estados de los controles reconocibles");
+   el punto medio y el peso regular lo marcan como dato, no como acción. */
 .chip {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-4);
+  display: inline-block;
+  padding: var(--space-1) 0;
+  margin-inline-start: var(--space-2);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-regular);
 }
 
 .chip-alerta {
@@ -686,7 +825,7 @@ textarea {
 }
 
 .privacidad {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 button.mic {
@@ -828,6 +967,34 @@ button.mic.activo {
 
 /* ==================== Fase 2 — Biblioteca / chunking ==================== */
 
+/* Clases que quedaron sin CSS (polish-ui-and-ux 9.1): estilos mínimos y coherentes. */
+.estado-vacio-biblioteca {
+  padding: var(--space-4);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-lg);
+}
+
+.estado-vacio-biblioteca ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Estimación del tema: etiqueta visible encima del campo, no un placeholder. */
+.etiqueta-estimacion {
+  max-width: 16rem;
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
+/* Zona de peligro (Eliminar materia): separada del resto y con borde de peligro. */
+.zona-peligro {
+  margin-top: var(--space-8);
+  border-color: var(--danger-text);
+}
+
 .cta-botones {
   display: flex;
   gap: var(--space-3);
@@ -856,7 +1023,7 @@ button.mic.activo {
    el texto blanco quedaba invisible. */
 .boton-link.secundario {
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   color: var(--text);
 }
 
@@ -963,6 +1130,17 @@ button.mic.activo {
   color: var(--danger-text);
 }
 
+/* QUÉ: ✕ destructivo de tarjeta: más grande (área de toque mínima) y separado del lápiz, en rojo
+   de entrada. POR QUÉ: pegado al lápiz y del mismo tamaño se borraba por error (spec
+   visual-theme, "Estados de los controles reconocibles"). */
+button.chip-x.danger {
+  min-width: 2rem;
+  min-height: 2rem;
+  margin-left: var(--space-4);
+  font-size: var(--text-lg);
+  color: var(--danger-text);
+}
+
 .tags-editor input {
   width: 130px;
   padding: var(--space-2) var(--space-3);
@@ -1055,7 +1233,10 @@ button.calif {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  min-width: 90px;
+  min-width: 120px;
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-md);
 }
 
 button.calif.otra-vez { border-color: var(--grade-again); }
@@ -1099,7 +1280,7 @@ button.calif:hover:not(:disabled) {
   flex-direction: column;
   gap: var(--space-1);
   flex: 1;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .card-meta {
@@ -1130,7 +1311,7 @@ button.calif:hover:not(:disabled) {
   overflow-y: auto;
   border-top: 1px solid var(--border);
   padding-top: var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .link-boton {
@@ -1196,6 +1377,29 @@ input[type='file'] {
 /* QUÉ: cifras chicas y apagadas. POR QUÉ: invertir la jerarquía (1.1): las métricas
    dejan de ser lo más grande del hub y la acción de estudio pasa a dominar; despriorizar
    el producto también en lo visual (LHTL ficha 14). */
+/* QUÉ: en el tablero (columna lateral estrecha) las cifras van en cuadrícula de 2 columnas, con
+   número y etiqueta alineados al inicio, y los accesos de abajo con el MISMO ancho. POR QUÉ: con
+   flex + space-between las cifras quedaban escalonadas y los botones de anchos distintos
+   (polish-ui-and-ux 8.2). */
+.hoy-global .stats-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-4);
+}
+
+.hoy-global .stat {
+  align-items: flex-start;
+}
+
+.hoy-global .cta-botones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.hoy-global .boton-link {
+  text-align: center;
+}
+
 .stat-numero {
   font-size: var(--text-sm);
   color: var(--muted);
@@ -1248,7 +1452,7 @@ input[type='file'] {
   background: var(--accent-bg, var(--accent-soft));
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text);
 }
@@ -1268,7 +1472,7 @@ input[type='file'] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   border: 1px dashed var(--accent-border, var(--accent-line));
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text);
 }
@@ -1393,7 +1597,7 @@ input[type='file'] {
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
   margin-top: var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 /* Recompensa ampliada en el cierre del pomodoro */
@@ -1455,7 +1659,7 @@ input[type='file'] {
   background: color-mix(in srgb, var(--amber) 12%, transparent);
   border: 1px solid var(--amber);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.5;
   text-align: left;
 }
@@ -1499,7 +1703,7 @@ input[type='file'] {
 /* ============================ Fase 6: Bancos y Rondas ============================ */
 
 .ok {
-  color: var(--green);
+  color: var(--success-text);
   font-size: var(--text-sm);
   margin: var(--space-2) 0 0;
 }
@@ -1672,7 +1876,7 @@ input[type='file'] {
   border-left: 3px solid var(--accent);
   background: var(--surface-2);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   text-align: left;
 }
 
@@ -1695,6 +1899,12 @@ input[type='file'] {
   line-height: 1.5;
   white-space: pre;
   color: var(--code-text);
+  /* D11 (note-rich-content): <code> de BLOQUE para que el line-height propio mande y no
+     herede el del texto de la nota (evita el renglón vacío entre líneas). Ligaduras en
+     "none": apaga también calt, con el que Cascadia Code dibuja <= como ≤; el código debe
+     verse tal como se escribió. */
+  display: block;
+  font-variant-ligatures: none;
 }
 /* Botón Copiar: esquina superior derecha. Va absoluto como la etiqueta de lenguaje,
    que se desplaza a su izquierda para no quedar debajo del botón. */
@@ -1704,6 +1914,9 @@ input[type='file'] {
   right: 0.5rem;
   padding: 0.1rem 0.5rem;
   font-size: var(--text-xs);
+  /* Contraste: borde de control (3:1) y texto AA sobre el fondo del bloque, en ambos temas. */
+  border-color: var(--control-border);
+  color: var(--accent-text);
 }
 .bloque-codigo-lang {
   position: absolute;
@@ -1750,7 +1963,7 @@ input[type='file'] {
 
 .cierre-comparacion { margin: var(--space-1) 0 var(--space-3); }
 .cierre-comparacion.excedido,
-.excedido { color: var(--amber); }
+.excedido { color: var(--amber-text); }
 
 .cierre-logrado {
   display: flex;
@@ -1760,6 +1973,15 @@ input[type='file'] {
 .cierre-logrado .activo,
 .vista-toggle .activo,
 .tipo-materia .activo {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  color: var(--text);
+}
+
+/* QUÉ: el tipo actual (Materia/Proyecto) se marca en la página de la materia.
+   POR QUÉ: el control se mudó de la Biblioteca (.tipo-materia) a SubjectPage y el estilo
+   "activo" no lo seguía: ningún botón se veía como el elegido (aria-pressed sí estaba). */
+.configuracion-materia button.activo {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
   color: var(--text);
@@ -1902,7 +2124,7 @@ input[type='file'] {
 .sugerencia-pie { font-size: var(--text-sm); margin: 0; }
 
 .urgencia-vencido { border-color: var(--danger); color: var(--danger-text); }
-.urgencia-atiempo { border-color: var(--amber); color: var(--amber); }
+.urgencia-atiempo { border-color: var(--amber); color: var(--amber-text); }
 .urgencia-opcional { color: var(--muted); }
 
 .evidencia-resumen {
@@ -2097,14 +2319,43 @@ input[type='file'] {
    ni transición a propósito: una señal fija no se habitúa ni distrae. El campo
    de trabajo (textarea/tarjeta) NO se toca: queda calmo. */
 .focus-signal {
+  /* polish-ui-and-ux (3.6): NO es un control. Antes era un bloque teal relleno con
+     texto blanco y se leía como botón; ahora es solo una línea de texto teal, sin
+     relleno, sin borde, sin hover y con cursor por defecto. Sigue estática. */
   align-self: stretch;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--accent-fill);
-  color: #fff;
+  padding: var(--space-1) 0;
+  background: none;
+  color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: var(--fw-bold);
   text-align: center;
+  cursor: default;
+  user-select: none;
+}
+
+/* Progreso de la sesión dentro de la tarjeta ("2 de 4"); discreto, bajo la señal. */
+.progreso-tarjeta {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+/* Pista de teclado dentro de los botones de calificación (design D5). */
+button.calif kbd {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* Intervalo previsto (solo tarjetas nuevas), en una segunda línea del botón. */
+button.calif .calif-intervalo {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 /* --- Modal informativo de materia (ui-hub-jerarquia-y-cierre-guiado, 4.4) ---
@@ -2216,4 +2467,15 @@ input[type='file'] {
 
 .cierre-ronda-metodo {
   margin-top: var(--space-2);
+}
+
+/* Íconos de interfaz (D10): 1em para escalar con el texto, trazo 2 y alineados a la línea
+   base. POR QUÉ: un tamaño relativo al texto evita íconos desproporcionados en botones y
+   títulos sin fijar píxeles. */
+.icon {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
 }
