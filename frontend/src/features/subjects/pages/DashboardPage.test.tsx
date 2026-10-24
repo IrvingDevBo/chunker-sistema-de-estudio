@@ -427,3 +427,38 @@ describe('DashboardPage — "+ Nueva materia" junto a "Mis materias"', () => {
     expect(screen.queryByPlaceholderText(/Ej\. React/i)).not.toBeInTheDocument()
   })
 })
+
+// Tarea 4.3 (D14): Materias/Proyectos como pestañas accesibles; la tarjeta de la lista es el tabpanel.
+describe('DashboardPage — Materias y Proyectos como pestañas', () => {
+  it('muestra un tablist con dos pestañas y marca la activa con aria-selected (sin aria-pressed)', async () => {
+    subjectsParaTest = [materiaSinAgenda, { ...materiaSinAgenda, id: 'p1', name: '[TEST] Proy', type: 'Trabajo' }]
+    localStorage.clear()
+    await renderDashboard()
+    expect(screen.getByRole('tablist', { name: /materias o proyectos/i })).toBeInTheDocument()
+    const materias = screen.getByRole('tab', { name: /Materias/ })
+    const proyectos = screen.getByRole('tab', { name: /Proyectos/ })
+    expect(materias).toHaveAttribute('aria-selected', 'true')
+    expect(proyectos).toHaveAttribute('aria-selected', 'false')
+    expect(materias).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('la tarjeta de la lista es el tabpanel, nombrado por la pestaña activa', async () => {
+    subjectsParaTest = [materiaSinAgenda, { ...materiaSinAgenda, id: 'p1', name: '[TEST] Proy', type: 'Trabajo' }]
+    localStorage.clear()
+    await renderDashboard()
+    const panel = screen.getByRole('tabpanel')
+    expect(panel).toHaveAccessibleName(/Materias/)
+    expect(panel).toHaveTextContent('[TEST] Sin agenda')
+  })
+
+  it('al elegir Proyectos con clic o con flecha derecha, el panel cambia a proyectos', async () => {
+    subjectsParaTest = [materiaSinAgenda, { ...materiaSinAgenda, id: 'p1', name: '[TEST] Proy', type: 'Trabajo' }]
+    localStorage.clear()
+    const user = userEvent.setup()
+    await renderDashboard()
+    screen.getByRole('tab', { name: /Materias/ }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: /Proyectos/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('[TEST] Proy')
+  })
+})

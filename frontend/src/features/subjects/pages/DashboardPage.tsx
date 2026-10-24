@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { formatDate } from '../../../shared/dates/dates'
 import { plansService } from '../../plans/services/plansService'
 import type { DailyPlan } from '../../plans/types'
+import { Tabs, panelId, tabId } from '../../../shared/components/Tabs'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { statsService, type Stats } from '../../stats/services/statsService'
 import { studyService } from '../../study/services/studyService'
@@ -76,7 +77,10 @@ function ListaSubjects({
   notasSinTarjetas,
   vacio,
   alta,
+  panelPestana,
 }: {
+  /** Pestaña que este panel representa; si existe, la tarjeta es el tabpanel (D14). */
+  panelPestana?: PestanaHub
   vacio: string
   alta: ReactNode
   titulo: ReactNode
@@ -88,7 +92,14 @@ function ListaSubjects({
   // local y descartable; el modal es solo lectura, no cambia datos (4.3).
   const [abierta, setAbierta] = useState<Subject | null>(null)
   return (
-    <section className="card">
+    <section
+      className="card"
+      {...(panelPestana && {
+        role: 'tabpanel',
+        id: panelId('hub'),
+        'aria-labelledby': tabId('hub', panelPestana),
+      })}
+    >
       <h2>{titulo}</h2>
       {items.length === 0 && <p className="muted">{vacio}</p>}
       <ul className="subjects-grid">
@@ -181,6 +192,8 @@ export function DashboardPage() {
   const materias = ordenarPorUrgencia(subjects.filter((s) => s.type !== 'Trabajo'))
   const proyectos = subjects.filter((s) => s.type === 'Trabajo')
   const destinoContinuar = pickContinueSubject(subjects)
+  // Las pestañas (y el tabpanel que enlaza a ellas) solo existen cuando hay algo que listar.
+  const hayPestanas = !loading && !error && subjects.length > 0
 
   // Seguimiento (PRD §5.7): racha, repasos de hoy, totales.
   const [stats, setStats] = useState<Stats | null>(null)
@@ -245,7 +258,7 @@ export function DashboardPage() {
   const altaNode = (
     <div className="nueva-materia">
       {!mostrarAlta ? (
-        <button type="button" className="ghost" onClick={() => setMostrarAlta(true)}>
+        <button type="button" className="secundario" onClick={() => setMostrarAlta(true)}>
           + Nueva materia
         </button>
       ) : (
@@ -255,7 +268,7 @@ export function DashboardPage() {
         {type === 'Trabajo' ? (
           <>
             Un <strong>proyecto</strong> usa el mismo ciclo, pero cada bloque abre
-            declarando un objetivo y cierra con bitácora y pendientes:
+            declarando un objetivo y cierra con registro y pendientes:
             Proyecto → Tarea → bloques de trabajo.
           </>
         ) : (
@@ -285,7 +298,7 @@ export function DashboardPage() {
           onClick={() => setType('Trabajo')}
         >
           <ProjectIcon className="icon" aria-hidden="true" /> Proyecto
-          <span className="muted">Trabajar (objetivo y bitácora)</span>
+          <span className="muted">Trabajar (objetivo y registro)</span>
         </button>
       </div>
 
@@ -329,6 +342,13 @@ export function DashboardPage() {
             <p className="muted">
               25 min de foco → 5 de notas de memoria → 3 sin pantalla. Solo empieza.
             </p>
+            {/* Fase 11.5: el ritual escrito. Discreto a propósito — se busca una vez,
+                cuando no recuerdas en qué orden va cada cosa.
+                QUÉ/POR QUÉ (D11): vive DENTRO del bloque de texto, bajo la descripción,
+                para no ocupar una fila propia del flex-wrap del hero. */}
+            <p className="muted enlace-ritual">
+              <Link to="/metodologia#flujos">¿Cómo se usa esto?</Link>
+            </p>
           </div>
           <div className="cta-botones">
             {/* QUÉ: puerta canónica (5.2). POR QUÉ: una sola acción primaria que retoma la
@@ -348,11 +368,6 @@ export function DashboardPage() {
               <VideoIcon className="icon" aria-hidden="true" /> Videos
             </Link>
           </div>
-          {/* Fase 11.5: el ritual escrito. Discreto a propósito — se busca una
-              vez, cuando no recuerdas en qué orden va cada cosa. */}
-          <p className="muted enlace-ritual">
-            <Link to="/metodologia#flujos">¿Cómo se usa esto?</Link>
-          </p>
         </section>
 
         {/* 1.2: orden de lectura = acción de estudio (arriba) → materias → stats y alta
@@ -373,25 +388,20 @@ export function DashboardPage() {
           </section>
         )}
 
-        {!loading && !error && subjects.length > 0 && (
-          <div className="vista-toggle" role="group" aria-label="Ver materias o proyectos">
-            <button
-              type="button"
-              className={`ghost pequeno ${pestana === 'Materias' ? 'activo' : ''}`}
-              aria-pressed={pestana === 'Materias'}
-              onClick={() => elegirPestana('Materias')}
-            >
-              <SubjectIcon className="icon" aria-hidden="true" /> Materias · {materias.length}
-            </button>
-            <button
-              type="button"
-              className={`ghost pequeno ${pestana === 'Proyectos' ? 'activo' : ''}`}
-              aria-pressed={pestana === 'Proyectos'}
-              onClick={() => elegirPestana('Proyectos')}
-            >
-              <ProjectIcon className="icon" aria-hidden="true" /> Proyectos · {proyectos.length}
-            </button>
-          </div>
+        {hayPestanas && (
+          // QUÉ: pestañas accesibles (D14) unidas a la tarjeta de la lista, que es su tabpanel.
+          // POR QUÉ: reemplaza el grupo de botones con aria-pressed; el lector anuncia la
+          // pestaña seleccionada y el teclado usa flechas/Home/End (patrón WAI-ARIA).
+          <Tabs
+            label="Ver materias o proyectos"
+            idPrefix="hub"
+            selectedId={pestana}
+            onSelect={(id) => elegirPestana(id as PestanaHub)}
+            tabs={[
+              { id: 'Materias', label: <><SubjectIcon className="icon" aria-hidden="true" /> Materias</>, count: materias.length },
+              { id: 'Proyectos', label: <><ProjectIcon className="icon" aria-hidden="true" /> Proyectos</>, count: proyectos.length },
+            ]}
+          />
         )}
 
         {pestana === 'Materias' ? (
@@ -402,6 +412,7 @@ export function DashboardPage() {
             notasSinTarjetas={sinTarjetas?.notes ?? []}
             vacio="Todavía no tienes materias. Crea una abajo."
             alta={altaNode}
+            panelPestana={hayPestanas ? 'Materias' : undefined}
           />
         ) : (
           <ListaSubjects
@@ -411,6 +422,7 @@ export function DashboardPage() {
             notasSinTarjetas={sinTarjetas?.notes ?? []}
             vacio="Todavía no tienes proyectos. Crea uno abajo."
             alta={altaNode}
+            panelPestana={hayPestanas ? 'Proyectos' : undefined}
           />
         )}
         </div>
