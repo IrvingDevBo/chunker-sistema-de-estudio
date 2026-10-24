@@ -41,3 +41,27 @@ La pantalla para elegir qué repasar SHALL incluir un aviso breve de que repasar
 
 - **WHEN** el usuario abre la pantalla "¿Qué repasamos?"
 - **THEN** ve el aviso de evitar repetir en piloto automático junto a la acción principal de repasar
+
+### Requirement: Materias y Proyectos como pestañas
+
+El tablero SHALL presentar la elección entre Materias y Proyectos como pestañas unidas a la tarjeta de la lista: la pestaña activa SHALL verse unida a la tarjeta y la inactiva, en segundo plano. Las pestañas SHALL manejarse con el teclado según el patrón de pestañas accesible: Tab entra solo a la pestaña activa, las flechas izquierda y derecha cambian de pestaña y Home/End van a la primera y a la última. Los lectores de pantalla SHALL anunciar cuál está seleccionada.
+
+#### Scenario: Ver la pestaña activa
+
+- **WHEN** el usuario abre el tablero con la vista de Materias
+- **THEN** la pestaña "Materias" está seleccionada y se ve unida a la tarjeta "Mis materias", y "Proyectos" queda en segundo plano
+
+#### Scenario: Cambiar con las flechas
+
+- **WHEN** el foco está en la pestaña "Materias" y el usuario pulsa la flecha derecha
+- **THEN** se selecciona "Proyectos", recibe el foco y la tarjeta muestra los proyectos
+
+#### Scenario: Tab entra solo a la pestaña activa
+
+- **WHEN** el usuario recorre el tablero con Tab
+- **THEN** el foco pasa por la pestaña seleccionada y salta la otra
+
+#### Scenario: Home y End
+
+- **WHEN** el foco está en una pestaña y el usuario pulsa End
+- **THEN** se selecciona la última pestaña; con Home, la primera

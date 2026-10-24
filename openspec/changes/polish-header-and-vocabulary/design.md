@@ -27,7 +27,8 @@ Ver proposal.md (Why). Estado actual relevante, leído del código:
 ## Decisions
 
 **D1. Tokens nuevos de la escalera (valores validados en la vista previa en vivo).**
-- **Claro:** `--bg: color-mix(accent 7%, #dfe8e7)`, `--surface: color-mix(accent 6%, #f6faf9)`, `--surface-2: color-mix(accent 9%, #ffffff)`, `--border: color-mix(accent 16%, #cdd8d6)`, `--shadow: rgba(23,35,38,.10)`.
+- **Claro:** `--bg: color-mix(accent 7%, #d2dddc)`, `--surface: color-mix(accent 5%, #edf4f3)`, `--surface-2: color-mix(accent 5%, #ffffff)`, `--border: color-mix(accent 16%, #cdd8d6)`, `--shadow: rgba(23,35,38,.10)`. L* aproximado: página 84.3, tarjeta 93.1 (+8.9), caja 97.3 (+4.1).
+- *Corrección durante el apply (2026-10-24):* los valores originales (`7% #dfe8e7` / `6% #f6faf9` / `9% #ffffff`) no cumplían la spec: la tarjeta subía solo 6.75 L* sobre la página (se pide ≥ 8) y la caja interna quedaba a 0.3 L* de la tarjeta (se pide ≥ 3.5, escenario "Las cajas no se funden con el fondo"). Irving comparó cuatro variantes en vivo, en ambos temas, y eligió estos valores.
 - **Oscuro:** `--surface` `bg 90% / text`, `--surface-2` `83 %`, `--border` `74 %`.
 - Se cambian los dos bloques claros a la vez.
 - *Alternativa descartada:* tarjetas con 3 % de tinte. Irving eligió 6 % para respetar la decisión de "fondo teñido" y el fix `fix-tinte-fondo-modo-claro`.
@@ -83,15 +84,51 @@ Ver proposal.md (Why). Estado actual relevante, leído del código:
 - Hero: el enlace "¿Cómo se usa esto?" pasa **dentro** del bloque de texto de la izquierda, debajo de la descripción, para no ocupar una fila propia del `flex-wrap`.
 - `.app-nav-menu a` con padding vertical.
 - `.nota-cabecera:hover` con selector más específico que `button:hover:not(:disabled)`, para mantener texto legible.
+- `.subject-card-abrir:hover` (el nombre de la materia en su tarjeta): mismo problema y misma causa. Hoy la regla global le pinta el fondo teal oscuro detrás del texto. Se arregla igual: selector más específico, fondo transparente y color heredado.
+- Hero: el botón "Videos" pasa a `inline-flex` con `align-items: center` y `gap`. Hoy es `display: block` estirado a la altura de "Continuar", así que el texto queda pegado arriba.
+
+**D12. Jerarquía de botones en tres niveles (valores validados en vivo, en ambos temas).**
+- **Primario** ("Continuar", "Empezar"): teal sólido como hoy, más relieve: borde inferior de 3 px con el acento mezclado con negro, y sombra con un halo teal. En hover sube 1 px y crece la sombra; en `:active` se hunde 1 px.
+- **Secundario** (`.boton-link.secundario` y `button.secundario`: Videos, Repasar hoy, Intercalar, Planificar mañana, Importar, Puente, Metodología, Ajustes y "+ Nueva materia"):
+  - En reposo: fondo `color-mix(accent 12%, --surface)` (14 % en oscuro), borde `color-mix(accent 40%, --control-border)`, borde inferior de 2 px más teñido (55 %) y sombra leve.
+  - En hover, modo claro: fondo `accent 20%` y sube 1 px.
+  - En hover, modo oscuro: **se ilumina**. Fondo `color-mix(accent 30%, --surface-2)`, borde brillante, texto blanco y halo. *Por qué distinto:* en oscuro, mezclar teal con la superficie oscura apenas cambiaba (o incluso oscurecía), e Irving no notaba el hover.
+- **Terciario** (`.ghost`: Cerrar sesión, Más, chips): solo borde, como hoy.
+- Con `prefers-reduced-motion: reduce` no hay desplazamiento: queda solo el cambio de color y de sombra.
+- *Modifica `visual-theme` "Acento teal racionado":* hasta ahora los secundarios debían ser neutros. Con el borde solo, Irving no los leía como pulsables. La regla pasa a "acento **sólido** solo en la acción principal; los secundarios pueden llevar un tinte diluido (≤ 15 %)".
+- *Alternativas descartadas:* transparente con borde (pierde la lectura de botón), "elevado" neutro (sin carácter) y contorno teal (compite con "Continuar").
+
+**D13. Tarjeta de materia elevable.**
+- En reposo, sombra leve.
+- En `.subject-card-abrible:hover`: sube 2 px, la sombra crece, el borde se tiñe (`accent 45%`) y el nombre se subraya.
+- No se toca el fondo, para conservar el tinte de cada materia (`subject-tint`).
+- *Por qué:* el cuerpo de la tarjeta ya abre el detalle (spec "Tarjeta de materia calma"), pero solo con su borde no se veía como algo seleccionable.
+
+**D14. Materias/Proyectos como pestañas (componente `Tabs`).**
+- Componente reutilizable en `shared/components/Tabs.tsx` con el patrón WAI-ARIA de pestañas:
+  - `role="tablist"` con `aria-label`, `role="tab"` con `aria-selected` y `aria-controls`, y el contenido con `role="tabpanel"` y `aria-labelledby`.
+  - *Roving tabindex*: solo la pestaña activa tiene `tabIndex=0`.
+  - Teclado: flechas ←/→ circulares, Home/End, y activación automática al moverse.
+- En `DashboardPage` reemplaza al grupo de botones con `aria-pressed`. La tarjeta "Mis materias"/"Mis proyectos" es el `tabpanel`.
+- CSS en una clase propia `.tabs`, tipo carpeta:
+  - La primera pestaña va alineada al borde izquierdo de la tarjeta.
+  - La activa tiene el mismo fondo que la tarjeta y queda unida a ella (`margin-bottom: -1px`). Lleva borde superior teal de 4 px y texto en acento con negrita fuerte.
+  - La inactiva va sin fondo ni borde, con texto apagado, y se aclara en hover.
+  - La esquina superior izquierda de la tarjeta queda recta.
+- *Por qué una clase nueva:* `.vista-toggle` también la usa `MetricsPage` para un interruptor que no está pegado a una tarjeta. Ese no cambia.
 
 ## Risks / Trade-offs
+
+- [Los tests del tablero buscan Materias/Proyectos con `aria-pressed`] → En la 4.3 pasan a `role="tab"` y `aria-selected`.
+- [El relieve y la elevación mueven elementos] → Se desactiva el desplazamiento con `prefers-reduced-motion`.
+- [Un tinte en los secundarios podría restarle protagonismo a "Continuar"] → El tinte tiene un tope del 15 % y queda cubierto por un test. El sólido sigue siendo exclusivo del primario.
 
 - [Contraste de `--muted` y bordes sobre superficies más claras] → Tarea de medición AA, par por par, en ambos temas antes de cerrar el grupo 1.
 - [Tests que buscan textos viejos ("bitácora", "cabos sueltos", "vencidas") y la cabecera de la barra] → Se actualizan dentro del grupo que cambia el texto; los fixtures con el **valor** `vencido` no cambian.
 - [La barra oculta deja una sesión sin salida] → D5 agrega "Salir de la sesión" con su escenario de spec y su test.
 - [Borrar un tema destruye historial y métricas] → Confirmación con conteos y verbos explícitos. Es irreversible por diseño, y se dice.
 - [Hamburguesa duplicando enlaces] → Un solo render reubicado por CSS (D4). Los tests de `AppNavigation` siguen encontrando un enlace por sección.
-- [Change grande] → Cinco grupos independientes, con cadencia de commit por grupo.
+- [Change grande] → Siete grupos independientes, revisables por separado aunque la cadencia elegida sea "todo junto".
 
 ## Migration Plan
 

@@ -20,7 +20,13 @@ Al usar la app, Irving notó que el header y el fondo se funden con las tarjetas
 **Espaciados y contraste puntual**
 - Se quitan los huecos sobrantes en "Otros", en "Nueva materia" y en el hero ("¿Cómo se usa esto?").
 - Las opciones del menú "Más" llevan aire entre sí.
-- El hover de la cabecera de nota en la Biblioteca recupera el contraste.
+- El hover de la cabecera de nota en la Biblioteca recupera el contraste, y el del nombre de la materia en su tarjeta pierde la mancha oscura (misma causa).
+- El botón "Videos" del hero queda centrado en vertical.
+
+**Jerarquía de controles** (sumado durante el apply, tras una vista previa en vivo en ambos temas)
+- Tres niveles de botón: primario (teal sólido con relieve), secundario (tinte teal diluido con relieve y hover visible en ambos temas) y terciario (solo borde).
+- La tarjeta de materia se eleva al pasar el puntero, sin perder el color de su materia.
+- Materias/Proyectos pasan a ser pestañas tipo carpeta unidas a la tarjeta, con el patrón accesible de pestañas (teclado y lector de pantalla).
 
 **Vocabulario (solo texto visible)**
 - "Bitácora" pasa a **"Registro"**: "Guardar en el registro", "Registro (opcional)", "Registro de sesiones", "Exportar registro".
@@ -45,13 +51,13 @@ Al usar la app, Irving notó que el header y el fondo se funden con las tarjetas
 
 ### Modified Capabilities
 
-- `visual-theme`: la escalera de luz pide tinte leve en las tarjetas de modo claro. Se agrega un header de marca neutro ("pizarra"), igual en ambos temas, con contraste AA y sin usar el acento.
+- `visual-theme`: la escalera de luz pide tinte leve en las tarjetas de modo claro. Se agrega un header de marca neutro ("pizarra"), igual en ambos temas, con contraste AA y sin usar el acento. El acento sólido queda solo para la acción principal y los secundarios pueden llevar un tinte diluido. Se agregan tres niveles de botón con respuesta al puntero, y la tarjeta de materia que se eleva.
 - `app-navigation`: barra fija al hacer scroll, menú colapsado en pantallas angostas, cierre de menús con Escape/clic fuera, barra oculta durante las sesiones de repaso, práctica e intercalado, y salida segura ante una fase desconocida.
 - `ui-language`: un nombre por concepto en la interfaz (Registro, Pendientes, Repaso atrasado, "para repasar hoy").
 - `note-library`: microtexto de recuperación y opción de volver a ocultar una respuesta revelada.
 - `review-session`: una tecla mantenida no repite la acción del atajo.
 - `study-phases`: el botón para empezar una ronda indica el número real de preguntas cuando es menor que el pedido.
-- `subject-study-ui`: renombrar y borrar temas desde la página de la materia, y aviso contra el repaso en piloto automático al elegir qué repasar.
+- `subject-study-ui`: renombrar y borrar temas desde la página de la materia, aviso contra el repaso en piloto automático al elegir qué repasar, y Materias/Proyectos como pestañas accesibles.
 
 ## Impact
 
@@ -61,7 +67,8 @@ Al usar la app, Irving notó que el header y el fondo se funden con las tarjetas
   - `StudyPage`, `ReviewPage`, `RoundsPage` e `InterleavePage`: ocultar la barra en sesión.
   - `DashboardPage` (espaciados), `LibraryPage` y `CardsEditor` (registro, microtextos, Ocultar), `CierrePhase`, `EsperandoNotaPhase`, `PendingClosurePhase`, `ActionItemTask`, `BridgePage`, `ReviewLaunchPage` y `SubjectPage` (renombrar/borrar temas).
   - `useReviewShortcuts` (tecla mantenida).
+  - Componente nuevo `shared/components/Tabs.tsx`, usado en `DashboardPage`.
   - Tests que buscan los textos viejos.
 - **Backend:** sin cambios. `PUT` y `DELETE /topics/{id}` ya existen.
 - **Puente:** sin impacto. Solo cambia la etiqueta visible de la urgencia; `CONTRATO-PUENTE.md` no se toca.
-- **Docs:** `GLOSARIO.md` (nombre en UI de Bitácora y Pendiente) y `BACKLOG.md` (se quitan los ítems absorbidos).
+- **Docs:** `DISENO.md` (jerarquía de controles), `GLOSARIO.md` (nombre en UI de Bitácora y Pendiente) y `BACKLOG.md` (se quitan los ítems absorbidos).
