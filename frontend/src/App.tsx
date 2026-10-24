@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
+import { AppLayout } from './shared/navigation/AppLayout'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import { ReviewPage } from './features/cards/pages/ReviewPage'
@@ -30,22 +31,25 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/estudiar" element={<StudyPage />} />
-        <Route path="/biblioteca" element={<LibraryPage />} />
-        <Route path="/repaso-espaciado" element={<ReviewPage />} />
-        <Route path="/mezclas" element={<ReviewLaunchPage />} />
-        <Route path="/videos" element={<VideosPage />} />
-        <Route path="/importar" element={<ImportPage />} />
-        <Route path="/planificar" element={<PlanPage />} />
-        <Route path="/ajustes" element={<SettingsPage />} />
-        <Route path="/intercalar" element={<InterleavePage />} />
-        <Route path="/practicar" element={<RoundsPage />} />
-        <Route path="/bancos" element={<BanksPage />} />
-        <Route path="/metricas" element={<MetricsPage />} />
-        <Route path="/metodologia" element={<MethodologyPage />} />
-        <Route path="/puente" element={<BridgePage />} />
-        <Route path="/materia/:id" element={<SubjectPage />} />
+        {/* AppLayout: barra de navegación común (app-navigation). Las páginas ya no dibujan cabecera. */}
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/estudiar" element={<StudyPage />} />
+          <Route path="/biblioteca" element={<LibraryPage />} />
+          <Route path="/repaso-espaciado" element={<ReviewPage />} />
+          <Route path="/mezclas" element={<ReviewLaunchPage />} />
+          <Route path="/videos" element={<VideosPage />} />
+          <Route path="/importar" element={<ImportPage />} />
+          <Route path="/planificar" element={<PlanPage />} />
+          <Route path="/ajustes" element={<SettingsPage />} />
+          <Route path="/intercalar" element={<InterleavePage />} />
+          <Route path="/practicar" element={<RoundsPage />} />
+          <Route path="/bancos" element={<BanksPage />} />
+          <Route path="/metricas" element={<MetricsPage />} />
+          <Route path="/metodologia" element={<MethodologyPage />} />
+          <Route path="/puente" element={<BridgePage />} />
+          <Route path="/materia/:id" element={<SubjectPage />} />
+        </Route>
       </Route>
 
       {/* Cualquier ruta desconocida vuelve al inicio. */}

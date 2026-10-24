@@ -24,9 +24,9 @@ async function render_() {
 }
 
 describe('RoundsPage — fase de práctica', () => {
-  it('se identifica como "Practicar y mejorar tarjetas"', async () => {
+  it('declara su propósito al entrar (la etiqueta de sección la da la barra global)', async () => {
     await render_()
-    expect(await screen.findByText(/Practicar y mejorar tarjetas/)).toBeInTheDocument()
+    expect(await screen.findByText(/respondes y mejoras/)).toBeInTheDocument()
   })
 
   it('al entrar declara que practicar NO mueve el calendario del repaso', async () => {
