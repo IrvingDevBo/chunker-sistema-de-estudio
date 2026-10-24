@@ -1,13 +1,24 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
+import { CompletedIcon, DoneIcon, FocusIcon, LibraryIcon, NothingPendingIcon, TipIcon } from '../../../shared/icons'
 import { useEffect, useMemo, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
+import { formatDate } from '../../../shared/dates/dates'
 import { cardsService } from '../services/cardsService'
 import type { Grade, DueCard } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
+import { useReviewShortcuts } from '../useReviewShortcuts'
+
+/**
+ * QUÉ: texto del intervalo previsto (D4): 0 -> "hoy", 1 -> "1 día", N -> "N días".
+ * POR QUÉ: el servidor manda días enteros; la UI solo los nombra en español natural.
+ */
+function formatInterval(days: number): string {
+  if (days <= 0) return 'hoy'
+  return days === 1 ? '1 día' : `${days} días`
+}
 
 /**
  * Sesión de repaso espaciado (PRD §5.4). El flujo fuerza el RECUERDO ACTIVO:
@@ -56,6 +67,9 @@ export function ReviewPage() {
   }, [deliberada, subjectIds, topicIds])
 
   const actual = cola[0] ?? null
+  // Progreso dentro de la tarjeta: hechas + la actual, sobre hechas + lo que queda.
+  // "Otra vez" reencola la tarjeta (no suma a hechas), así que el total no cambia.
+  const totalSesion = hechas + cola.length
 
   async function rate(grade: Grade) {
     if (!actual || enviando) return
@@ -81,20 +95,20 @@ export function ReviewPage() {
     }
   }
 
+  // Atajos de teclado (D5): mismas acciones que los botones, solo con la tarjeta a la vista.
+  useReviewShortcuts({
+    revealed: revelada,
+    onReveal: () => { if (actual) setRevelada(true) },
+    onGrade: (grade) => { void rate(grade) },
+  })
+
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">
-          🔁 Repaso espaciado · quedan {cola.length} {hechas > 0 && `· hechas ${hechas}`}
-        </span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho centrado">
+      <main className="content width-reading centrado">
         {/* TEXTO DE ENTRADA (spec study-phases): qué trae esta fase y quién elige. */}
         <p className="muted centrado-texto intro-fase">
-          Acá vuelven <strong>solo las tarjetas que aprobaste</strong>, cuando el sistema calcula que
+          Aquí vuelven <strong>solo las tarjetas que aprobaste</strong>, cuando el sistema calcula que
           toca repasarlas. Tú no eliges cuáles ni cuándo: lo decide el espaciado. Las tarjetas que
           siguen en práctica no aparecen hasta que apruebes su tema.
         </p>
@@ -102,7 +116,7 @@ export function ReviewPage() {
         {/* 7.6: confirmación del próximo repaso de la tarjeta recién calificada. */}
         {proximoRepaso && (
           <p className="muted centrado-texto" role="status">
-            ✅ Vuelve el {new Date(proximoRepaso).toLocaleDateString()}
+            <DoneIcon className="icon" aria-hidden="true" /> Vuelve el {formatDate(proximoRepaso)}
           </p>
         )}
 
@@ -117,7 +131,7 @@ export function ReviewPage() {
               setHechas(0)
             }}
           />
-          🎯 Práctica deliberada (primero lo que más fallas)
+          <FocusIcon className="icon" aria-hidden="true" /> Práctica deliberada (primero lo que más fallas)
         </label>
 
         {cargando && <p className="muted centrado-texto">Cargando la cola de hoy…</p>}
@@ -125,7 +139,7 @@ export function ReviewPage() {
 
         {!cargando && !actual && (
           <div className="card resumen">
-            <h2>{hechas > 0 ? '🎉 Cola de hoy completada' : '✨ Nada que repasar hoy'}</h2>
+            <h2>{hechas > 0 ? <><CompletedIcon className="icon" aria-hidden="true" /> Cola de hoy completada</> : <><NothingPendingIcon className="icon" aria-hidden="true" /> Nada que repasar hoy</>}</h2>
             <p className="muted">
               {hechas > 0
                 ? `Repasaste ${hechas} ${hechas === 1 ? 'tarjeta' : 'tarjetas'}. El espaciado hará el resto.`
@@ -133,7 +147,7 @@ export function ReviewPage() {
             </p>
             <div className="acciones-nota" style={{ justifyContent: 'center' }}>
               <Link to="/" className="boton-link">Volver al tablero</Link>
-              <Link to="/biblioteca" className="boton-link secundario">📚 Biblioteca</Link>
+              <Link to="/biblioteca" className="boton-link secundario"><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca</Link>
             </div>
           </div>
         )}
@@ -142,6 +156,8 @@ export function ReviewPage() {
           <div className="card tarjeta-repaso">
             {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
             {!revelada && <FocusSignal />}
+            {/* Progreso dentro de la tarjeta: ahí es donde está la atención. */}
+            <p className="muted progreso-tarjeta">{hechas + 1} de {totalSesion}</p>
             {/* Contexto del chunk: de qué pieza viene esta tarjeta. */}
             <p className="chip contexto-chip subject-tint" style={subjectColorStyle(actual.subjectColor)}>
               {actual.subjectName} · {actual.topicName} · {actual.noteTitle}
@@ -152,7 +168,7 @@ export function ReviewPage() {
             {/* Señal anti-ilusión (5.4d): sugerencia suave, no bloquea. */}
             {actual.competenceIllusion && (
               <p className="aviso-ilusion">
-                💡 Siempre te resulta "fácil" y nunca fallas. ¿La pregunta es demasiado sencilla?
+                <TipIcon className="icon" aria-hidden="true" /> Siempre te resulta "fácil" y nunca fallas. ¿La pregunta es demasiado sencilla?
                 Considera reformularla más exigente — practicar solo lo fácil da ilusión de competencia.
               </p>
             )}
@@ -175,15 +191,23 @@ export function ReviewPage() {
                 <div className="botones-calificacion">
                   <button className="calif otra-vez" disabled={enviando} onClick={() => rate('otraVez')}>
                     Otra vez
+                    {actual.intervalPreview && <span className="calif-intervalo">{formatInterval(actual.intervalPreview.again)}</span>}
+                    <kbd>1</kbd>
                   </button>
                   <button className="calif dificil" disabled={enviando} onClick={() => rate('dificil')}>
                     Difícil
+                    {actual.intervalPreview && <span className="calif-intervalo">{formatInterval(actual.intervalPreview.hard)}</span>}
+                    <kbd>2</kbd>
                   </button>
                   <button className="calif bien" disabled={enviando} onClick={() => rate('bien')}>
                     Bien
+                    {actual.intervalPreview && <span className="calif-intervalo">{formatInterval(actual.intervalPreview.good)}</span>}
+                    <kbd>3</kbd>
                   </button>
                   <button className="calif facil" disabled={enviando} onClick={() => rate('facil')}>
                     Fácil
+                    {actual.intervalPreview && <span className="calif-intervalo">{formatInterval(actual.intervalPreview.easy)}</span>}
+                    <kbd>4</kbd>
                   </button>
                 </div>
               </>

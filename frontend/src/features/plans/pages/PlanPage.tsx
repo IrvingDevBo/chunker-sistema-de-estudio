@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { DoneIcon, PlanTomorrowIcon } from '../../../shared/icons'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
 import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
-import { localDate, plansService } from '../services/plansService'
+import { plansService } from '../services/plansService'
+import { formatPlanDay, localDateKey } from '../../../shared/dates/dates'
 import type { CreatePlanItem, DailyPlan } from '../types'
 
 const MAX_ITEMS = 3
@@ -28,7 +29,11 @@ interface FilaItem {
  */
 export function PlanPage() {
   const navigate = useNavigate()
-  const fecha = localDate(1) // mañana
+  // Mañana como día LOCAL: la clave AAAA-MM-DD va al backend (DateOnly) y la
+  // etiqueta en lenguaje natural va a la pantalla (date-display, helper único).
+  const hoy = new Date()
+  const manana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1)
+  const fecha = localDateKey(manana)
 
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [topicsPorMateria, setTopicsPorMateria] = useState<Record<string, Topic[]>>({})
@@ -113,15 +118,10 @@ export function PlanPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🌙 Planificar mañana</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>🌙 ¿Qué estudiarás mañana?</h2>
+          <h2><PlanTomorrowIcon className="icon" aria-hidden="true" /> ¿Qué estudiarás mañana?</h2>
           <p className="microtexto-pedagogico">
             Elige 1–3 temas para mañana antes de dormir.{' '}
             <WhyBox>
@@ -130,7 +130,7 @@ export function PlanPage() {
               material mientras duermes. Pocos temas a propósito: menos es más.
             </WhyBox>
           </p>
-          <p className="muted">Plan para el {fecha}{planExistente && ' · editando el plan existente'}.</p>
+          <p className="muted">Plan para {formatPlanDay(manana, hoy)}{planExistente && ' · editando el plan existente'}.</p>
 
           <div className="plan-filas">
             {filas.map((fila, idx) => {
@@ -191,7 +191,7 @@ export function PlanPage() {
 
           <div className="acciones-nota">
             <button type="button" onClick={guardar} disabled={guardando || guardado}>
-              {guardado ? '✅ Guardado' : guardando ? 'Guardando…' : 'Guardar plan de mañana 🌙'}
+              {guardado ? <><DoneIcon className="icon" aria-hidden="true" /> Guardado</> : guardando ? 'Guardando…' : <>Guardar plan de mañana <PlanTomorrowIcon className="icon" aria-hidden="true" /></>}
             </button>
             <Link to="/" className="boton-link secundario">Cancelar</Link>
           </div>

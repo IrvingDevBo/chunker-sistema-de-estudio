@@ -1,3 +1,4 @@
+import { ClosureIcon, DoneIcon, FocusIcon, NotAchievedIcon, OffScreenIcon, PendingIcon } from '../../../shared/icons'
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -75,10 +76,10 @@ export function CierrePhase({ estado, onCerrar }: Props) {
 
   return (
     <div className="fase fase-cierre">
-      <p className="fase-etiqueta">🏁 CIERRE — {estado.subjectName} · {estado.topicName}</p>
+      <p className="fase-etiqueta"><ClosureIcon className="icon" aria-hidden="true" /> CIERRE — {estado.subjectName} · {estado.topicName}</p>
 
       {estado.goal && (
-        <p className="objetivo-bloque">🎯 {estado.goal}</p>
+        <p className="objetivo-bloque"><FocusIcon className="icon" aria-hidden="true" /> {estado.goal}</p>
       )}
 
       {/* Estimado vs. real del bloque recién terminado. */}
@@ -107,7 +108,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
             aria-pressed={achieved === true}
             onClick={() => setAchieved(true)}
           >
-            ✅ Sí, lo logré
+            <DoneIcon className="icon" aria-hidden="true" /> Sí, lo logré
           </button>
           <button
             type="button"
@@ -115,7 +116,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
             aria-pressed={achieved === false}
             onClick={() => setAchieved(false)}
           >
-            ⭕ No del todo
+            <NotAchievedIcon className="icon" aria-hidden="true" /> No del todo
           </button>
         </div>
 
@@ -131,7 +132,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
         </label>
 
         {/* --- Pendientes de la tarea (Fase 8.3) --- */}
-        <p className="muted etiqueta-seccion">📌 Pendientes de esta tarea:</p>
+        <p className="muted etiqueta-seccion"><PendingIcon className="icon" aria-hidden="true" /> Pendientes de esta tarea:</p>
         {actionItems.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
         <ul className="lista-pendientes">
           {actionItems.map((p) => (
@@ -172,7 +173,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
             onCerrar(achieved!, journal)
           }}
         >
-          {achieved === null ? 'Marca si lo lograste para continuar' : 'Cerrar bloque y descansar 🌙'}
+          {achieved === null ? 'Marca si lo lograste para continuar' : <>Cerrar bloque y descansar <OffScreenIcon className="icon" aria-hidden="true" /></>}
         </button>
       </div>
     </div>

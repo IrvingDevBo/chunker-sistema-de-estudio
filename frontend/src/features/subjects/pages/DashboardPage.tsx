@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
+import { BridgeIcon, ImportIcon, InterleaveIcon, LibraryIcon, MethodologyIcon, NoteIcon, PendingIcon, PlanTomorrowIcon, ProjectIcon, ReviewIcon, SettingsIcon, SubjectIcon, VideoIcon } from '../../../shared/icons'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { useAuth } from '../../auth/hooks/useAuth'
+import { formatDate } from '../../../shared/dates/dates'
 import { plansService } from '../../plans/services/plansService'
 import type { DailyPlan } from '../../plans/types'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -40,13 +40,12 @@ function leerPestana(): PestanaHub {
  * CONCRETA (nunca relativa — Irving lo pidió explícito, evita ambigüedad de
  * zona horaria). Sin agenda (`nextReview` nulo) no muestra nada.
  */
-function lineaRepaso(s: Subject): string | null {
-  if (s.reviewsDue > 0) return `🔁 ${s.reviewsDue} para repasar hoy`
-  // timeZone: 'UTC' — el backend agenda en UTC (DateTime.UtcNow); sin esto, a
-  // la izquierda del meridiano de Greenwich la fecha mostrada puede retroceder
-  // un día frente a la que el backend realmente agendó.
-  if (s.nextReview)
-    return `próximo: ${new Date(s.nextReview).toLocaleDateString('es-AR', { timeZone: 'UTC' })}`
+function lineaRepaso(s: Subject): ReactNode {
+  if (s.reviewsDue > 0) return <><ReviewIcon className="icon" aria-hidden="true" /> {s.reviewsDue} para repasar hoy</>
+  // Hora LOCAL vía el helper único (date-display, polish-ui-and-ux D2): la API ya
+  // marca los instantes en UTC, así que el parche `timeZone: 'UTC'` sobra y hacía
+  // que la fecha no coincidiera con la de otras pantallas.
+  if (s.nextReview) return `próximo: ${formatDate(s.nextReview)}`
   return null
 }
 
@@ -75,8 +74,12 @@ function ListaSubjects({
   items,
   sinTarjetasPorMateria,
   notasSinTarjetas,
+  vacio,
+  alta,
 }: {
-  titulo: string
+  vacio: string
+  alta: ReactNode
+  titulo: ReactNode
   items: Subject[]
   sinTarjetasPorMateria: Record<string, number>
   notasSinTarjetas: NotaSinTarjetas[]
@@ -84,10 +87,10 @@ function ListaSubjects({
   // QUÉ: materia cuyo modal informativo está abierto (null = ninguno). POR QUÉ: estado
   // local y descartable; el modal es solo lectura, no cambia datos (4.3).
   const [abierta, setAbierta] = useState<Subject | null>(null)
-  if (items.length === 0) return null
   return (
     <section className="card">
       <h2>{titulo}</h2>
+      {items.length === 0 && <p className="muted">{vacio}</p>}
       <ul className="subjects-grid">
         {items.map((s) => (
           <li
@@ -149,6 +152,7 @@ function ListaSubjects({
           onClose={() => setAbierta(null)}
         />
       )}
+      {alta}
     </section>
   )
 }
@@ -161,7 +165,6 @@ function ListaSubjects({
  * en EMPEZAR una sesión, no en metas grandes).
  */
 export function DashboardPage() {
-  const { user, logout } = useAuth()
   const { subjects, loading, error, create } = useSubjects()
 
   // Tarea 1.2: el tablero muestra UNA lista a la vez (materias o proyectos),
@@ -236,20 +239,88 @@ export function DashboardPage() {
     }
   }
 
+  // UX-6 (subject-study-ui): el alta de materia se pinta DENTRO de la sección "Mis
+  // materias/proyectos". POR QUÉ: era un bloque suelto lejos de la lista a la que pertenece;
+  // junto a ella se encuentra donde se espera. Sigue colapsada por defecto (ver mostrarAlta).
+  const altaNode = (
+    <div className="nueva-materia">
+      {!mostrarAlta ? (
+        <button type="button" className="ghost" onClick={() => setMostrarAlta(true)}>
+          + Nueva materia
+        </button>
+      ) : (
+      <>
+      <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
+      <p className="muted">
+        {type === 'Trabajo' ? (
+          <>
+            Un <strong>proyecto</strong> usa el mismo ciclo, pero cada bloque abre
+            declarando un objetivo y cierra con bitácora y pendientes:
+            Proyecto → Tarea → bloques de trabajo.
+          </>
+        ) : (
+          <>
+            Las materias son el nivel superior del <strong>chunking</strong>:
+            Materia → Tema → Nota. Los temas se crean al estudiar y las notas
+            viven en la <LibraryIcon className="icon" aria-hidden="true" /> Biblioteca.
+          </>
+        )}
+      </p>
+
+      {/* Fase 8.1: el TIPO decide el vocabulario y el flujo del ciclo. */}
+      <div className="modo-sesion">
+        <button
+          type="button"
+          className={`modo-opcion ${type === 'Estudio' ? 'activo' : ''}`}
+          aria-pressed={type === 'Estudio'}
+          onClick={() => setType('Estudio')}
+        >
+          <SubjectIcon className="icon" aria-hidden="true" /> Materia
+          <span className="muted">Estudiar (notas y repaso)</span>
+        </button>
+        <button
+          type="button"
+          className={`modo-opcion ${type === 'Trabajo' ? 'activo' : ''}`}
+          aria-pressed={type === 'Trabajo'}
+          onClick={() => setType('Trabajo')}
+        >
+          <ProjectIcon className="icon" aria-hidden="true" /> Proyecto
+          <span className="muted">Trabajar (objetivo y bitácora)</span>
+        </button>
+      </div>
+
+      <form className="row-form" onSubmit={handleCreate}>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ej. React, Álgebra, Inglés…"
+          required
+          maxLength={100}
+        />
+        <input
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Descripción (opcional)"
+          maxLength={500}
+        />
+        <SubjectColorPicker value={color} onChange={setColor} />
+        <button type="submit" disabled={saving}>
+          {saving ? 'Guardando…' : 'Agregar'}
+        </button>
+      </form>
+      <button type="button" className="ghost pequeno" onClick={() => setMostrarAlta(false)}>
+        Cancelar
+      </button>
+      </>
+      )}
+      {formError && <p className="error">{formError}</p>}
+    </div>
+  )
+
   return (
     <div className="page">
-      <header className="topbar">
-        <span className="brand">🧠 Chunker</span>
-        <div className="topbar-right">
-          <ThemeToggle />
-          <span className="muted">Hola, {user?.name}</span>
-          <button className="ghost" onClick={logout}>
-            Cerrar sesión
-          </button>
-        </div>
-      </header>
 
-      <main className="content tablero">
+      <main className="content width-wide tablero">
         {/* "Proceso, no producto" (técnica 8): el tablero empuja UNA acción —
             empezar un pomodoro — no muestra metas grandes. */}
         <section className="card cta-estudiar">
@@ -270,11 +341,11 @@ export function DashboardPage() {
               </Link>
             ) : (
               <Link to="/estudiar" className="boton-link">
-                Empezá a estudiar — elegí una materia
+                Empieza a estudiar: elige una materia
               </Link>
             )}
             <Link to="/videos" className="boton-link secundario">
-              🎬 Videos
+              <VideoIcon className="icon" aria-hidden="true" /> Videos
             </Link>
           </div>
           {/* Fase 11.5: el ritual escrito. Discreto a propósito — se busca una
@@ -310,7 +381,7 @@ export function DashboardPage() {
               aria-pressed={pestana === 'Materias'}
               onClick={() => elegirPestana('Materias')}
             >
-              📚 Materias · {materias.length}
+              <SubjectIcon className="icon" aria-hidden="true" /> Materias · {materias.length}
             </button>
             <button
               type="button"
@@ -318,30 +389,28 @@ export function DashboardPage() {
               aria-pressed={pestana === 'Proyectos'}
               onClick={() => elegirPestana('Proyectos')}
             >
-              💼 Proyectos · {proyectos.length}
+              <ProjectIcon className="icon" aria-hidden="true" /> Proyectos · {proyectos.length}
             </button>
           </div>
         )}
 
         {pestana === 'Materias' ? (
-          materias.length === 0 ? (
-            <p className="muted">Todavía no tienes materias. Crea una arriba.</p>
-          ) : (
-            <ListaSubjects
-              titulo="📚 Mis materias"
-              items={materias}
-              sinTarjetasPorMateria={sinTarjetasPorMateria}
-              notasSinTarjetas={sinTarjetas?.notes ?? []}
-            />
-          )
-        ) : proyectos.length === 0 ? (
-          <p className="muted">Todavía no tienes proyectos. Crea uno arriba.</p>
+          <ListaSubjects
+            titulo={<><SubjectIcon className="icon" aria-hidden="true" /> Mis materias</>}
+            items={materias}
+            sinTarjetasPorMateria={sinTarjetasPorMateria}
+            notasSinTarjetas={sinTarjetas?.notes ?? []}
+            vacio="Todavía no tienes materias. Crea una abajo."
+            alta={altaNode}
+          />
         ) : (
           <ListaSubjects
-            titulo="💼 Mis proyectos"
+            titulo={<><ProjectIcon className="icon" aria-hidden="true" /> Mis proyectos</>}
             items={proyectos}
             sinTarjetasPorMateria={sinTarjetasPorMateria}
             notasSinTarjetas={sinTarjetas?.notes ?? []}
+            vacio="Todavía no tienes proyectos. Crea uno abajo."
+            alta={altaNode}
           />
         )}
         </div>
@@ -365,11 +434,11 @@ export function DashboardPage() {
                 <span className="muted">pomodoros hoy ({stats.pomodorosThisWeek} en 7 días)</span>
               </div>
               <div className="stat">
-                <span className="stat-numero">🔁 {stats.pendingReviews}</span>
+                <span className="stat-numero"><ReviewIcon className="icon" aria-hidden="true" /> {stats.pendingReviews}</span>
                 <span className="muted">repasos pendientes ({stats.reviewsDoneToday} hechos hoy)</span>
               </div>
               <div className="stat">
-                <span className="stat-numero">✍️ {stats.totalNotes}</span>
+                <span className="stat-numero"><NoteIcon className="icon" aria-hidden="true" /> {stats.totalNotes}</span>
                 <span className="muted">notas · {stats.totalCards} tarjetas</span>
               </div>
             </div>
@@ -379,7 +448,7 @@ export function DashboardPage() {
           {planHoy && planHoy.items.length > 0 && (
             <div className="plan-hoy-bloque">
               <p>
-                <strong>🌙 Tu plan para hoy</strong>
+                <strong><PlanTomorrowIcon className="icon" aria-hidden="true" /> Tu plan para hoy</strong>
               </p>
               <ul className="plan-hoy-lista">
                 {planHoy.items.map((item) => (
@@ -388,11 +457,11 @@ export function DashboardPage() {
                       // Ítem anclado a un tema → acceso directo a ese tema en la
                       // Biblioteca vía query params (?subject=&topic=).
                       <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
-                        📌 {item.text}
+                        <PendingIcon className="icon" aria-hidden="true" /> {item.text}
                         <span className="muted"> · {item.subjectName} / {item.topicName}</span>
                       </Link>
                     ) : (
-                      <span>📌 {item.text}</span>
+                      <span><PendingIcon className="icon" aria-hidden="true" /> {item.text}</span>
                     )}
                   </li>
                 ))}
@@ -405,7 +474,7 @@ export function DashboardPage() {
           {sinTarjetas && sinTarjetas.total > 0 && (
             <div className="notas-sin-tarjeta-bloque">
               <p>
-                <strong>📝 Notas sin tarjeta</strong>{' '}
+                <strong><NoteIcon className="icon" aria-hidden="true" /> Notas sin tarjeta</strong>{' '}
                 <span className="chip">{sinTarjetas.total}</span>
               </p>
               <ul className="plan-hoy-lista">
@@ -414,7 +483,7 @@ export function DashboardPage() {
                 {sinTarjetas.notes.slice(0, 3).map((n) => (
                   <li key={n.id}>
                     <Link to={`/biblioteca?subject=${n.subjectId}&topic=${n.topicId}`}>
-                      📄 {n.title}
+                      <NoteIcon className="icon" aria-hidden="true" /> {n.title}
                       <span className="muted">
                         {' '}· {n.subjectName} / {n.topicName} · hace{' '}
                         {n.daysSinceCreation === 1 ? '1 día' : `${n.daysSinceCreation} días`}
@@ -443,89 +512,17 @@ export function DashboardPage() {
             {/* D3 (ui-hub-repaso-y-mezclas): ya no va directo a /repaso-espaciado — pasa por
                 /mezclas, donde "Repasar todo" sigue siendo la acción principal. */}
             <Link to="/mezclas" className="boton-link secundario">
-              🔁 Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
+              <ReviewIcon className="icon" aria-hidden="true" /> Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
             </Link>
             <Link to="/intercalar" className="boton-link secundario">
-              🔀 Intercalar
+              <InterleaveIcon className="icon" aria-hidden="true" /> Intercalar
             </Link>
             <Link to="/planificar" className="boton-link secundario">
-              🌙 Planificar mañana
+              <PlanTomorrowIcon className="icon" aria-hidden="true" /> Planificar mañana
             </Link>
           </div>
         </section>
 
-        <section className="card nueva-materia">
-          {!mostrarAlta ? (
-            <button type="button" className="ghost" onClick={() => setMostrarAlta(true)}>
-              + Nueva materia
-            </button>
-          ) : (
-          <>
-          <h2>{type === 'Trabajo' ? 'Nuevo proyecto' : 'Nueva materia'}</h2>
-          <p className="muted">
-            {type === 'Trabajo' ? (
-              <>
-                Un <strong>proyecto</strong> usa el mismo ciclo, pero cada bloque abre
-                declarando un objetivo y cierra con bitácora y pendientes:
-                Proyecto → Tarea → bloques de trabajo.
-              </>
-            ) : (
-              <>
-                Las materias son el nivel superior del <strong>chunking</strong>:
-                Materia → Tema → Nota. Los temas se crean al estudiar y las notas
-                viven en la 📚 Biblioteca.
-              </>
-            )}
-          </p>
-
-          {/* Fase 8.1: el TIPO decide el vocabulario y el flujo del ciclo. */}
-          <div className="modo-sesion">
-            <button
-              type="button"
-              className={`modo-opcion ${type === 'Estudio' ? 'activo' : ''}`}
-              aria-pressed={type === 'Estudio'}
-              onClick={() => setType('Estudio')}
-            >
-              📚 Materia
-              <span className="muted">Estudiar (notas y repaso)</span>
-            </button>
-            <button
-              type="button"
-              className={`modo-opcion ${type === 'Trabajo' ? 'activo' : ''}`}
-              aria-pressed={type === 'Trabajo'}
-              onClick={() => setType('Trabajo')}
-            >
-              💼 Proyecto
-              <span className="muted">Trabajar (objetivo y bitácora)</span>
-            </button>
-          </div>
-
-          <form className="row-form" onSubmit={handleCreate}>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. React, Álgebra, Inglés…"
-              required
-              maxLength={100}
-            />
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descripción (opcional)"
-              maxLength={500}
-            />
-            <SubjectColorPicker value={color} onChange={setColor} />
-            <button type="submit" disabled={saving}>
-              {saving ? 'Guardando…' : 'Agregar'}
-            </button>
-          </form>
-          <button type="button" className="ghost pequeno" onClick={() => setMostrarAlta(false)}>
-            Cancelar
-          </button>
-          </>
-          )}
-          {formError && <p className="error">{formError}</p>}
-        </section>
 
         {/* Tarea 2.4 (navegacion-por-materia): "Otros" son funciones de uso ocasional,
             fuera del flujo de estudio. Puente es una vista para el planificador externo
@@ -536,16 +533,16 @@ export function DashboardPage() {
           </p>
           <div className="cta-botones">
             <Link to="/importar" className="boton-link secundario pequeno">
-              📥 Importar
+              <ImportIcon className="icon" aria-hidden="true" /> Importar
             </Link>
             <Link to="/puente" className="boton-link secundario pequeno">
-              🔗 Puente
+              <BridgeIcon className="icon" aria-hidden="true" /> Puente
             </Link>
             <Link to="/metodologia" className="boton-link secundario pequeno">
-              🧭 Metodología
+              <MethodologyIcon className="icon" aria-hidden="true" /> Metodología
             </Link>
             <Link to="/ajustes" className="boton-link secundario pequeno">
-              ⚙️ Ajustes
+              <SettingsIcon className="icon" aria-hidden="true" /> Ajustes
             </Link>
           </div>
         </section>

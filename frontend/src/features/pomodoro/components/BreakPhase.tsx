@@ -1,3 +1,4 @@
+import { OffScreenIcon } from '../../../shared/icons'
 import { formatearTiempo } from '../hooks/usePomodoroTimer'
 import type { PomodoroState } from '../types'
 
@@ -26,7 +27,7 @@ export function BreakPhase({ msRestantes, estado }: Props) {
 
   return (
     <div className="overlay-descanso" role="timer" aria-label="Descanso sin pantalla">
-      <p className="descanso-titulo">🌙 Aparta la vista de la pantalla</p>
+      <p className="descanso-titulo"><OffScreenIcon className="icon" aria-hidden="true" /> Aparta la vista de la pantalla</p>
       <p className="descanso-timer">{formatearTiempo(msRestantes)}</p>
 
       {/* Fase 7.4: el porqué del número, no solo el número. */}

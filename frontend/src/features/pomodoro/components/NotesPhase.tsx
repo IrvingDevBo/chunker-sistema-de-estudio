@@ -1,3 +1,4 @@
+import { DictateIcon, OffScreenIcon, StopIcon, TeachIcon, WriteIcon } from '../../../shared/icons'
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
@@ -84,7 +85,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
           se monta en la fase de notas, así desaparece sola al salir. */}
       <FocusSignal />
       <div className="fase-notas-cabecera">
-        <p className="fase-etiqueta">✍️ NOTAS — ¿qué recuerdas de lo que estudiaste?</p>
+        <p className="fase-etiqueta"><WriteIcon className="icon" aria-hidden="true" /> NOTAS — ¿qué recuerdas de lo que estudiaste?</p>
         {/* Fase 7.3: cronómetro ascendente en AMBOS modos — mide cuánto tomó de
             verdad escribir la nota y nunca corta. En temporizador se muestra el
             "sugerido" solo como referencia suave, sin alarma ni bloqueo. */}
@@ -113,7 +114,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
           de viva voz o dentro del cuerpo de la nota existente. Sin campo nuevo
           en Note, sin migración (persistirlo se decidirá tras uso real). */}
       <p className="prompt-feynman">
-        🗣️ Reto Feynman: explica este tema <strong>como si se lo enseñaras a alguien que no
+        <TeachIcon className="icon" aria-hidden="true" /> Reto Feynman: explica este tema <strong>como si se lo enseñaras a alguien que no
         sabe nada</strong>. Si te trabas al explicarlo, ahí está el hueco que aún no dominas.
       </p>
 
@@ -145,7 +146,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
         </label>
 
         {/* Texto provisional del dictado (hipótesis del navegador, en gris). */}
-        {dictado.interim && <p className="interim">🎙 {dictado.interim}…</p>}
+        {dictado.interim && <p className="interim"><DictateIcon className="icon" aria-hidden="true" /> {dictado.interim}…</p>}
 
         <div className="fila-dictado">
           {dictado.soportado ? (
@@ -154,7 +155,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
               className={dictado.escuchando ? 'mic activo' : 'mic'}
               onClick={dictado.escuchando ? dictado.detener : dictado.iniciar}
             >
-              {dictado.escuchando ? '⏹ Detener dictado' : '🎙 Dictar por voz'}
+              {dictado.escuchando ? <><StopIcon className="icon" aria-hidden="true" /> Detener dictado</> : <><DictateIcon className="icon" aria-hidden="true" /> Dictar por voz</>}
             </button>
           ) : (
             <span className="muted">El dictado no está disponible en este navegador.</span>
@@ -199,7 +200,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
             {guardando
               ? 'Guardando…'
               : hayBorrador
-                ? 'Guardar nota y descansar 🌙'
+                ? <>Guardar nota y descansar <OffScreenIcon className="icon" aria-hidden="true" /></>
                 : 'Escribe la nota para guardar'}
           </button>
           <button type="button" className="ghost" onClick={descansarSinNota}>
@@ -211,6 +212,8 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
       {confirmandoDescarte && (
         <ConfirmDialog
           message="Hay texto sin guardar. ¿Descansar sin guardar la nota?"
+          confirmLabel="Descansar sin guardar"
+          cancelLabel="Seguir escribiendo"
           onConfirm={salirSinNota}
           onClose={() => setConfirmandoDescarte(false)}
         />

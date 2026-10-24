@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
+import { CardsIcon, ClosureIcon, CompletedIcon, ConstancyIcon, DoneIcon, EmergencyIcon, FocusIcon, MasteredIcon, MetricsIcon, NotAchievedIcon, NoteIcon, PlanTomorrowIcon, ProjectIcon, WarningIcon } from '../../../shared/icons'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { BreakPhase } from '../components/BreakPhase'
@@ -25,11 +26,11 @@ import { evaluarPendienteServidor, evaluarReanudacion } from '../pendingFlow'
  * desde los datos que /stats YA devuelve (sin backend nuevo): reconoce la
  * constancia (racha) y el esfuerzo del día.
  */
-function mensajeLogro(racha: number, pomodorosHoy: number): string {
-  if (racha >= 7) return `🏆 ¡${racha} días seguidos! Tu hábito de estudio ya es sólido.`
-  if (racha >= 3) return `🔥 Racha de ${racha} días. No rompas la cadena.`
-  if (pomodorosHoy >= 4) return `💪 ${pomodorosHoy} pomodoros hoy: eso es constancia, no heroísmo.`
-  return '✅ Ciclo cerrado. El hábito se construye repitiendo, no con sesiones épicas.'
+function mensajeLogro(racha: number, pomodorosHoy: number): ReactNode {
+  if (racha >= 7) return <><MasteredIcon className="icon" aria-hidden="true" /> ¡{racha} días seguidos! Tu hábito de estudio ya es sólido.</>
+  if (racha >= 3) return <>🔥 Racha de {racha} días. No rompas la cadena.</>
+  if (pomodorosHoy >= 4) return <><ConstancyIcon className="icon" aria-hidden="true" /> {pomodorosHoy} pomodoros hoy: eso es constancia, no heroísmo.</>
+  return <><DoneIcon className="icon" aria-hidden="true" /> Ciclo cerrado. El hábito se construye repitiendo, no con sesiones épicas.</>
 }
 
 /**
@@ -69,6 +70,17 @@ export function StudyPage() {
   // que no se deja arrancar nada nuevo hasta terminarlo.
   const [conflicto, setConflicto] = useState<PomodoroSession | null>(null)
 
+  // Navegación global (app-navigation, D1). QUÉ: oculta la barra mientras hay un pomodoro en
+  // curso (foco, notas, sin pantalla, cierre, pausa) y la devuelve al preparar, cancelar o
+  // terminar. POR QUÉ: la barra es una puerta de distracción y no debe verse en el foco ni en
+  // el modo difuso; el formulario de preparación comparte la ruta, por eso se decide por estado.
+  useHideAppNavigation(
+    // Un cierre pendiente (ciclo cortado por emergencia o pausa vencida) no tiene estado local
+    // pero sigue siendo parte del ciclo en curso: también oculta la barra. `conflicto` NO: es una
+    // pantalla de decisión previa a retomar (otro dispositivo) y debe poder salirse de ella.
+    pendiente != null || (estado != null && estado.phase !== 'terminado'),
+  )
+
   useEffect(() => {
     let activo = true
     pomodoroService
@@ -107,7 +119,7 @@ export function StudyPage() {
 
   // Recompensa ampliada (5.2c): al llegar a "terminado" se leen los stats para
   // felicitar según la racha/pomodoros del día.
-  const [logro, setLogro] = useState<string | null>(null)
+  const [logro, setLogro] = useState<ReactNode>(null)
   const faseActual = estado?.phase
   useEffect(() => {
     if (faseActual !== 'terminado') return
@@ -295,11 +307,7 @@ export function StudyPage() {
   // fase desconocida. POR QUÉ: así no se duplica el JSX del formulario de inicio.
   const renderSetup = () => (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <ThemeToggle />
-      </header>
-      <main className="content estrecho">
+      <main className="content width-form">
         <SetupForm onEmpezar={empezar} subjectIdInicial={subjectIdInicial} />
       </main>
     </div>
@@ -322,15 +330,15 @@ export function StudyPage() {
   if (conflicto) {
     return (
       <div className="page">
-        <main className="content estrecho centrado">
+        <main className="content width-form centrado">
           <div className="fase fase-conflicto">
-            <p className="fase-etiqueta">⚠️ Hay un pomodoro en curso en otro dispositivo</p>
+            <p className="fase-etiqueta"><WarningIcon className="icon" aria-hidden="true" /> Hay un pomodoro en curso en otro dispositivo</p>
             <p className="muted">
               No se puede reconstruir su reloj desde aquí con precisión. Termínalo para poder
               empezar uno nuevo; el foco que ya hiciste no se pierde.
             </p>
             {error && <p className="error">{error}</p>}
-            <button onClick={terminarConflicto}>🚨 Terminar esa sesión y empezar de nuevo</button>
+            <button onClick={terminarConflicto}><EmergencyIcon className="icon" aria-hidden="true" /> Terminar esa sesión y empezar de nuevo</button>
           </div>
         </main>
       </div>
@@ -346,20 +354,20 @@ export function StudyPage() {
   if (estado.phase === 'terminado') {
     return (
       <div className="page">
-        <main className="content estrecho centrado">
+        <main className="content width-form centrado">
           <div className="card resumen">
-            <h2>{estado.isWork ? '🏁 Bloque completado' : '🎉 Pomodoro completado'}</h2>
+            <h2>{estado.isWork ? <><ClosureIcon className="icon" aria-hidden="true" /> Bloque completado</> : <><CompletedIcon className="icon" aria-hidden="true" /> Pomodoro completado</>}</h2>
             {estado.isWork ? (
               <>
                 <p className="racha">
-                  💼 × {estado.completed} {estado.completed === 1 ? 'bloque' : 'bloques'} ·{' '}
-                  {estado.achieved ? '✅ objetivo logrado' : '⭕ objetivo a medias'}
+                  <ProjectIcon className="icon" aria-hidden="true" /> × {estado.completed} {estado.completed === 1 ? 'bloque' : 'bloques'} ·{' '}
+                  {estado.achieved ? <><DoneIcon className="icon" aria-hidden="true" /> objetivo logrado</> : <><NotAchievedIcon className="icon" aria-hidden="true" /> objetivo a medias</>}
                 </p>
-                {estado.goal && <p className="objetivo-bloque">🎯 {estado.goal}</p>}
+                {estado.goal && <p className="objetivo-bloque"><FocusIcon className="icon" aria-hidden="true" /> {estado.goal}</p>}
               </>
             ) : (
               <p className="racha">
-                🍅 × {estado.completed} esta sesión · ✍️ {estado.notesSaved}{' '}
+                🍅 × {estado.completed} esta sesión · <NoteIcon className="icon" aria-hidden="true" /> {estado.notesSaved}{' '}
                 {estado.notesSaved === 1 ? 'nota guardada' : 'notas guardadas'}
               </p>
             )}
@@ -381,13 +389,13 @@ export function StudyPage() {
                   to={`/biblioteca?subject=${estado.subjectId}&topic=${estado.topicId}&note=${estado.lastNoteId}`}
                   onClick={() => timer.salir()}
                 >
-                  ✍️ Crear las tarjetas de esta nota
+                  <CardsIcon className="icon" aria-hidden="true" /> Crear las tarjetas de esta nota
                 </Link>
               </p>
             )}
             <div className="acciones-nota">
               <button onClick={otroPomodoro}>
-                {estado.isWork ? '💼 Otro bloque' : '🍅 Otro pomodoro'}
+                {estado.isWork ? <><ProjectIcon className="icon" aria-hidden="true" /> Otro bloque</> : <>🍅 Otro pomodoro</>}
               </button>
               <button className="ghost" onClick={terminarSesion}>
                 Terminar por hoy
@@ -398,7 +406,7 @@ export function StudyPage() {
             {estado.isWork && (
               <p className="muted">
                 <Link to={`/metricas?subject=${estado.subjectId}`} onClick={() => timer.salir()}>
-                  📊 Ver estimado vs. real del proyecto
+                  <MetricsIcon className="icon" aria-hidden="true" /> Ver estimado vs. real del proyecto
                 </Link>
               </p>
             )}
@@ -407,7 +415,7 @@ export function StudyPage() {
             <p className="muted">
               ¿Cierras por hoy?{' '}
               <Link to="/planificar" onClick={() => timer.salir()}>
-                🌙 Planifica qué estudiarás mañana
+                <PlanTomorrowIcon className="icon" aria-hidden="true" /> Planifica qué estudiarás mañana
               </Link>
             </p>
           </div>
@@ -424,7 +432,7 @@ export function StudyPage() {
 
   return (
     <div className="page">
-      <main className="content estrecho centrado">
+      <main className="content width-form centrado">
         {error && <p className="error">{error}</p>}
         {estado.phase === 'foco' && (
           <FocusPhase

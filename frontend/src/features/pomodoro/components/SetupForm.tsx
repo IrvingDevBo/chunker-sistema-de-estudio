@@ -1,3 +1,4 @@
+import { EstimateIcon, FocusIcon, HardFirstIcon, OffScreenIcon, PendingIcon, ProjectIcon, StopwatchIcon, TimerIcon, WriteIcon } from '../../../shared/icons'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
@@ -37,6 +38,9 @@ interface Props {
 /** Preferencia de modo: se recuerda el último usado (Fase 7.1). */
 const MODO_KEY = 'chunker_modo_sesion'
 
+/** Valor centinela de la opción "+ Crear tema nuevo…" del selector de tema (no es un id real). */
+const NEW_TOPIC = '__new__'
+
 /**
  * Paso 1 del flujo (PRD §6): elegir Materia + Tema y arrancar.
  * La UI está pensada desde "proceso, no producto" (técnica 8): el objetivo
@@ -49,6 +53,8 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
   const [subjectId, setSubjectId] = useState(subjectIdInicial ?? '')
   const [topicId, setTopicId] = useState('')
   const [nuevoTema, setNuevoTema] = useState('')
+  // D13: crear tema es una OPCIÓN del selector, no un campo siempre visible que compite con él.
+  const [creandoTema, setCreandoTema] = useState(false)
   const [focusMin, setFocusMin] = useState(25)
   const [notesMin, setNotesMin] = useState(5)
   const [offScreenMin, setOffScreenMin] = useState(3)
@@ -100,6 +106,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
   useEffect(() => {
     setTopics([])
     setTopicId('')
+    setCreandoTema(false)
     if (!subjectId) return
     topicsService
       .getBySubject(subjectId)
@@ -131,6 +138,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       setTopics((prev) => [...prev, topic].sort((a, b) => a.name.localeCompare(b.name)))
       setTopicId(topic.id) // el tema recién creado queda seleccionado
       setNuevoTema('')
+      setCreandoTema(false) // vuelve al selector con el tema nuevo elegido
     } catch (err) {
       setError(getApiErrorMessage(err))
     }
@@ -174,7 +182,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
 
   return (
     <form className="card setup-card" onSubmit={handleSubmit}>
-      <h2>{isWork ? '💼 Nuevo bloque de trabajo' : '🍅 Nueva sesión de estudio'}</h2>
+      <h2>{isWork ? <><ProjectIcon className="icon" aria-hidden="true" /> Nuevo bloque de trabajo</> : <>🍅 Nueva sesión de estudio</>}</h2>
       <p className="muted">
         {isWork
           ? 'Un bloque = un objetivo concreto. Declararlo antes es lo que evita la deriva.'
@@ -191,7 +199,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           aria-pressed={mode === 'Temporizador'}
           onClick={() => setMode('Temporizador')}
         >
-          ⏲️ Temporizador
+          <TimerIcon className="icon" aria-hidden="true" /> Temporizador
           <span className="muted">Ciclo fijo {focusMin}/{notesMin}/{offScreenMin}</span>
         </button>
         <button
@@ -200,7 +208,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           aria-pressed={mode === 'Cronometro'}
           onClick={() => setMode('Cronometro')}
         >
-          ⏱️ Cronómetro
+          <StopwatchIcon className="icon" aria-hidden="true" /> Cronómetro
           <span className="muted">Foco libre (Flowtime)</span>
         </button>
       </div>
@@ -221,17 +229,22 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           dificultad marcada. */}
       {hardStart.length > 0 && (
         <div className="hard-start">
-          <p className="muted etiqueta-seccion">⛰️ Empezar por lo difícil:</p>
+          <p className="muted etiqueta-seccion"><HardFirstIcon className="icon" aria-hidden="true" /> Empezar por lo difícil:</p>
           <div className="hard-start-botones">
             {hardStart.map((t) => (
+              // D13 (QUÉ): el atajo se marca derivando de topicId === t.topicId, SIN estado propio.
+              // POR QUÉ: así se desmarca solo si el tema cambia por cualquier otro medio (selector,
+              // cambio de materia) y nunca queda un atajo "elegido" que contradiga el formulario.
               <button
                 key={t.topicId}
                 type="button"
-                className="ghost"
+                className={`ghost ${topicId === t.topicId ? 'activo' : ''}`}
+                aria-pressed={topicId === t.topicId}
                 onClick={() => elegirHardStart(t)}
                 title={`${t.subjectName} · dificultad ${t.difficulty}`}
               >
-                {t.topicName} {'★'.repeat(t.difficulty ?? 0)}
+                {t.topicName} {'★'.repeat(t.difficulty ?? 0)}{' '}
+                <span className="muted">· {t.subjectName}</span>
               </button>
             ))}
           </div>
@@ -256,8 +269,17 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       <label>
         {voc.topic} *
         <select
-          value={topicId}
-          onChange={(e) => setTopicId(e.target.value)}
+          value={creandoTema ? NEW_TOPIC : topicId}
+          onChange={(e) => {
+            // La opción centinela abre la creación y limpia el tema (desmarca el atajo).
+            if (e.target.value === NEW_TOPIC) {
+              setCreandoTema(true)
+              setTopicId('')
+            } else {
+              setCreandoTema(false)
+              setTopicId(e.target.value)
+            }
+          }}
           disabled={!subjectId}
           required
         >
@@ -267,14 +289,16 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
               {t.name}
             </option>
           ))}
+          <option value={NEW_TOPIC}>+ Crear {isWork ? 'tarea nueva' : 'tema nuevo'}…</option>
         </select>
       </label>
 
+      {creandoTema && (
       <div className="inline-create">
         <input
           value={nuevoTema}
           onChange={(e) => setNuevoTema(e.target.value)}
-          placeholder={`…o crea ${isWork ? 'una tarea nueva' : 'un tema nuevo'} aquí`}
+          placeholder={isWork ? 'Nombre de la tarea nueva' : 'Nombre del tema nuevo'}
           disabled={!subjectId}
           maxLength={100}
         />
@@ -288,6 +312,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
               : `Crear ${voc.topic.toLowerCase()}`}
         </button>
       </div>
+      )}
 
       {/* APERTURA del bloque de trabajo (Fase 8.2). Declarar el objetivo antes
           de empezar es una "intención de implementación": convierte "voy a
@@ -299,7 +324,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           {actionItems.length > 0 && (
             <>
               <p className="muted etiqueta-seccion">
-                📌 Quedó abierto de la última vez:
+                <PendingIcon className="icon" aria-hidden="true" /> Quedó abierto de la última vez:
               </p>
               <ul className="lista-pendientes">
                 {actionItems.map((p) => (
@@ -319,7 +344,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           )}
 
           <label>
-            🎯 ¿Qué vas a terminar en este bloque? *
+            <FocusIcon className="icon" aria-hidden="true" /> ¿Qué vas a terminar en este bloque? *
             <input
               value={goal}
               onChange={(e) => setObjetivo(e.target.value)}
@@ -342,7 +367,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           </p>
 
           <label>
-            ⏳ ¿Cuántos minutos crees que tomará?
+            <EstimateIcon className="icon" aria-hidden="true" /> ¿Cuántos minutos crees que tomará?
             <input
               type="number"
               min={1}
@@ -366,19 +391,19 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
         {mode === 'Temporizador' && (
           <>
             <label>
-              🎯 Foco (minutos)
+              <FocusIcon className="icon" aria-hidden="true" /> Foco (minutos)
               <input type="number" min={1} max={120} value={focusMin}
                 onChange={(e) => setFocusMin(Number(e.target.value))} />
             </label>
             <label>
-              ✍️ Notas (minutos)
+              <WriteIcon className="icon" aria-hidden="true" /> Notas (minutos)
               <input type="number" min={1} max={120} value={notesMin}
                 onChange={(e) => setNotesMin(Number(e.target.value))} />
             </label>
           </>
         )}
         <label>
-          🌙 Sin pantalla (minutos)
+          <OffScreenIcon className="icon" aria-hidden="true" /> Sin pantalla (minutos)
           <input type="number" min={1} max={120} value={offScreenMin}
             onChange={(e) => setOffScreenMin(Number(e.target.value))} />
         </label>
@@ -406,10 +431,10 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
               : isWork && !goal.trim()
                 ? 'Declara el objetivo para empezar'
                 : isWork
-                  ? `💼 Empezar bloque${mode === 'Temporizador' ? ` de ${focusMin} min` : ' (cronómetro)'}`
+                  ? <><ProjectIcon className="icon" aria-hidden="true" /> {`Empezar bloque${mode === 'Temporizador' ? ` de ${focusMin} min` : ' (cronómetro)'}`}</>
                   : mode === 'Temporizador'
                     ? `Empezar foco de ${focusMin} min`
-                    : '⏱️ Empezar cronómetro'}
+                    : <><StopwatchIcon className="icon" aria-hidden="true" /> Empezar cronómetro</>}
       </button>
     </form>
   )
