@@ -103,15 +103,25 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
   // Al cambiar de materia se recargan SUS temas (efecto dependiente SOLO de
   // subjectId: si incluyera temaPendiente, resetear ese pendiente re-dispararía
   // el efecto y limpiaría el topicId recién fijado — bug real de esta fase).
+  // G6 (design D13): "vigente" descarta la respuesta si la materia cambió mientras volaba: la
+  // lista de temas de la materia anterior no debe pisar la actual.
   useEffect(() => {
     setTopics([])
     setTopicId('')
     setCreandoTema(false)
     if (!subjectId) return
+    let vigente = true
     topicsService
       .getBySubject(subjectId)
-      .then(setTopics)
-      .catch((err) => setError(getApiErrorMessage(err)))
+      .then((temas) => {
+        if (vigente) setTopics(temas)
+      })
+      .catch((err) => {
+        if (vigente) setError(getApiErrorMessage(err))
+      })
+    return () => {
+      vigente = false
+    }
   }, [subjectId])
 
   // Aplica el tema pendiente (clic en hard-start) UNA vez que sus temas

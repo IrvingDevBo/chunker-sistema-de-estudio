@@ -1,3 +1,4 @@
+using Chunker.Application.Common;
 using Chunker.Application.DTOs.Bridge;
 using Chunker.Application.Interfaces;
 using Chunker.Domain.Entities;
@@ -38,14 +39,8 @@ public class EvidenceService : IEvidenceService
     /// Convierte un día local completo al rango de instantes UTC equivalente.
     /// Público y estático para poder verificarlo aparte.
     /// </summary>
-    public static (DateTime FromUtc, DateTime ToUtc) LocalDayUtcRange(DateOnly localDate)
-    {
-        // DateTimeKind.Local es lo que hace que ToUniversalTime aplique el
-        // desfase de la máquina; sin el Kind explícito, .NET asumiría otra cosa.
-        var localStart = DateTime.SpecifyKind(localDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local);
-        var localEnd = DateTime.SpecifyKind(localDate.ToDateTime(new TimeOnly(23, 59, 59, 999)), DateTimeKind.Local);
-        return (localStart.ToUniversalTime(), localEnd.ToUniversalTime());
-    }
+    public static (DateTime FromUtc, DateTime ToUtc) LocalDayUtcRange(DateOnly localDate) =>
+        LocalDay.UtcRange(localDate);
 
     public async Task<EvidenceDto> GetAsync(DateOnly localDate, CancellationToken ct = default)
     {

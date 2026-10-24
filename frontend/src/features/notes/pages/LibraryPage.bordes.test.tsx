@@ -116,11 +116,9 @@ describe('LibraryPage: bordes', () => {
     expect(getBySubject).toHaveBeenCalledWith('s2')
   })
 
-  // BUG DOCUMENTADO: la carga de TEMAS no tiene el guard "vigente" que sí tiene la de notas. Si se
-  // cambia de materia mientras vuela getBySubject(s1) de temas, la respuesta tardía de s1 pisa los
-  // temas de s2: el selector de tema muestra los temas de OTRA materia. `it.fails` pasa a rojo
-  // cuando se corrija (entonces cambiarlo a `it`).
-  it.fails('BUG: la respuesta tardía de temas de la materia anterior no debería pisar los de la actual', async () => {
+  // G6 (design D13): la carga de TEMAS también descarta la respuesta si la materia cambió. Si se
+  // cambia de materia mientras vuela getTopics(s1), la respuesta tardía de s1 no pisa los temas de s2.
+  it('la respuesta tardía de temas de la materia anterior no pisa los de la actual', async () => {
     const user = userEvent.setup()
     const lenta = diferida<unknown[]>()
     getTopics.mockImplementation((id: string) =>

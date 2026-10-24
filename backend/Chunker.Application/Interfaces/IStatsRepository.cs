@@ -10,5 +10,6 @@ namespace Chunker.Application.Interfaces;
 /// </summary>
 public interface IStatsRepository
 {
-    Task<StatsDto> GetStatsAsync(DateTime nowUtc, CancellationToken ct = default);
+    /// <param name="zone">Zona del usuario para decidir qué es "hoy". Null = la de la máquina.</param>
+    Task<StatsDto> GetStatsAsync(DateTime nowUtc, TimeZoneInfo? zone = null, CancellationToken ct = default);
 }

@@ -70,6 +70,15 @@ export const pomodoroService = {
   },
 
   /**
+   * G4: cancelar el foco lo cierra en el servidor (estado `Cancelado`, no
+   * reanudable). Solo desde EnCurso o Pausado; cualquier otro estado da 409.
+   */
+  cancel: async (id: string): Promise<PomodoroSession> => {
+    const res = await axiosClient.post<PomodoroSession>(`/pomodoros/${id}/cancel`)
+    return res.data
+  },
+
+  /**
    * El ciclo activo más reciente del usuario (EnCurso/Pausado/PendienteDeCierre),
    * o `null` si no hay ninguno. El backend responde 204 sin cuerpo en ese caso:
    * con axios eso puede llegar como `res.data` vacío (`''`/`undefined`) en vez

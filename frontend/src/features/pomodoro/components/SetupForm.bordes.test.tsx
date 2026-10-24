@@ -172,11 +172,10 @@ describe('SetupForm: bordes', () => {
     expect(screen.queryByPlaceholderText(/tema nuevo/i)).not.toBeInTheDocument()
   })
 
-  // BUG DOCUMENTADO: la carga de temas por materia no descarta respuestas viejas. Si se cambia de
-  // materia mientras vuela la petición de la anterior, la tardía pisa la lista de temas de la actual
-  // (el selector muestra temas de OTRA materia y se podría empezar una sesión con un tema ajeno).
-  // `it.fails` pasa a rojo cuando se corrija (entonces cambiarlo a `it`).
-  it.fails('BUG: la respuesta tardía de temas de la materia anterior no debería pisar los de la actual', async () => {
+  // G6 (design D13): la carga de temas por materia descarta respuestas viejas. Si se cambia de
+  // materia mientras vuela la petición de la anterior, la tardía no pisa la lista de temas de la
+  // actual (antes el selector mostraba temas de OTRA materia y se podía empezar una sesión ajena).
+  it('la respuesta tardía de temas de la materia anterior no pisa los de la actual', async () => {
     const user = userEvent.setup()
     let resolverLenta!: (v: { id: string; name: string }[]) => void
     getTopicsMock.mockImplementation((id: string) =>

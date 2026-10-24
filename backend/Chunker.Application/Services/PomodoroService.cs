@@ -246,6 +246,26 @@ public class PomodoroService : IPomodoroService
         return session.ToDto();
     }
 
+    /// <summary>
+    /// G4: el frontend llama aquí ANTES de limpiar su estado local, así que el cierre
+    /// queda en el servidor. Solo desde EnCurso o Pausado; el resto es 409.
+    /// </summary>
+    public async Task<PomodoroSessionDto> CancelAsync(Guid id, CancellationToken ct = default)
+    {
+        var session = await _sessions.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException("Sesión Pomodoro", id);
+
+        if (session.Status != PomodoroStatus.InProgress && session.Status != PomodoroStatus.Paused)
+            throw new ConflictException("Solo se puede cancelar una sesión en curso o pausada.");
+
+        session.Status = PomodoroStatus.Cancelled;
+
+        _sessions.Update(session);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return session.ToDto();
+    }
+
     public async Task<PomodoroSessionDto> EvaluatePauseLimitAsync(Guid id, CancellationToken ct = default)
     {
         var session = await _sessions.GetByIdAsync(id, ct)

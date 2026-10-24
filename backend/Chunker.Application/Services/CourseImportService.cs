@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Chunker.Application.Common;
 using Chunker.Application.DTOs.Import;
 using Chunker.Application.Interfaces;
 using Chunker.Domain.Entities;
@@ -32,11 +33,14 @@ public class CourseImportService : ICourseImportService
     private readonly IRepository<ReviewSchedule> _schedules;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeZoneInfo _localZone;
+    private readonly TimeProvider _tiempo;
 
     // localZone: la zona del usuario para fijar la medianoche LOCAL del primer repaso.
     // POR QUÉ opcional: en producción no se registra en DI y vale TimeZoneInfo.Local (el
     // servicio corre en la máquina de Irving); los tests pasan una zona fija y no dependen
     // de dónde se ejecuta la suite.
+    // timeProvider: el reloj. Se inyecta para que "hoy" (día local) sea determinista en
+    // los tests; en producción vale TimeProvider.System.
     public CourseImportService(
         IRepository<Subject> subjects,
         IRepository<Topic> topics,
@@ -44,9 +48,11 @@ public class CourseImportService : ICourseImportService
         IRepository<Card> cards,
         IRepository<ReviewSchedule> schedules,
         IUnitOfWork unitOfWork,
-        TimeZoneInfo? localZone = null)
+        TimeZoneInfo? localZone = null,
+        TimeProvider? timeProvider = null)
     {
         _localZone = localZone ?? TimeZoneInfo.Local;
+        _tiempo = timeProvider ?? TimeProvider.System;
         _subjects = subjects;
         _topics = topics;
         _notes = notes;
@@ -59,7 +65,8 @@ public class CourseImportService : ICourseImportService
     {
         // DETERMINISMO: "hoy" se resuelve una sola vez y se pasa al parser (que lo
         // usa para rechazar fechas futuras). El scheduler recibirá la fecha ya resuelta.
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // G3: es el día LOCAL del usuario, no el UTC (en UTC-4 a las 21:00 ya es mañana en UTC).
+        var today = LocalDay.Today(_tiempo.GetUtcNow().UtcDateTime, _localZone);
         var parsed = CourseMarkdownParser.Parse(content, today);
 
         // FAIL FAST: si el frontmatter es inválido (o el archivo no parsea), se devuelve

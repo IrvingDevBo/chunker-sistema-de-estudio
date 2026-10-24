@@ -25,6 +25,14 @@ finally {
     Pop-Location
 }
 
+# npm no detiene el script con $ErrorActionPreference: un build roto solo deja
+# $LASTEXITCODE distinto de 0. Sin este corte, se seguiria limpiando wwwroot y
+# copiando un dist viejo, y el mensaje "OK" seria mentira.
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: el build del frontend fallo (codigo $LASTEXITCODE). wwwroot no se toco." -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "==> Limpiando wwwroot anterior..." -ForegroundColor Cyan
 if (Test-Path $wwwroot) {
     Remove-Item -Recurse -Force "$wwwroot\*"

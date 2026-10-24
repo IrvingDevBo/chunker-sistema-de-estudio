@@ -22,5 +22,5 @@ public class StatsController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(StatsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<StatsDto>> Get(CancellationToken ct) =>
-        Ok(await _stats.GetStatsAsync(DateTime.UtcNow, ct));
+        Ok(await _stats.GetStatsAsync(DateTime.UtcNow, ct: ct));
 }

@@ -1,3 +1,4 @@
+using Chunker.Application.Common;
 using Chunker.Application.DTOs.Stats;
 using Chunker.Application.Interfaces;
 using Chunker.Domain.Entities;
@@ -9,6 +10,12 @@ namespace Chunker.Infrastructure.Persistence.Repositories;
 /// Seguimiento (PRD §5.7): agregaciones directas sobre el contexto.
 /// Cada consulta se traduce a COUNT/GROUP BY en SQLite — nunca se traen
 /// filas completas para contarlas en memoria.
+///
+/// Excepción deliberada (G3): "hoy", la racha y la semana se miden en el DÍA
+/// LOCAL del usuario. SQLite no conoce la zona, así que los instantes UTC de
+/// pomodoros completados se traen (solo la fecha de cierre, una columna) y se
+/// agrupan en memoria por día local. Los repasos de hoy sí se cuentan en SQL,
+/// con el rango UTC del día local ya calculado.
 /// </summary>
 public class StatsRepository : IStatsRepository
 {
@@ -16,25 +23,30 @@ public class StatsRepository : IStatsRepository
 
     public StatsRepository(ChunkerDbContext context) => _context = context;
 
-    public async Task<StatsDto> GetStatsAsync(DateTime nowUtc, CancellationToken ct = default)
+    public async Task<StatsDto> GetStatsAsync(DateTime nowUtc, TimeZoneInfo? zone = null, CancellationToken ct = default)
     {
-        var hoy = nowUtc.Date;
+        var zona = zone ?? TimeZoneInfo.Local;
+        var hoy = LocalDay.Today(nowUtc, zona);
         var inicioSemana = hoy.AddDays(-6); // ventana móvil de 7 días
 
-        // --- Racha "don't break the chain" (técnica 10) ---
-        // Días DISTINTOS (UTC) con al menos un pomodoro COMPLETADO.
+        // --- Pomodoros completados: instantes UTC, agrupados por día local ---
         // D7 (confirmacion-feedback-y-pausa-pomodoro): filtra por Status, no por
         // CompletedAt != null — un `Incompleto` (pendiente cerrado sin nota)
         // también tiene CompletedAt seteado, pero NO es un ciclo logrado.
-        var diasConEstudio = await _context.PomodoroSessions
-            .Where(p => p.Status == PomodoroStatus.Complete)
-            .Select(p => p.CompletedAt!.Value.Date)
-            .Distinct()
-            .OrderByDescending(d => d)
+        var completadosUtc = await _context.PomodoroSessions
+            .Where(p => p.Status == PomodoroStatus.Complete && p.CompletedAt != null)
+            .Select(p => p.CompletedAt!.Value)
             .ToListAsync(ct);
 
+        var diasLocales = completadosUtc
+            .Select(c => LocalDay.Today(c, zona))
+            .ToList();
+
+        // --- Racha "don't break the chain" (técnica 10) ---
+        // Días LOCALES DISTINTOS con al menos un pomodoro completado.
         // La cadena cuenta hacia atrás desde hoy; si hoy aún no estudias,
         // la racha de ayer sigue viva (no se rompe hasta que el día termina).
+        var diasConEstudio = diasLocales.ToHashSet();
         int racha = 0;
         var cursor = diasConEstudio.Contains(hoy) ? hoy : hoy.AddDays(-1);
         while (diasConEstudio.Contains(cursor))
@@ -43,11 +55,8 @@ public class StatsRepository : IStatsRepository
             cursor = cursor.AddDays(-1);
         }
 
-        var pomodorosHoy = await _context.PomodoroSessions
-            .CountAsync(p => p.Status == PomodoroStatus.Complete && p.CompletedAt!.Value.Date == hoy, ct);
-
-        var pomodorosSemana = await _context.PomodoroSessions
-            .CountAsync(p => p.Status == PomodoroStatus.Complete && p.CompletedAt!.Value.Date >= inicioSemana, ct);
+        var pomodorosHoy = diasLocales.Count(d => d == hoy);
+        var pomodorosSemana = diasLocales.Count(d => d >= inicioSemana);
 
         var totalNotas = await _context.Notes.CountAsync(ct);
         var totalTarjetas = await _context.Cards.CountAsync(ct);
@@ -60,8 +69,11 @@ public class StatsRepository : IStatsRepository
         var repasosPendientes = await _context.ReviewSchedules
             .CountAsync(s => s.NextReview <= nowUtc && s.Card!.ApprovedAt != null, ct);
 
+        // Rango UTC del día local: un repaso de las 19:00 locales cae en otro día UTC,
+        // por eso no se compara con .Date.
+        var (desdeHoyUtc, hastaHoyUtc) = LocalDay.UtcRange(hoy, zona);
         var repasosHechosHoy = await _context.ReviewLogs
-            .CountAsync(l => l.Date.Date == hoy, ct);
+            .CountAsync(l => l.Date >= desdeHoyUtc && l.Date <= hastaHoyUtc, ct);
 
         // --- Pomodoros por materia (GROUP BY traducido a SQL) ---
         // Detalle de EF: el constructor posicional de un record NO es

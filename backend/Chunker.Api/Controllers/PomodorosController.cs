@@ -143,4 +143,16 @@ public class PomodorosController : ControllerBase
     public async Task<ActionResult<PomodoroSessionDto>> Terminate(
         Guid id, CancellationToken ct) =>
         Ok(await _pomodoros.TerminateAsync(id, ct));
+
+    /// <summary>
+    /// G4 (design.md D3): cancela el foco y lo cierra en el servidor. Desde EnCurso o
+    /// Pausado pasa a Cancelado; un ciclo ya cerrado o cancelado devuelve 409.
+    /// </summary>
+    [HttpPost("{id:guid}/cancel")]
+    [ProducesResponseType(typeof(PomodoroSessionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<PomodoroSessionDto>> Cancel(
+        Guid id, CancellationToken ct) =>
+        Ok(await _pomodoros.CancelAsync(id, ct));
 }

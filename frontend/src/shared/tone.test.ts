@@ -22,6 +22,8 @@ const VOSEO = [
   'querés', 'hacé', 'mirá', 'usá', 'escribí', 'guardá',
   'pegá', 'subí', 'cerrá', 'aprobá', 'calificá', 'contestás', 'detectás', 'mejorás',
   'sabés', 'acabás',
+  // G5 (tarea 1.8): imperativos voseo comunes que la lista anterior no cubría.
+  'vení', 'decime', 'ponete', 'dale', 'fijate', 'andá', 'contame',
 ]
 // El borde de palabra de regex no entiende letras acentuadas: se delimita con lookarounds sobre letras Unicode. Va con String.raw para que la secuencia de escape de propiedad Unicode llegue intacta a la regex (en una plantilla normal se pierde la barra y el lookaround deja de funcionar).
 const VOSEO_RE = new RegExp(String.raw`(?<![\p{L}])(${VOSEO.join('|')})(?![\p{L}])`, 'giu')
@@ -70,9 +72,16 @@ const VOCABULARIO_RETIRADO_RE = new RegExp(
   String.raw`(?<![\p{L}\p{N}_-])(bitácora|cabos?\s+sueltos?|vencid\p{L}*)(?![\p{L}])`, 'giu',
 )
 
-// Quita los valores congelados del puente antes de buscar: 'vencido' entre comillas o como clave.
+// Quita los valores congelados del puente antes de buscar. 'vencido' se ignora SOLO como valor
+// de datos (D13, G5): atributos title/data-*, comparaciones, claves y literales de código. El hijo
+// JSX {'vencido'} es texto visible: se conserva para que la lista negra lo marque.
 function sinValoresCongelados(code: string): string {
-  return code.replace(/(['"`])vencido\1/g, '').replace(/\bvencido\s*:/g, '')
+  return code
+    .replace(/\b(?:title|data-[\w-]+)\s*=\s*\{?\s*(['"`])vencido\1\s*\}?/g, '')
+    .replace(/[!=]==?\s*(['"`])vencido\1/g, '')
+    .replace(/(['"`])vencido\1\s*[!=]==?/g, '')
+    .replace(/\bvencido\s*:/g, '')
+    .replace(/(?<!\{\s*)(['"`])vencido\1/g, '')
 }
 
 function buscarVocabularioRetirado(code: string): string[] {
@@ -133,11 +142,16 @@ describe('vocabulario de la interfaz — bordes de la lista negra', () => {
     expect(buscarVocabularioRetirado('<p>Bitácora</p> // comentario')).toEqual(['Bitácora'])
   })
 
-  // LIMITACIÓN conocida (reportada, no corregida): sinValoresCongelados borra toda cadena exacta
-  // 'vencido' aunque sea TEXTO visible (p. ej. title="vencido" o {'vencido'} como etiqueta), así que
-  // ahí hay un falso negativo. Se fija el comportamiento real para que un cambio sea consciente.
-  it('(documenta) un atributo visible con el texto exacto "vencido" NO se detecta (falso negativo)', () => {
+  // G5 (tarea 1.8): 'vencido' se ignora solo como VALOR DE DATOS. Un hijo JSX {'vencido'} es
+  // texto visible y tiene que quedar marcado (antes se borraba junto con los datos).
+  it('sí marca "vencido" como texto visible en un hijo JSX {\'vencido\'}', () => {
+    expect(buscarVocabularioRetirado("<p>{'vencido'}</p>")).toEqual(['vencido'])
+  })
+
+  // title y data-* son datos (D13): el texto exacto "vencido" ahí no es vocabulario visible.
+  it('un atributo title o data-* con el valor "vencido" no cuenta como vocabulario visible', () => {
     expect(buscarVocabularioRetirado('<span title="vencido" />')).toEqual([])
+    expect(buscarVocabularioRetirado("<span data-estado='vencido' />")).toEqual([])
   })
 
   // Sin tilde la palabra no se detecta: "Bitacora" visible pasaría. Es deliberado (D8: /bitacora es

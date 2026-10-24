@@ -251,6 +251,23 @@ export function StudyPage() {
     navigate('/')
   }
 
+  /**
+   * G4: cancelar el foco lo cierra en el SERVIDOR (Cancelado) ANTES de limpiar el estado
+   * local. Si el servidor falla, se avisa y el estado guardado se conserva: sin la
+   * confirmación del servidor, borrarlo dejaría una sesión viva que nadie puede cerrar.
+   */
+  async function cancelarFoco() {
+    if (!estado) return terminarSesion()
+    setError(null)
+    try {
+      await pomodoroService.cancel(estado.sessionId)
+      timer.salir()
+      navigate('/')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
   /** Tarea 3.9: pausa SUAVE y reanudable del foco. */
   async function pausar() {
     if (!estado) return
@@ -442,7 +459,7 @@ export function StudyPage() {
             estado={estado}
             msRestantes={timer.msRestantes}
             msTranscurridos={timer.msTranscurridos}
-            onCancelar={terminarSesion}
+            onCancelar={cancelarFoco}
             onTerminarFoco={() => {
               if (estado.sound) beepTransicion()
               timer.terminarFoco()

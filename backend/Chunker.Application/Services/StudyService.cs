@@ -1,3 +1,4 @@
+using Chunker.Application.Common;
 using Chunker.Application.Common.Exceptions;
 using Chunker.Application.DTOs.Cards;
 using Chunker.Application.DTOs.Study;
@@ -157,8 +158,8 @@ public class StudyService : IStudyService
         // consultar (mismo criterio que el puente de la Fase 10: la BD guarda
         // UTC y el día del usuario es local).
         var hoyLocal = DateOnly.FromDateTime(DateTime.Now);
-        var (fromUtc, _) = LocalDayUtcRange(hoyLocal.AddDays(-DiasMaximos));
-        var (_, toUtc) = LocalDayUtcRange(hoyLocal.AddDays(-DiasMinimos));
+        var (fromUtc, _) = LocalDay.UtcRange(hoyLocal.AddDays(-DiasMaximos));
+        var (_, toUtc) = LocalDay.UtcRange(hoyLocal.AddDays(-DiasMinimos));
 
         var notas = await _study.GetNotesWithoutCardsAsync(fromUtc, toUtc, ct);
 
@@ -169,17 +170,6 @@ public class StudyService : IStudyService
                     n.Id, n.Title, n.SubjectName, n.TopicName, n.TopicId, n.SubjectId,
                     Math.Max(0, (hoyLocal.DayNumber - DateOnly.FromDateTime(n.CreatedAt.ToLocalTime()).DayNumber))))
                 .ToList());
-    }
-
-    /// <summary>
-    /// Bordes de un día LOCAL expresados en UTC. Gemela de la de EvidenceService:
-    /// se repite aquí en lugar de acoplar dos casos de uso sin relación.
-    /// </summary>
-    private static (DateTime DesdeUtc, DateTime HastaUtc) LocalDayUtcRange(DateOnly fechaLocal)
-    {
-        var inicioLocal = DateTime.SpecifyKind(fechaLocal.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local);
-        var finLocal = DateTime.SpecifyKind(fechaLocal.ToDateTime(new TimeOnly(23, 59, 59, 999)), DateTimeKind.Local);
-        return (inicioLocal.ToUniversalTime(), finLocal.ToUniversalTime());
     }
 
     // ---------------------------- Fase 11.3 ----------------------------

@@ -44,6 +44,14 @@ public interface IPomodoroService
     Task<PomodoroSessionDto> TerminateAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>
+    /// G4 (design.md D3): cancelar el foco lo cierra EN EL SERVIDOR. Pasa un ciclo
+    /// vivo (EnCurso o Pausado) a Cancelado; no es reanudable y no entra a las
+    /// estadísticas ni a "pendiente". Cualquier otro estado es 409. Es la acción
+    /// destructiva que <see cref="TerminateAsync"/> no es.
+    /// </summary>
+    Task<PomodoroSessionDto> CancelAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>
     /// Tarea 3.5/3.6 (design.md D3): evalúa el límite de pausa AL CONSULTAR,
     /// no solo cuando el usuario pulsa "reanudar". Si la sesión está Pausada y
     /// ya pasó más de <see cref="PomodoroLimits.PauseLimitMinutes"/> desde
