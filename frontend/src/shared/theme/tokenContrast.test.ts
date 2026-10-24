@@ -80,6 +80,95 @@ describe('escalera de luz bg < surface < surface-2 con tinte conservado', () => 
   }
 })
 
+// Escenario "La tarjeta destaca sobre la página en modo claro" (change
+// polish-header-and-vocabulary, D1).
+// QUÉ: exige un salto de luz grande (>= 8 de L*) entre página y tarjeta en claro, y que el
+// tinte teal siga siendo perceptible (verde y azul al menos 4 puntos sobre el rojo).
+// POR QUÉ: con el salto viejo (~4 de L*) la tarjeta se separaba casi solo por su borde;
+// separar por luz sin lavar a blanco neutro deja la jerarquía visible y la identidad del acento.
+describe('escalera clara con la tarjeta destacada sobre la página', () => {
+  for (const theme of ['light (media)', 'light (data-theme)'] as ThemeName[]) {
+    it(`${theme}: la tarjeta sube >= 8 de L* sobre la página`, () => {
+      const bg = lightness(tokenColor(theme, '--bg'))
+      const surface = lightness(tokenColor(theme, '--surface'))
+      expect(surface - bg, (surface - bg).toFixed(2)).toBeGreaterThanOrEqual(8)
+    })
+
+    it(`${theme}: el tinte de las tres superficies sigue siendo perceptible`, () => {
+      for (const token of ['--bg', '--surface', '--surface-2']) {
+        const [r, g, b] = tokenColor(theme, token)
+        expect(Math.min(g, b) - r, token).toBeGreaterThanOrEqual(4)
+      }
+    })
+  }
+})
+
+// Tokens propios de la barra de navegación (D2): fondo "pizarra" igual en ambos temas.
+// QUÉ: la barra lee --nav-* y no la escalera. Se mide AA de sus textos (marca, enlaces,
+// saludo y botones usan --nav-text; los textos secundarios, --nav-muted), >= 3:1 del
+// subrayado activo y del borde de sus controles, y que su fondo no sea el acento.
+// POR QUÉ: desacoplar la barra de --surface evita que un ajuste de superficies la arrastre,
+// y no usar el teal de fondo deja a la acción principal como el único teal brillante.
+describe('tokens de la barra de navegación (--nav-*)', () => {
+  const navTokens = ['--nav-bg', '--nav-text', '--nav-muted', '--nav-control-border', '--nav-active']
+
+  for (const theme of themeNames) {
+    describe(theme, () => {
+      for (const token of ['--nav-text', '--nav-muted']) {
+        it(`${token} sobre --nav-bg (AA 4.5:1)`, () => {
+          const ratio = contrastRatio(tokenColor(theme, token), tokenColor(theme, '--nav-bg'))
+          expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(4.5)
+        })
+      }
+
+      for (const token of ['--nav-active', '--nav-control-border']) {
+        it(`${token} sobre --nav-bg (>= 3:1)`, () => {
+          const ratio = contrastRatio(tokenColor(theme, token), tokenColor(theme, '--nav-bg'))
+          expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(3)
+        })
+      }
+
+      it('el fondo de la barra no es el acento ni su relleno', () => {
+        const navBg = tokenColor(theme, '--nav-bg')
+        expect(navBg).not.toEqual(tokenColor(theme, '--accent'))
+        expect(navBg).not.toEqual(tokenColor(theme, '--accent-fill'))
+      })
+    })
+  }
+
+  it('los --nav-* son iguales en ambos temas', () => {
+    for (const token of navTokens) {
+      const dark = tokenColor('dark', token)
+      expect(tokenColor('light (media)', token), token).toEqual(dark)
+      expect(tokenColor('light (data-theme)', token), token).toEqual(dark)
+    }
+  })
+})
+
+// Intención del CSS de la barra (D2): .topbar y sus controles leen SOLO --nav-*.
+// QUÉ: recorre las reglas cuyo selector toca .topbar/.app-nav (menos el desplegable
+// .app-nav-menu) y exige que no usen la escalera de superficies/texto.
+// POR QUÉ: si una regla vuelve a leer --surface/--text, la barra vuelve a acoplarse a los
+// temas y el texto claro sobre la pizarra se rompe sin que nadie lo note a ojo.
+describe('CSS de la barra: solo tokens --nav-*', () => {
+  const rules = [...cssNoComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((m) => ({ selector: m[1].trim(), body: m[2] }))
+    .filter((r) => /\.topbar|\.app-nav/.test(r.selector) && !/\.app-nav-menu/.test(r.selector))
+
+  it('.topbar usa --nav-bg como fondo', () => {
+    expect(extractBlock(cssNoComments, '.topbar {')).toContain('background: var(--nav-bg)')
+  })
+
+  it('ninguna regla de la barra referencia la escalera de superficies o texto', () => {
+    const offenders = rules.filter((r) => /var\(--(surface|surface-2|text|muted|border|control-border)\)/.test(r.body))
+    expect(offenders.map((r) => r.selector)).toEqual([])
+  })
+
+  it('el desplegable "Más" conserva --surface', () => {
+    expect(extractBlock(cssNoComments, '.app-nav-menu {')).toContain('var(--surface)')
+  })
+})
+
 describe('foco de teclado visible (>= 3:1 en ambos temas, también sobre teal)', () => {
   for (const theme of themeNames) {
     it(`${theme}: el anillo se distingue de las superficies`, () => {
@@ -204,7 +293,8 @@ describe('panel de estadísticas del tablero (8.2)', () => {
 describe('componentes reconocibles (9.1)', () => {
   it('los botones secundarios usan --control-border', () => {
     expect(ruleBody('button.ghost')).toContain('var(--control-border)')
-    expect(ruleBody('.boton-link.secundario')).toContain('var(--control-border)')
+    // Desde D12 la regla está agrupada con button.secundario y el borde mezcla acento con el token.
+    expect(cssNoComments).toMatch(/\.boton-link\.secundario,\s*button\.secundario\s*\{[^}]*var\(--control-border\)/)
   })
 
   it('los campos usan --control-border', () => {

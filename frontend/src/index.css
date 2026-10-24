@@ -16,7 +16,7 @@
   --success-text: var(--green);
   --amber-text: var(--amber);
   --info-text: #60a5fa;
-  --project-text: #cf8a6e;
+  --project-text: #d48f73; /* 4,5:1 sobre la caja interna con la escalera de D1 (antes #cf8a6e) */
   /* Borde de CONTROLES (inputs, selects, botones secundarios): >= 3:1 contra tarjeta y caja
      (spec visual-theme, "Límites de controles distinguibles"). --border sigue siendo el
      separador decorativo, más sutil a propósito (jerarquía por luz). */
@@ -27,11 +27,13 @@
   --focus-halo: #080b0d;
   --accent-hover: color-mix(in srgb, var(--accent) 62%, white);
   /* Escalera de luz página -> tarjeta -> caja: cada nivel sube un paso de luminosidad
-     (mezcla con el texto) para que la jerarquía se lea por luz, no por bordes. */
+     (mezcla con el texto) para que la jerarquía se lea por luz, no por bordes.
+     polish-header-and-vocabulary (D1): pasos más grandes (90/83/74) para que la tarjeta
+     se separe de la página sin buscarla. */
   --bg: color-mix(in srgb, var(--accent) 7%, #080b0d);
-  --surface: color-mix(in srgb, var(--bg) 93%, var(--text));
-  --surface-2: color-mix(in srgb, var(--bg) 86%, var(--text));
-  --border: color-mix(in srgb, var(--bg) 78%, var(--text));
+  --surface: color-mix(in srgb, var(--bg) 90%, var(--text));
+  --surface-2: color-mix(in srgb, var(--bg) 83%, var(--text));
+  --border: color-mix(in srgb, var(--bg) 74%, var(--text));
   --text: #e7e9ee;
   --muted: #a9b0c0;
   /* Estados semánticos: no dependen del acento para no confundirse con él */
@@ -58,6 +60,18 @@
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 50%, transparent);
   --shadow: rgba(0, 0, 0, 0.3);
+
+  /* Barra de navegación "pizarra" (polish-header-and-vocabulary, D2).
+     QUÉ: tokens propios de la barra, declarados SOLO aquí, así que son iguales en ambos
+     temas (el claro no los redefine). Fondo teal casi negro; textos claros AA (texto 11:1,
+     secundario 7,6:1), subrayado activo 8,7:1 y borde de controles 4,2:1 contra el fondo.
+     POR QUÉ: la barra no reutiliza --surface (un ajuste de la escalera no la arrastra) ni el
+     acento (el teal brillante queda reservado a la acción principal). */
+  --nav-bg: #1e3634;
+  --nav-text: #e6f0ee;
+  --nav-muted: #b9cbc8;
+  --nav-control-border: #7a9a95;
+  --nav-active: #5eead4;
 
   /* Tipografía: 6 tamaños + 3 pesos */
   --text-xs: 0.75rem;
@@ -117,14 +131,17 @@
     /* En claro el hover OSCURECE (mezcla con negro) para no perder contraste con texto blanco. */
     --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
     /* Escalera de luz en claro: página (más oscura) -> tarjeta -> caja (más clara).
-       Cada nivel sube de luz Y de tinte hacia adentro: el % de acento crece (8 -> 12 -> 16)
-       y el gris base se aclara. NO se mezcla hacia `white` puro: la base es un gris claro
-       explícito y el acento aporta el tinte; mezclar hacia white lava el tinte y la caja
-       interna queda casi blanca (regresión visual; ver spec visual-theme). */
-    --bg: color-mix(in srgb, var(--accent) 8%, #cad6d6);
-    --surface: color-mix(in srgb, var(--accent) 12%, #dde7e7);
-    --surface-2: color-mix(in srgb, var(--accent) 16%, #f6f9f9);
-    --border: color-mix(in srgb, var(--accent) 24%, #c3cece);
+       polish-header-and-vocabulary (D1): la tarjeta se separa de la página por saltos de
+       L* medidos: página ≈ 84,3 (#d2dddc + 7 % acento), tarjeta ≈ 93,1 (+8,9 sobre la
+       página; #edf4f3 + 5 %), caja ≈ 97,3 (+4,1 sobre la tarjeta; #ffffff + 5 %). Así la
+       tarjeta se nota sin buscarla y la caja se distingue de ella. Ninguna superficie usa
+       la palabra clave `white` ni mezcla solo hacia blanco: todas llevan acento (la caja
+       parte de #ffffff pero con 5 % de teal), así el tinte se conserva y la caja no se lava
+       a blanco neutro (spec visual-theme). */
+    --bg: color-mix(in srgb, var(--accent) 7%, #d2dddc);
+    --surface: color-mix(in srgb, var(--accent) 5%, #edf4f3);
+    --surface-2: color-mix(in srgb, var(--accent) 5%, #ffffff);
+    --border: color-mix(in srgb, var(--accent) 16%, #cdd8d6);
     --text: #172326;
     --muted: #4b5563;
     /* Estados en variantes oscuras: legibles sobre fondo claro (AA). */
@@ -133,7 +150,7 @@
     --green: #15803d;
     --info: #1d4ed8;
     --project: #9a5a3f;
-    --shadow: rgba(23, 35, 38, 0.15);
+    --shadow: rgba(23, 35, 38, 0.1);
     /* Variantes de TEXTO en claro (AA >= 4,5:1 sobre tarjeta y caja); los rellenos no cambian.
        Mantener sincronizado con el bloque [data-theme='light']. */
     --accent-text: #0c5e58;
@@ -156,10 +173,10 @@
   --accent: #0f766e;
   --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
   /* Misma escalera que el bloque de prefers-color-scheme (ver comentario arriba). */
-  --bg: color-mix(in srgb, var(--accent) 8%, #cad6d6);
-  --surface: color-mix(in srgb, var(--accent) 12%, #dde7e7);
-  --surface-2: color-mix(in srgb, var(--accent) 16%, #f6f9f9);
-  --border: color-mix(in srgb, var(--accent) 24%, #c3cece);
+  --bg: color-mix(in srgb, var(--accent) 7%, #d2dddc);
+  --surface: color-mix(in srgb, var(--accent) 5%, #edf4f3);
+  --surface-2: color-mix(in srgb, var(--accent) 5%, #ffffff);
+  --border: color-mix(in srgb, var(--accent) 16%, #cdd8d6);
   --text: #172326;
   --muted: #4b5563;
   --danger: #b91c1c;
@@ -167,7 +184,7 @@
   --green: #15803d;
   --info: #1d4ed8;
   --project: #9a5a3f;
-  --shadow: rgba(23, 35, 38, 0.15);
+  --shadow: rgba(23, 35, 38, 0.1);
   --accent-text: #0c5e58;
   --danger-text: #991b1b;
   --success-text: #166534;
@@ -370,8 +387,87 @@ button.ghost.danger:hover:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--nav-bg);
+  color: var(--nav-text);
+  /* Sombra bajo la barra: la separa del contenido sin depender de un borde de la escalera. */
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  /* Barra fija arriba al hacer scroll (design D3): solo CSS, sin JavaScript de scroll. */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+/* Hamburguesa (design D4). QUÉ: el panel envuelve secciones, tema y sesión. POR QUÉ: con
+   display: contents el envoltorio desaparece del layout en pantalla ancha (la barra queda
+   como siempre) y bajo 768 px se vuelve un panel desplegable sin duplicar enlaces. */
+.topbar-panel {
+  display: contents;
+}
+
+.topbar .topbar-burger {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .topbar .topbar-burger {
+    display: inline-block;
+    margin-left: auto;
+  }
+
+  .topbar-panel {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .topbar-panel--open {
+    display: flex;
+  }
+
+  .topbar-panel .app-nav {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  .topbar-panel .topbar-right {
+    flex-wrap: wrap;
+  }
+}
+
+/* QUÉ: la barra y sus controles leen SOLO --nav-* (design D2). POR QUÉ: la pizarra es igual
+   en ambos temas, así que los textos/bordes de la escalera (--text, --muted, --control-border)
+   quedarían ilegibles sobre ella. Los selectores anteponen .topbar para ganar en
+   especificidad a .sin-subrayado, .muted y button.ghost, que vienen de la escalera. */
+.topbar .brand {
+  color: var(--nav-text);
+}
+
+.topbar .muted {
+  color: var(--nav-muted);
+}
+
+.topbar button.ghost {
+  border-color: var(--nav-control-border);
+  color: var(--nav-text);
+}
+
+/* Hover legible sobre la pizarra: sube la luz del fondo en vez de usar --surface-2 (que en
+   tema claro sería casi blanco bajo texto claro). Especificidad > button.ghost:hover. */
+.topbar button.ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
+  color: var(--nav-text);
+}
+
+.app-nav > a:hover {
+  background: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
 }
 
 .topbar-right {
@@ -435,7 +531,7 @@ button.ghost.danger:hover:not(:disabled) {
 .app-nav a.activa,
 .app-nav .ghost.activa {
   font-weight: 700;
-  box-shadow: inset 0 -3px 0 var(--accent);
+  box-shadow: inset 0 -3px 0 var(--nav-active);
 }
 
 .app-nav-mas {
@@ -456,6 +552,23 @@ button.ghost.danger:hover:not(:disabled) {
   border-radius: 6px;
   display: flex;
   flex-direction: column;
+}
+
+/* QUÉ: el desplegable restablece texto de la escalera y su subrayado activo usa --accent.
+   POR QUÉ: vive dentro de .topbar (hereda --nav-text) pero se superpone al contenido sobre
+   --surface; sin esto el texto claro quedaría ilegible en tema claro (design D2). */
+.app-nav-menu a {
+  color: var(--text);
+  /* QUÉ/POR QUÉ (D11): padding vertical para que cada opción del desplegable tenga aire y
+     un área de clic cómoda; antes las filas quedaban apretadas. */
+  padding-block: var(--space-2);
+  /* QUÉ/POR QUÉ: de bloque, no inline. En inline el padding vertical no empuja a las filas
+     vecinas y el aire pedido no se notaba. */
+  display: block;
+}
+
+.app-nav-menu a.activa {
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 .auth-card > .theme-toggle {
@@ -504,6 +617,38 @@ button.ghost.danger:hover:not(:disabled) {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  /* QUÉ/POR QUÉ (D13): sombra leve en reposo + transición, para que la tarjeta se lea como
+     elevable. NO se toca el fondo: conserva el tinte de cada materia (subject-tint). */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+/* QUÉ/POR QUÉ (D13): al pasar el puntero sobre la tarjeta abrible sube 2px, crece la sombra, el
+   borde se tiñe de acento y el nombre se subraya; así se nota que el cuerpo entero abre el
+   detalle (spec "Tarjeta de materia calma"). */
+.subject-card-abrible:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  /* Solo 3 lados: el filete izquierdo de .subject-tint (color de la materia) no se pisa. */
+  border-top-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-right-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.subject-card-abrible:hover .subject-card-abrir {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* QUÉ/POR QUÉ (D11): "Otros" arrancaba con el margen por defecto del <p> y quedaba separado
+   del borde superior de su tarjeta; se anula para que el título quede alineado. */
+.otros > p {
+  margin-top: 0;
+}
+
+/* QUÉ/POR QUÉ (D11): el alta de materia dentro de la tarjeta se separaba poco de la lista que
+   tiene encima; --space-4 le da aire. */
+.card > .nueva-materia {
+  margin-top: var(--space-4);
 }
 
 .subject-card-cabecera {
@@ -940,6 +1085,16 @@ button.mic.activo {
   padding: var(--space-4) var(--space-8);
 }
 
+/* QUÉ: los botones del hero son inline-flex con el contenido centrado en vertical (D11).
+   POR QUÉ: "Videos" era display:block y se estiraba a la altura de "Continuar", así que su
+   texto quedaba pegado arriba; con align-items:center queda al medio y el gap separa el ícono. */
+.cta-estudiar .boton-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
 /* Chip quieto de cierre en la tarjeta calma (2.2): informativo, sin color de alarma. */
 .chip-quieto {
   font-size: var(--text-xs);
@@ -1018,18 +1173,122 @@ button.mic.activo {
   align-self: flex-start;
 }
 
-/* QUÉ: texto con --text en el botón secundario (también en hover). POR QUÉ: .boton-link fija
-   color blanco para el relleno de acento; sobre el fondo claro del secundario (tema claro)
-   el texto blanco quedaba invisible. */
-.boton-link.secundario {
-  background: var(--surface-2);
-  border: 1px solid var(--control-border);
-  color: var(--text);
+/* ---------- Jerarquía de botones en tres niveles (D12, polish-header-and-vocabulary) ----------
+   QUÉ: PRIMARIO = acento sólido con relieve (borde inferior 3px + sombra con halo teal; sube
+   1px en hover y se hunde 1px en :active). SECUNDARIO = tinte diluido de acento (<= 15 %) con
+   borde y sombra leve. TERCIARIO = .ghost, sin cambio (solo borde).
+   POR QUÉ: con solo borde, los secundarios no se leían como pulsables (spec visual-theme,
+   "Acento teal racionado": acento SÓLIDO solo en la acción principal). Valores validados en
+   vivo con Irving en ambos temas. */
+
+/* Primario */
+.cta-botones > .boton-link:not(.secundario),
+.subject-card-acciones button:not(.ghost),
+.subject-card-acciones .boton-link:not(.secundario) {
+  border-bottom: 3px solid color-mix(in srgb, var(--accent-fill) 65%, black);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.18),
+    0 6px 14px color-mix(in srgb, var(--accent-fill) 25%, transparent);
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s;
 }
 
-.boton-link.secundario:hover {
-  background: var(--surface);
+.cta-botones > .boton-link:not(.secundario):hover,
+.subject-card-acciones button:not(.ghost):hover:not(:disabled),
+.subject-card-acciones .boton-link:not(.secundario):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.2),
+    0 10px 20px color-mix(in srgb, var(--accent-fill) 30%, transparent);
+}
+
+.cta-botones > .boton-link:not(.secundario):active,
+.subject-card-acciones button:not(.ghost):active:not(:disabled),
+.subject-card-acciones .boton-link:not(.secundario):active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Secundario (también cubre el texto con --text: .boton-link fija blanco para el relleno de
+   acento y sobre el tinte claro quedaba invisible). */
+.boton-link.secundario,
+button.secundario {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--control-border));
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 55%, var(--control-border));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.06);
   color: var(--text);
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s, border-color 0.08s;
+}
+
+/* Hover en claro: más tinte y sube 1px. (button.secundario necesita :not(:disabled) para
+   ganarle en especificidad a button:hover:not(:disabled).) */
+.boton-link.secundario:hover,
+button.secundario:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.boton-link.secundario:active,
+button.secundario:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Modo oscuro (explícito por atributo). POR QUÉ: en oscuro, mezclar teal con la superficie
+   oscura apenas cambiaba (o incluso oscurecía) y el hover no se notaba: reposo a 14 % y hover
+   que SE ILUMINA (fondo sobre --surface-2, borde brillante, texto blanco y halo). */
+:root[data-theme='dark'] :is(.boton-link, button).secundario {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+:root[data-theme='dark'] .boton-link.secundario:hover,
+:root[data-theme='dark'] button.secundario:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 75%, var(--text));
+  color: #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Modo oscuro por sistema (sin elección explícita de claro). Duplica el bloque de arriba
+   porque CSS no comparte declaraciones entre un selector de atributo y una media query
+   (mismo motivo que los bloques de tokens claros): si cambias uno, cambia el otro. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.boton-link, button).secundario {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  }
+
+  :root:not([data-theme='light']) .boton-link.secundario:hover,
+  :root:not([data-theme='light']) button.secundario:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
+    border-color: color-mix(in srgb, var(--accent) 75%, var(--text));
+    color: #fff;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+      0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* QUÉ: sin desplazamiento con movimiento reducido; queda solo el cambio de color y sombra.
+   POR QUÉ: respeta prefers-reduced-motion (accesibilidad vestibular). */
+@media (prefers-reduced-motion: reduce) {
+  .cta-botones > .boton-link:not(.secundario):hover,
+  .cta-botones > .boton-link:not(.secundario):active,
+  .subject-card-acciones button:not(.ghost):hover:not(:disabled),
+  .subject-card-acciones button:not(.ghost):active:not(:disabled),
+  .subject-card-acciones .boton-link:not(.secundario):hover,
+  .subject-card-acciones .boton-link:not(.secundario):active,
+  .boton-link.secundario:hover,
+  .boton-link.secundario:active,
+  button.secundario:hover:not(:disabled),
+  button.secundario:active:not(:disabled),
+  .subject-card-abrible:hover {
+    transform: none;
+  }
 }
 
 .filtros-biblioteca {
@@ -1077,8 +1336,12 @@ button.mic.activo {
   cursor: pointer;
 }
 
-.nota-cabecera:hover {
+/* QUÉ/POR QUÉ (D11): .nota-cabecera es un <button>, y button:hover:not(:disabled) (0,2,1) le
+   pintaba el teal oscuro con texto --text (ilegible). Este selector lleva :not(:disabled) para
+   igualar esa especificidad y, al ir después, gana: fondo suave y color de texto fijo. */
+.nota-cabecera:hover:not(:disabled) {
   background: var(--surface-2);
+  color: var(--text);
 }
 
 .nota-detalle {
@@ -2029,6 +2292,52 @@ input[type='file'] {
 .metricas-controles select { flex: 1 1 12rem; }
 .vista-toggle { display: flex; gap: var(--space-2); }
 
+/* --- Pestañas tipo carpeta (change polish-header-and-vocabulary, D14) ---
+   QUÉ: las pestañas del componente Tabs quedan unidas a la tarjeta que está debajo (su tabpanel).
+   POR QUÉ: la activa comparte fondo con la tarjeta y tapa su borde superior (margin-bottom: -1px),
+   así se lee como una carpeta; clase propia porque .vista-toggle (MetricsPage) NO va pegado a una
+   tarjeta. Los selectores `.tabs > button[role="tab"]` ganan en especificidad a `button` y a
+   `button:hover:not(:disabled)`; valores validados con Irving en vivo. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 1;
+  padding-left: 0;
+}
+.tabs > button[role="tab"] {
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 9px 16px 8px;
+  box-shadow: none;
+  opacity: 0.85;
+}
+.tabs > button[role="tab"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  color: var(--text);
+  opacity: 1;
+}
+.tabs > button[role="tab"][aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  border-top: 4px solid var(--accent-fill);
+  color: var(--accent-text, var(--text));
+  font-weight: 800;
+  padding-top: 7px;
+  opacity: 1;
+}
+/* El panel que sigue a las pestañas: sin margen y con la esquina superior izquierda recta,
+   para que la pestaña activa se funda con él. */
+.tabs + * {
+  margin-top: 0;
+  border-top-left-radius: 0;
+}
+
 .lista-metricas { list-style: none; padding: 0; margin: var(--space-2) 0; }
 .metrica-fila {
   padding: var(--space-3) 0;
@@ -2372,7 +2681,14 @@ button.calif .calif-intervalo {
   text-align: left;
   cursor: pointer;
 }
-.subject-card-abrir:hover { text-decoration: underline; }
+/* QUÉ/POR QUÉ (D11): mismo problema que .nota-cabecera: button:hover:not(:disabled) pintaba una
+   mancha teal oscura detrás del nombre de la materia. Con :not(:disabled) iguala la
+   especificidad, y al ir después gana: fondo transparente y color heredado. */
+.subject-card-abrir:hover:not(:disabled) {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
 .peek-backdrop {
   position: fixed;
   inset: 0;
