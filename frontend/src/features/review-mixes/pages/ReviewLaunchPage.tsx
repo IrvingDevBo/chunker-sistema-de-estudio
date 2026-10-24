@@ -82,6 +82,11 @@ export function ReviewLaunchPage() {
               La cola global barajada es la vía recomendada: mezcla materias
               a propósito, no por bloques: cambiar de tema a menudo te obliga a distinguir qué método aplicar.
             </p>
+            {/* QUÉ: aviso contra el repaso en piloto automático (spec subject-study-ui).
+                POR QUÉ: pasar tarjetas sin intentar recordar es relectura disfrazada (LHTL). */}
+            <p className="muted microtexto-pedagogico">
+              <TipIcon className="icon" aria-hidden="true" /> Evita repasar en piloto automático: intenta recordar cada respuesta antes de verla.
+            </p>
           </div>
           <div className="cta-botones">
             <Link to="/repaso-espaciado" className="boton-link">

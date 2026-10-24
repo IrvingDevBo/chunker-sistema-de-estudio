@@ -27,6 +27,9 @@ interface Options {
 export function useReviewShortcuts({ revealed, onReveal, onGrade }: Options) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      // QUÉ: ignora la repetición automática de una tecla mantenida (D9, spec review-session).
+      // POR QUÉ: sin esto, mantener "3" calificaría la tarjeta siguiente sola, sin recordarla.
+      if (event.repeat) return
       if (event.ctrlKey || event.altKey || event.metaKey) return
 
       const target = event.target as HTMLElement | null

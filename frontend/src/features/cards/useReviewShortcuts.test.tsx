@@ -68,3 +68,21 @@ describe('useReviewShortcuts', () => {
     expect(onReveal).not.toHaveBeenCalled()
   })
 })
+
+// change polish-header-and-vocabulary, tarea 6.4 (D9): la repetición de una tecla mantenida se ignora.
+describe('useReviewShortcuts: tecla mantenida', () => {
+  it('mantener la tecla 3 con la respuesta revelada califica una sola vez', () => {
+    const { onGrade } = setup(true)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', repeat: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', repeat: true }))
+    expect(onGrade).toHaveBeenCalledTimes(1)
+  })
+
+  it('mantener Espacio sin revelar revela una sola vez', () => {
+    const { onReveal } = setup(false)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true }))
+    expect(onReveal).toHaveBeenCalledTimes(1)
+  })
+})

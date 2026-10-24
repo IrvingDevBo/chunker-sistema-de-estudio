@@ -119,13 +119,12 @@ describe('useReviewShortcuts: bordes', () => {
     enlace.remove()
   })
 
-  // Repetición de tecla (mantener pulsada): hoy el hook no distingue event.repeat. Con la respuesta
-  // revelada, mantener "3" dispara onGrade varias veces hasta que el padre re-renderiza; ReviewPage
-  // lo protege con `enviando`, pero el hook por sí solo no. Se caracteriza el comportamiento actual.
-  it('CARACTERIZACIÓN: una tecla mantenida (repeat) vuelve a llamar a onGrade mientras siga revelada', () => {
+  // Repetición de tecla (mantener pulsada): desde polish-header-and-vocabulary (D9) el hook ignora event.repeat,
+  // así que mantener "3" califica una sola vez (antes lo protegía solo `enviando` en ReviewPage).
+  it('una tecla mantenida (repeat) NO vuelve a llamar a onGrade', () => {
     const { onGrade } = montar(true)
     fireEvent.keyDown(window, { key: '3' })
     fireEvent.keyDown(window, { key: '3', repeat: true })
-    expect(onGrade).toHaveBeenCalledTimes(2)
+    expect(onGrade).toHaveBeenCalledTimes(1)
   })
 })

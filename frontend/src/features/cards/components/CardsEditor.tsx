@@ -332,17 +332,38 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
                   <strong>{c.question}</strong>
                   {/* Fase 7.6: la respuesta puede traer bloques de código. */}
                   {hideAnswersByDefault && !reveladas.has(c.id) ? (
-                    <button
-                      type="button"
-                      className="ghost pequeno"
-                      onClick={() => setReveladas((prev) => new Set(prev).add(c.id))}
-                    >
-                      Mostrar respuesta
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="ghost pequeno"
+                        onClick={() => setReveladas((prev) => new Set(prev).add(c.id))}
+                      >
+                        Mostrar respuesta
+                      </button>
+                      {/* QUÉ: invitación a recordar antes de revelar (spec note-library).
+                          POR QUÉ: intentar recuperar la respuesta ANTES de verla es recuerdo activo (LHTL). */}
+                      <span className="muted">Intenta recordarla primero</span>
+                    </>
                   ) : (
                     <>
                       <TextWithCode texto={c.answer} className="muted" />
                       {c.metaphor && <span className="muted"><MetaphorIcon className="icon" aria-hidden="true" /> {c.metaphor}</span>}
+                      {/* QUÉ: vuelve a esconder la respuesta. POR QUÉ: permite reintentar el recuerdo sin recargar. */}
+                      {hideAnswersByDefault && (
+                        <button
+                          type="button"
+                          className="ghost pequeno"
+                          onClick={() =>
+                            setReveladas((prev) => {
+                              const sig = new Set(prev)
+                              sig.delete(c.id)
+                              return sig
+                            })
+                          }
+                        >
+                          Ocultar
+                        </button>
+                      )}
                     </>
                   )}
                   <span className="muted card-meta">{proximoTexto(c)}</span>

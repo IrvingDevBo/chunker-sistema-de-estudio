@@ -126,6 +126,58 @@ export function SubjectPage() {
     setRecargaTemas((n) => n + 1)
   }
 
+  // --- change polish-header-and-vocabulary (D10): renombrar en línea y borrar un tema.
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [topicError, setTopicError] = useState<string | null>(null)
+  // Guarda QUÉ tema se va a borrar (no solo si el modal está abierto), para poder decir su conteo.
+  const [topicToDelete, setTopicToDelete] = useState<(typeof topicsClosure)[number] | null>(null)
+
+  function startRename(t: { id: string; name: string }) {
+    setTopicError(null)
+    setRenamingId(t.id)
+    setRenameValue(t.name)
+  }
+
+  /**
+   * QUÉ: guarda el nombre nuevo CONSERVANDO dificultad y estimación del tema.
+   * POR QUÉ: el PUT /topics/{id} es de reemplazo total (trampa #13 de CONCEPTOS.md): enviar solo el nombre
+   * borraría esos dos campos en silencio. La lista de esta página no los trae, así que se leen del tema
+   * (getBySubject) justo antes de enviar.
+   */
+  async function saveRename(id: string) {
+    const name = renameValue.trim()
+    if (!name) {
+      setTopicError('El tema necesita un nombre.')
+      return
+    }
+    setTopicError(null)
+    try {
+      const current = (await topicsService.getBySubject(subjectId!)).find((t) => t.id === id)
+      // QUÉ: si el tema ya no existe, NO se envía el PUT. POR QUÉ: con null/null el reemplazo total
+      // (trampa #13) borraría dificultad y estimación de un tema que otro dispositivo pudo tocar.
+      if (!current) {
+        setTopicError('Ese tema ya no existe. Recarga la página.')
+        return
+      }
+      await topicsService.update(id, name, current.difficulty ?? null, current.estimatedTimeMin ?? null)
+      setTopicsClosure((prev) => prev.map((t) => (t.id === id ? { ...t, name } : t)))
+      setRenamingId(null)
+    } catch (err) {
+      setTopicError(getApiErrorMessage(err))
+    }
+  }
+
+  async function deleteTopic(id: string) {
+    setTopicError(null)
+    try {
+      await topicsService.remove(id)
+      setTopicsClosure((prev) => prev.filter((t) => t.id !== id))
+    } catch (err) {
+      setTopicError(getApiErrorMessage(err))
+    }
+  }
+
   const timeSummary = (m: Metrics | null): string => {
     if (!m) return '—'
     if (m.totalEstimatedMin === 0) return `${m.totalActualMin} min de foco (sin estimar)`
@@ -217,7 +269,7 @@ export function SubjectPage() {
               </p>
               <div className="cta-botones">
                 <Link to={`/biblioteca?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  <JournalIcon className="icon" aria-hidden="true" /> Bitácora y pendientes
+                  <JournalIcon className="icon" aria-hidden="true" /> Registro y pendientes
                 </Link>
                 <Link to={`/metricas?subject=${subject.id}`} className="boton-link secundario pequeno">
                   <MetricsIcon className="icon" aria-hidden="true" /> Métricas
@@ -300,7 +352,30 @@ export function SubjectPage() {
                       {/* UX-6 (subject-study-ui): el tema lleva a sus notas en la Biblioteca,
                           con materia y tema ya elegidos. POR QUÉ: era un callejón sin salida:
                           ver "3 notas" sin poder abrirlas desde aquí. */}
-                      <Link to={`/biblioteca?subject=${subjectId}&topic=${t.id}`}>{t.name}</Link>{' '}
+                      {renamingId === t.id ? (
+                        <span className="tema-renombrar">
+                          <input
+                            aria-label="Nombre del tema"
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            maxLength={100}
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') saveRename(t.id)
+                              if (e.key === 'Escape') {
+                                // stopPropagation: que el Escape no cierre otros diálogos/atajos de la página.
+                                e.stopPropagation()
+                                setRenamingId(null)
+                                setTopicError(null)
+                              }
+                            }}
+                          />{' '}
+                          <button type="button" className="pequeno" onClick={() => saveRename(t.id)}>Guardar</button>{' '}
+                          <button type="button" className="ghost pequeno" onClick={() => { setRenamingId(null); setTopicError(null) }}>Cancelar</button>
+                        </span>
+                      ) : (
+                        <Link to={`/biblioteca?subject=${subjectId}&topic=${t.id}`}>{t.name}</Link>
+                      )}{' '}
                       <TopicClosureCount notes={t.notes} />
                       {/* 7.7: estado de aprobación del tema. El conteo "N en práctica" hace
                           visible que hay material sin aprobar; aprobar lo manda al repaso
@@ -323,9 +398,15 @@ export function SubjectPage() {
                           </button>
                         </span>
                       )}
+                      {/* D10: "Renombrar" es habitual; "Borrar" va aparte y con estilo de peligro. */}
+                      {renamingId !== t.id && (
+                        <button type="button" className="ghost pequeno" onClick={() => startRename(t)}>Renombrar</button>
+                      )}{' '}
+                      <button type="button" className="ghost danger pequeno" onClick={() => setTopicToDelete(t)}>Borrar</button>
                     </li>
                   ))}
                 </ul>
+                {topicError && <p className="error" role="alert">{topicError}</p>}
               </div>
             )}
 
@@ -391,6 +472,23 @@ export function SubjectPage() {
               Eliminar
             </button>
           </section>
+        )}
+
+        {topicToDelete && (
+          <ConfirmDialog
+            message={(() => {
+              // QUÉ: el conteo sale de las notas del tema y de la suma de sus tarjetas. POR QUÉ: el borrado no se
+              // deshace y arrastra pendientes y sesiones; decir qué se pierde evita confirmar por reflejo.
+              const n = topicToDelete.notes.length
+              const m = topicToDelete.notes.reduce((sum, x) => sum + x.cards, 0)
+              return `¿Borrar el tema "${topicToDelete.name}"? Se borrarán ${n} ${n === 1 ? 'nota' : 'notas'} y ${m} ${m === 1 ? 'tarjeta' : 'tarjetas'}, junto con sus pendientes y sus sesiones de estudio. No se puede deshacer.`
+            })()}
+            destructive
+            confirmLabel="Borrar tema"
+            cancelLabel="Conservar tema"
+            onConfirm={() => deleteTopic(topicToDelete.id)}
+            onClose={() => setTopicToDelete(null)}
+          />
         )}
 
         {confirmandoBorrado && subject && (
