@@ -29,6 +29,8 @@ export interface Note {
    */
   vaultStatus?: VaultStatus | null
   vaultExportedAt?: string | null
+  /** Nombre del tema de la nota. Solo lo trae GET subjects/{id}/notes (lista mezclada de temas). */
+  topicName?: string | null
 }
 
 /**

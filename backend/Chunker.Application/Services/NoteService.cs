@@ -71,6 +71,24 @@ public class NoteService : INoteService
     }
 
     /// <summary>
+    /// QUÉ: lista las notas de una materia entera con el nombre de su tema. POR QUÉ: la Biblioteca muestra
+    /// "contenido primero" sin exigir elegir tema; un endpoint evita una llamada por tema. Reutiliza la consulta
+    /// por materia de la exportación y el mismo cálculo en lote del estado de vault que la lista por tema.
+    /// </summary>
+    public async Task<List<NoteDto>> GetBySubjectAsync(Guid subjectId, CancellationToken ct = default)
+    {
+        if (!await _subjects.ExistsAsync(subjectId, ct))
+            throw new NotFoundException("Materia", subjectId);
+
+        var notes = await _notes.ListBySubjectWithDetailsAsync(subjectId, ct);
+        var filas = await _exportaciones.ListBySourceIdsAsync(notes.Select(n => n.Id).ToList(), ct);
+
+        return notes
+            .Select(n => ConEstadoDeExportacion(n.ToDto(), n, filas) with { TopicName = n.Topic?.Name })
+            .ToList();
+    }
+
+    /// <summary>
     /// Añade el estado de exportación a un DTO ya construido, comparando el hash ACTUAL de la nota con la fila
     /// de SU clase (recalled-chunk o reference). El estado es derivado: se calcula al leer, no se guarda.
     /// </summary>

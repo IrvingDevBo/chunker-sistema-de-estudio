@@ -6,6 +6,8 @@ namespace Chunker.Application.Services;
 public interface INoteService
 {
     Task<List<NoteDto>> GetByTopicAsync(Guid topicId, CancellationToken ct = default);
+    /// <summary>change polish-ui-and-ux (D6): notas de TODOS los temas de la materia, cada una con su tema.</summary>
+    Task<List<NoteDto>> GetBySubjectAsync(Guid subjectId, CancellationToken ct = default);
     Task<NoteDto> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<NoteDto> CreateAsync(CreateNoteDto dto, CancellationToken ct = default);
     Task<NoteDto> UpdateAsync(Guid id, UpdateNoteDto dto, CancellationToken ct = default);

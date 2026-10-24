@@ -23,4 +23,7 @@ public record NoteDto(
     string? VaultStatus = null,
     DateTime? VaultExportedAt = null,
     // Puente al vault (change add-vault-export): marca de material de referencia (source_kind reference).
-    bool IsReference = false);
+    bool IsReference = false,
+    // change polish-ui-and-ux (D6): nombre del tema de la nota. Solo lo rellena GET subjects/{id}/notes, donde la
+    // lista mezcla temas y el usuario necesita saber de cuál es cada nota; en el resto va null ("no calculado aquí").
+    string? TopicName = null);

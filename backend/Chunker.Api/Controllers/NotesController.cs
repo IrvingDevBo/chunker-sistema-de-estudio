@@ -38,6 +38,13 @@ public class NotesController : ControllerBase
     public async Task<ActionResult<List<NoteDto>>> GetByTopic(Guid topicId, CancellationToken ct) =>
         Ok(await _notes.GetByTopicAsync(topicId, ct));
 
+    /// <summary>change polish-ui-and-ux (D6): notas de todos los temas de una materia, con el nombre del tema.</summary>
+    [HttpGet("subjects/{subjectId:guid}/notes")]
+    [ProducesResponseType(typeof(List<NoteDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<NoteDto>>> GetBySubject(Guid subjectId, CancellationToken ct) =>
+        Ok(await _notes.GetBySubjectAsync(subjectId, ct));
+
     [HttpGet("notes/{id:guid}")]
     [ProducesResponseType(typeof(NoteDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -12,6 +12,12 @@ export const notesService = {
     return res.data
   },
 
+  /** change polish-ui-and-ux (D6): notas de TODOS los temas de la materia, cada una con su topicName. */
+  getBySubject: async (subjectId: string): Promise<Note[]> => {
+    const res = await axiosClient.get<Note[]>(`/subjects/${subjectId}/notes`)
+    return res.data
+  },
+
   getById: async (id: string): Promise<Note> => {
     const res = await axiosClient.get<Note>(`/notes/${id}`)
     return res.data

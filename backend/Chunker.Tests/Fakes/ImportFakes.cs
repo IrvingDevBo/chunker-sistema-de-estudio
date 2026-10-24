@@ -106,6 +106,8 @@ public class FakeNoteService : INoteService
 
     public Task<List<NoteDto>> GetByTopicAsync(Guid topicId, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
+    public Task<List<NoteDto>> GetBySubjectAsync(Guid subjectId, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
     public Task<NoteDto> GetByIdAsync(Guid id, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<NoteDto> CreateAsync(CreateNoteDto dto, CancellationToken ct = default)
