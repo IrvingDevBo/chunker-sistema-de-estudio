@@ -24,7 +24,7 @@ public enum Grade
 /// Mapeo de los 4 botones (variante estilo Anki sobre SM-2 clásico):
 ///  - OTRA VEZ: fallo. Repetitions a 0, la tarjeta vuelve HOY, ease −0.20
 ///    (fallarla la marca como difícil de fondo, no solo hoy).
-///  - DIFÍCIL: acierto costoso. Interval ×1.2 (crece poco), ease −0.15.
+///  - DIFÍCIL: acierto costoso. Interval ×1.2, pero al menos +1 día (A3), ease −0.15.
 ///  - BIEN: acierto normal. 1.ª vez → 1 día; 2.ª → 6 días; después → ×ease.
 ///    (los saltos 1/6 son los valores empíricos originales de SM-2).
 ///  - FÁCIL: acierto trivial. Como BIEN pero ×1.3 extra y ease +0.15.
@@ -90,7 +90,9 @@ public static class Sm2Scheduler
 
             case Grade.Hard:
                 s.Repetitions += 1;
-                s.Interval = Math.Max(1, (int)Math.Round(Math.Max(1, s.Interval) * 1.2));
+                // A3 (spec spaced-repetition-scheduling): crece ×1.2 pero SIEMPRE al menos +1 día.
+                // Sin el "+1", intervalos chicos (1 y 2) no se movían al redondear.
+                s.Interval = Math.Max(1, Math.Max(s.Interval + 1, (int)Math.Round(s.Interval * 1.2)));
                 s.EaseFactor = Math.Max(EaseMinimo, s.EaseFactor - 0.15);
                 s.NextReview = now.AddDays(s.Interval);
                 break;
@@ -130,9 +132,12 @@ public static class Sm2Scheduler
         _ => "facil"
     };
 
-    public static Grade? Parse(string text) => text switch
+    // A4: se normaliza con Trim y sin mayúsculas, así "Bien" o " OTRAVEZ " también se reconocen.
+    // Las etiquetas van en minúsculas porque el texto llega normalizado; Serialize sigue
+    // escribiendo la forma guardada ("otraVez"), que no cambia.
+    public static Grade? Parse(string text) => text.Trim().ToLowerInvariant() switch
     {
-        "otraVez" => Grade.Again,
+        "otravez" => Grade.Again,
         "dificil" => Grade.Hard,
         "bien" => Grade.Good,
         "facil" => Grade.Easy,

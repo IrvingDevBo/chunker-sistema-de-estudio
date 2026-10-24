@@ -141,14 +141,31 @@ public class Sm2SchedulerTests
 
         Sm2Scheduler.Apply(s, Grade.Hard, Ahora);
 
-        // caracteriza: Max(1, Intervalo=0) = 1; 1 * 1.2 = 1.2; round(1.2) = 1;
-        // Max(1,1) = 1. Con intervalo inicial 0, "difícil" no lo mueve más
-        // allá de 1 día pese a multiplicar por 1.2.
+        // A3: Max(Intervalo + 1, round(Intervalo × 1.2)) con piso de 1 = max(1, 0) = 1.
         Assert.Equal(1, s.Interval);
         Assert.Equal(1, s.Repetitions);
         Assert.Equal(2.35, s.EaseFactor, 2); // 2.5 - 0.15
         Assert.Equal(Ahora.AddDays(1), s.NextReview);
         Assert.Equal("dificil", s.LastResult);
+    }
+
+    // A3 (spec spaced-repetition-scheduling): "Difícil" crece ×1.2 pero SIEMPRE al menos +1 día.
+    // Antes 1→1 y 2→2 (×1.2 redondeado no movía la tarjeta).
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    [InlineData(2, 3)]
+    [InlineData(8, 10)]
+    [InlineData(10, 12)]
+    public void Apply_Dificil_Crece_Por_1_2_Pero_Al_Menos_Un_Dia_Mas(int intervaloPrevio, int esperado)
+    {
+        var s = Sm2Scheduler.CreateInitial(Guid.NewGuid());
+        s.Interval = intervaloPrevio;
+
+        Sm2Scheduler.Apply(s, Grade.Hard, Ahora);
+
+        Assert.Equal(esperado, s.Interval);
+        Assert.Equal(Ahora.AddDays(esperado), s.NextReview);
     }
 
     [Fact]
@@ -228,11 +245,15 @@ public class Sm2SchedulerTests
         Assert.Equal(esperado, Sm2Scheduler.Serialize(c));
     }
 
+    // A4 (spec spaced-repetition-scheduling): Parse ignora mayúsculas y espacios de los bordes.
     [Theory]
     [InlineData("otraVez", Grade.Again)]
     [InlineData("dificil", Grade.Hard)]
     [InlineData("bien", Grade.Good)]
     [InlineData("facil", Grade.Easy)]
+    [InlineData("Bien", Grade.Good)]
+    [InlineData(" OTRAVEZ ", Grade.Again)]
+    [InlineData("oTrAvEz", Grade.Again)]
     public void Parse_Mapea_Texto_Valido_A_Grade(string texto, Grade esperado)
     {
         Assert.Equal(esperado, Sm2Scheduler.Parse(texto));
@@ -240,10 +261,8 @@ public class Sm2SchedulerTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("otravez")] // caracteriza: el parseo es sensible a mayúsculas/minúsculas
-    [InlineData("OTRAVEZ")]
     [InlineData("facilisimo")]
-    [InlineData(" bien")]
+    [InlineData("regular")]
     public void Parse_Texto_Invalido_Devuelve_Null(string texto)
     {
         Assert.Null(Sm2Scheduler.Parse(texto));
