@@ -11,6 +11,7 @@ import { NoteStages } from './NoteStages'
 import { VaultExportButton } from './VaultExportButton'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
+import { CopyIcon, DoneIcon, LinkIcon, MetaphorIcon } from '../../../shared/icons'
 
 interface Props {
   nota: Note
@@ -20,6 +21,8 @@ interface Props {
   onBorrada: (id: string) => void
   /** Fase 11.3: tarjeta a la que se llegó por enlace profundo (?card=). */
   cardDestacada?: string | null
+  /** change polish-ui-and-ux (D6): se reenvía a CardsEditor; la Biblioteca lo activa para ocultar respuestas. */
+  hideAnswersByDefault?: boolean
 }
 
 /**
@@ -27,7 +30,7 @@ interface Props {
  * tags, enlaces con otras notas (las piezas del rompecabezas) y el botón
  * "Copiar markdown" que alimenta el second brain en Obsidian.
  */
-export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }: Props) {
+export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, hideAnswersByDefault }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   // --- edición del contenido ---
@@ -207,7 +210,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
               <pre> dentro, y un <p> no puede contener bloques (HTML inválido). */}
           <TextWithCode texto={nota.body} className="nota-cuerpo nota-protagonista" />
           <NoteStages note={nota} />
-          {nota.metaphor && <p className="muted">💡 {nota.metaphor}</p>}
+          {nota.metaphor && <p className="muted"><MetaphorIcon className="icon" aria-hidden="true" /> {nota.metaphor}</p>}
         </>
       )}
 
@@ -232,7 +235,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
 
       {/* ---- Enlaces (chunking: cómo encaja esta pieza) ---- */}
       <div className="enlaces-editor">
-        <p className="muted etiqueta-seccion">🔗 Conecta con:</p>
+        <p className="muted etiqueta-seccion"><LinkIcon className="icon" aria-hidden="true" /> Conecta con:</p>
         {nota.links.length === 0 && <span className="muted">— aún sin enlaces —</span>}
         <ul className="lista-enlaces">
           {nota.links.map((l) => (
@@ -273,6 +276,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         noteId={nota.id}
         onTotalCambio={(total) => onCambio({ ...nota, cards: total })}
         cardDestacada={cardDestacada}
+        hideAnswersByDefault={hideAnswersByDefault}
       />
 
       {/* ---- Videos de referencia (Fase 4) ---- */}
@@ -289,7 +293,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
 
       <div className="acciones-nota">
         <button type="button" className="ghost pequeno" onClick={copiarMarkdown}>
-          {copiado ? '✅ ¡Copiado!' : '📋 Copiar markdown'}
+          {copiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar markdown</>}
         </button>
         {/* Puente al vault: exportar es manual y NO cuenta como estudio (no toca rachas ni pomodoros). */}
         <VaultExportButton nota={nota} onCambio={onCambio} />
@@ -307,6 +311,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada }:
         <ConfirmDialog
           message={`¿Eliminar la nota "${nota.title}"?`}
           destructive
+          confirmLabel="Borrar nota"
+          cancelLabel="Conservarla"
           onConfirm={borrar}
           onClose={() => setConfirmandoBorrado(false)}
         />

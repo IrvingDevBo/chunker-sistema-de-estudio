@@ -39,7 +39,8 @@ const materiaSinRepasosPendientes: Subject = {
   createdAt: '2026-01-01T00:00:00Z',
   type: 'Estudio',
   reviewsDue: 0,
-  nextReview: '2026-12-25T00:00:00Z',
+  // Mediodía UTC: el 25-dic en cualquier zona habitual (la fecha se muestra en hora local, date-display).
+  nextReview: '2026-12-25T12:00:00Z',
   reviewUrgency: 'opcional',
 }
 
@@ -258,7 +259,7 @@ describe('DashboardPage — robustez del texto de reviewsDue', () => {
       id: 'materia-negativa',
       name: '[TEST] Negativa',
       reviewsDue: -1,
-      nextReview: '2026-12-25T00:00:00Z',
+      nextReview: '2026-12-25T12:00:00Z',
     }
     subjectsParaTest = [materiaNegativa]
     await renderDashboard()
@@ -364,10 +365,10 @@ describe('DashboardPage — acción primaria "Continuar"', () => {
     expect(link).toHaveAttribute('href', '/estudiar?subject=materia-2')
   })
 
-  it('sin actividad muestra el fallback "Empezá a estudiar — elegí una materia"', async () => {
+  it('sin actividad muestra el fallback "Empieza a estudiar: elige una materia"', async () => {
     subjectsParaTest = [materiaConRepasosPendientes]
     await renderDashboard()
-    expect(screen.getByRole('link', { name: 'Empezá a estudiar — elegí una materia' })).toHaveAttribute('href', '/estudiar')
+    expect(screen.getByRole('link', { name: 'Empieza a estudiar: elige una materia' })).toHaveAttribute('href', '/estudiar')
     expect(screen.queryByText(/Continuar:/)).not.toBeInTheDocument()
   })
 })
@@ -412,5 +413,17 @@ describe('DashboardPage — bordes del chip y de Continuar', () => {
     ]
     await renderDashboard()
     expect(screen.getAllByRole('link', { name: /▶ Continuar:/ })).toHaveLength(1)
+  })
+})
+
+// polish-ui-and-ux grupo 6 (subject-study-ui): el alta vive junto a la lista "Mis materias".
+describe('DashboardPage — "+ Nueva materia" junto a "Mis materias"', () => {
+  it('el botón está en la misma sección que el título "Mis materias" y sigue colapsado', async () => {
+    subjectsParaTest = [materiaConRepasosPendientes]
+    await renderDashboard()
+    const boton = screen.getByRole('button', { name: '+ Nueva materia' })
+    const seccion = boton.closest('section') as HTMLElement
+    expect(seccion).toHaveTextContent(/Mis materias/)
+    expect(screen.queryByPlaceholderText(/Ej\. React/i)).not.toBeInTheDocument()
   })
 })

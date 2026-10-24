@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { formatearTiempo, formatearTranscurrido } from '../hooks/usePomodoroTimer'
 import { pomodoroService } from '../services/pomodoroService'
 import type { Distraction, PomodoroState } from '../types'
+import { DistractionIcon, EmergencyIcon, FocusIcon, PauseIcon, StopIcon } from '../../../shared/icons'
 
 interface Props {
   estado: PomodoroState
@@ -62,7 +63,7 @@ export function FocusPhase({
 
   return (
     <div className="fase fase-foco">
-      <p className="fase-etiqueta">🎯 FOCO — {estado.subjectName} · {estado.topicName}</p>
+      <p className="fase-etiqueta"><FocusIcon className="icon" aria-hidden="true" /> FOCO — {estado.subjectName} · {estado.topicName}</p>
 
       {/* Fase 7.1: en cronómetro el reloj SUBE y no termina solo. */}
       <p className="timer-grande" role="timer" aria-live="off">
@@ -74,7 +75,7 @@ export function FocusPhase({
       {/* Fase 7.2: el cronómetro se corta a mano — el foco no muere por reloj. */}
       {esCronometro && (
         <button className="terminar-foco" onClick={onTerminarFoco}>
-          ⏹ Terminar foco
+          <StopIcon className="icon" aria-hidden="true" /> Terminar foco
         </button>
       )}
 
@@ -95,7 +96,7 @@ export function FocusPhase({
         <ul className="lista-distracciones">
           {distracciones.map((d) => (
             <li key={d.id} className="muted">
-              💭 {d.text}
+              <DistractionIcon className="icon" aria-hidden="true" /> {d.text}
             </li>
           ))}
         </ul>
@@ -104,10 +105,10 @@ export function FocusPhase({
       {/* Tarea 3.9: pausa SUAVE — no destructiva, sin confirmación. */}
       <div className="acciones-nota">
         <button className="ghost" onClick={onPausar}>
-          ⏸ Pausar
+          <PauseIcon className="icon" aria-hidden="true" /> Pausar
         </button>
         <button className="ghost danger" onClick={() => setConfirmandoTerminar(true)}>
-          🚨 Terminar/emergencia
+          <EmergencyIcon className="icon" aria-hidden="true" /> Terminar/emergencia
         </button>
       </div>
 
@@ -119,6 +120,8 @@ export function FocusPhase({
         <ConfirmDialog
           message="¿Cancelar la sesión? Este pomodoro quedará incompleto."
           destructive
+          confirmLabel="Sí, cancelar sesión"
+          cancelLabel="Seguir estudiando"
           onConfirm={onCancelar}
           onClose={() => setConfirmandoCancelar(false)}
         />
@@ -127,7 +130,8 @@ export function FocusPhase({
       {confirmandoTerminar && (
         <ConfirmDialog
           message="¿Terminar ahora por emergencia? Se conserva el foco ya hecho, pero tendrás que resolver el cierre (crear la nota o cerrarlo sin nota) antes de empezar otro pomodoro."
-          confirmLabel="Terminar"
+          confirmLabel="Terminar por emergencia"
+          cancelLabel="Seguir enfocado"
           onConfirm={onTerminarEmergencia}
           onClose={() => setConfirmandoTerminar(false)}
         />

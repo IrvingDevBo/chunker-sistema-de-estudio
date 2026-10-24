@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -9,18 +7,19 @@ import type { GoogleStatus } from '../../google/types'
 import { systemService } from '../../system/services/systemService'
 import { remindersService } from '../services/remindersService'
 import type { Reminder, ReminderType } from '../types'
+import { CalendarIcon, DoneIcon, NotificationsOffIcon, NotificationsOnIcon, RemindersIcon, ReviewIcon, SendIcon, ServerIcon, SettingsIcon, WarningIcon } from '../../../shared/icons'
 
 /** Metadatos de UI de cada tipo de recordatorio. */
-const REMINDER_TYPES: { type: ReminderType; title: string; defaultTime: string; description: string }[] = [
+const REMINDER_TYPES: { type: ReminderType; title: ReactNode; defaultTime: string; description: string }[] = [
   {
     type: 'SesionDiaria',
-    title: '🍅 Sesión diaria de estudio',
+    title: <>🍅 Sesión diaria de estudio</>,
     defaultTime: '18:00',
     description: 'Una hora fija convierte el estudiar en un hábito con "señal".',
   },
   {
     type: 'RepasoNocturno',
-    title: '🌙 Repaso antes de dormir',
+    title: <><ReviewIcon className="icon" aria-hidden="true" /> Repaso antes de dormir</>,
     defaultTime: '22:00',
     description: 'Repasar antes de dormir consolida el material durante el sueño.',
   },
@@ -80,15 +79,10 @@ export function SettingsPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">⚙️ Ajustes</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>⏰ Recordatorios</h2>
+          <h2><RemindersIcon className="icon" aria-hidden="true" /> Recordatorios</h2>
           <p className="microtexto-pedagogico">
             Pon una hora fija para estudiar y para repasar.{' '}
             <WhyBox title="¿por qué una hora fija?">
@@ -101,11 +95,11 @@ export function SettingsPage() {
           {/* Estado del permiso de notificaciones del sistema. */}
           <div className="permiso-fila">
             {permiso === 'granted' ? (
-              <span className="muted">🔔 Notificaciones del sistema activadas.</span>
+              <span className="muted"><NotificationsOnIcon className="icon" aria-hidden="true" /> Notificaciones del sistema activadas.</span>
             ) : (
               <>
                 <span className="muted">
-                  🔕 Sin permiso de notificaciones. Verás un aviso dentro de la app; para
+                  <NotificationsOffIcon className="icon" aria-hidden="true" /> Sin permiso de notificaciones. Verás un aviso dentro de la app; para
                   notificaciones del sistema, actívalas:
                 </span>
                 <button type="button" className="ghost" onClick={pedirPermiso}>
@@ -134,7 +128,7 @@ export function SettingsPage() {
           {error && <p className="error">{error}</p>}
 
           <p className="muted aviso-limitacion">
-            ⚠️ Con Chunker abierto en el navegador el aviso aparece aquí (banner). Si además corres
+            <WarningIcon className="icon" aria-hidden="true" /> Con Chunker abierto en el navegador el aviso aparece aquí (banner). Si además corres
             Chunker como servicio ("siempre encendido"), el recordatorio suena como notificación de
             Windows aunque la app esté cerrada.
           </p>
@@ -146,10 +140,10 @@ export function SettingsPage() {
         {/* Apagado del servidor (Fase 5.6d) — solo relevante en el modo
             "siempre encendido". Apaga el backend; reencender es FUERA de la web. */}
         <section className="card">
-          <h2>🔌 Servidor</h2>
+          <h2><ServerIcon className="icon" aria-hidden="true" /> Servidor</h2>
           <p className="muted">
             Si corres Chunker como servicio "siempre encendido", aquí puedes apagarlo.
-            ⚠️ Para volver a encenderlo, usa <code>iniciar-chunker.bat</code> (o <code>sc start ChunkerApi</code>):
+            <WarningIcon className="icon" aria-hidden="true" /> Para volver a encenderlo, usa <code>iniciar-chunker.bat</code> (o <code>sc start ChunkerApi</code>):
             el navegador no puede levantar un servidor apagado.
           </p>
           <button type="button" className="ghost danger" onClick={() => setConfirmandoApagado(true)}>
@@ -162,6 +156,8 @@ export function SettingsPage() {
                 '¿Apagar el servidor de Chunker? La web dejará de funcionar. Para reencender ' +
                 'usa iniciar-chunker.bat (o sc start ChunkerApi) — no se puede desde aquí.'
               }
+              confirmLabel="Apagar servidor"
+              cancelLabel="Dejarlo encendido"
               onConfirm={apagarServidor}
               onClose={() => setConfirmandoApagado(false)}
             />
@@ -185,7 +181,7 @@ export function SettingsPage() {
 function GoogleCalendarSection() {
   const [estado, setEstado] = useState<GoogleStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<ReactNode>(null)
   const [ocupado, setOcupado] = useState(false)
   // Confirmación in-app de "Desconectar Google Calendar" (reemplaza window.confirm).
   const [confirmandoDesconectar, setConfirmandoDesconectar] = useState(false)
@@ -196,7 +192,7 @@ function GoogleCalendarSection() {
     // El callback de Google redirige aquí con ?google=… para poder decir cómo fue.
     const params = new URLSearchParams(window.location.search)
     const resultado = params.get('google')
-    if (resultado === 'conectado') setAviso('✅ Cuenta de Google conectada.')
+    if (resultado === 'conectado') setAviso(<><DoneIcon className="icon" aria-hidden="true" /> Cuenta de Google conectada.</>)
     if (resultado === 'cancelado') setAviso('Conexión cancelada en Google.')
     if (resultado === 'error') setError('No se pudo completar la conexión con Google.')
     if (resultado) window.history.replaceState({}, '', '/ajustes')
@@ -232,7 +228,7 @@ function GoogleCalendarSection() {
     setAviso(null)
     try {
       const r = await googleService.sync()
-      setAviso(`📤 ${r.created} creados, ${r.updated} actualizados, ${r.deleted} borrados.`)
+      setAviso(<><SendIcon className="icon" aria-hidden="true" /> {r.created} creados, {r.updated} actualizados, {r.deleted} borrados.</>)
     } catch (e) {
       setError(getApiErrorMessage(e))
     } finally {
@@ -253,7 +249,7 @@ function GoogleCalendarSection() {
 
   return (
     <section className="card">
-      <h2>📅 Google Calendar</h2>
+      <h2><CalendarIcon className="icon" aria-hidden="true" /> Google Calendar</h2>
       <p className="microtexto-pedagogico">
         Manda tus repasos al calendario como sugerencias de día.{' '}
         <WhyBox title="¿por qué solo la fecha?">
@@ -266,7 +262,7 @@ function GoogleCalendarSection() {
 
       {!estado.configured ? (
         <p className="muted">
-          ⚙️ Integración <strong>no configurada</strong> en este servidor. Requiere unas credenciales
+          <SettingsIcon className="icon" aria-hidden="true" /> Integración <strong>no configurada</strong> en este servidor. Requiere unas credenciales
           de Google (ver <code>INSTALACION.md</code>). El resto de Chunker funciona igual.
         </p>
       ) : !estado.connected ? (
@@ -277,13 +273,13 @@ function GoogleCalendarSection() {
       ) : (
         <>
           <p className="muted">
-            ✅ Conectado como <strong>{estado.email ?? 'tu cuenta'}</strong>. Los repasos van al
+            <DoneIcon className="icon" aria-hidden="true" /> Conectado como <strong>{estado.email ?? 'tu cuenta'}</strong>. Los repasos van al
             calendario <strong>"Chunker"</strong>.
           </p>
 
           <div className="acciones-nota">
             <button type="button" onClick={sincronizar} disabled={ocupado}>
-              {ocupado ? 'Enviando…' : '📤 Enviar repasos a Google Calendar'}
+              {ocupado ? 'Enviando…' : <><SendIcon className="icon" aria-hidden="true" /> Enviar repasos a Google Calendar</>}
             </button>
             <button type="button" className="ghost danger" onClick={() => setConfirmandoDesconectar(true)} disabled={ocupado}>
               Desconectar
@@ -293,6 +289,8 @@ function GoogleCalendarSection() {
           {confirmandoDesconectar && (
             <ConfirmDialog
               message="¿Desconectar Google Calendar? Los eventos ya creados se quedan en tu calendario."
+              confirmLabel="Desconectar Google"
+              cancelLabel="Mantener conectado"
               onConfirm={desconectar}
               onClose={() => setConfirmandoDesconectar(false)}
             />
@@ -327,7 +325,7 @@ function ReminderRow({
   initialActive,
   onGuardar,
 }: {
-  title: string
+  title: ReactNode
   description: string
   initialTime: string
   initialActive: boolean
@@ -359,7 +357,7 @@ function ReminderRow({
         Activo
       </label>
       <button type="button" className="ghost" onClick={guardar} disabled={guardando}>
-        {ok ? '✅' : guardando ? '…' : 'Guardar'}
+        {ok ? <><DoneIcon className="icon" aria-hidden="true" /> Guardado</> : guardando ? '…' : 'Guardar'}
       </button>
     </div>
   )

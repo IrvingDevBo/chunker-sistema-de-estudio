@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
@@ -9,12 +8,14 @@ import { metricsService } from '../../metrics/services/metricsService'
 import type { Metrics } from '../../metrics/types'
 import { videosService } from '../../videos/services/videosService'
 import type { Video } from '../../videos/types'
-import type { Subject } from '../types'
+import type { Subject, SubjectType } from '../types'
 import { topicsService } from '../../topics/services/topicsService'
 import { notesService } from '../../notes/services/notesService'
+import { CourseUrlEditor } from '../components/CourseUrlEditor'
 import { ImportIntoSubject } from '../components/ImportIntoSubject'
 import { TopicClosureCount } from '../../notes/components/TopicClosureCount'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
+import { BanksIcon, DoneIcon, JournalIcon, LibraryIcon, MetricsIcon, PracticeIcon, ProjectIcon, ReviewIcon, StopwatchIcon, VideoIcon } from '../../../shared/icons'
 
 /**
  * Pantalla de detalle de una MATERIA (3.1–3.3) o de un PROYECTO (4.1–4.2), según su
@@ -145,6 +146,25 @@ export function SubjectPage() {
     }
   }
 
+  // QUÉ: cambia el tipo (Estudio ↔ Trabajo) de la materia; mudado desde la Biblioteca (UX-6).
+  // POR QUÉ: es configuración de la materia, y su casa es la página de la materia. Reenvía
+  // todos los campos (el PUT reemplaza la fila); solo cambia el tipo.
+  async function changeType(newType: SubjectType) {
+    if (!subject || subject.type === newType) return
+    setError(null)
+    try {
+      const updated = await subjectsService.update(subject.id, {
+        name: subject.name,
+        description: subject.description,
+        color: subject.color,
+        type: newType,
+      })
+      setSubject(updated)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
   const removeLabel = subject?.type === 'Trabajo' ? 'el proyecto' : 'la materia'
 
   useEffect(() => {
@@ -170,14 +190,8 @@ export function SubjectPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">
-          ← Tablero
-        </Link>
-        <ThemeToggle />
-      </header>
 
-      <main className="content">
+      <main className="content width-wide">
         {loading && <p className="muted">Cargando…</p>}
         {error && <p className="error">{error}</p>}
 
@@ -186,11 +200,11 @@ export function SubjectPage() {
             y tiempo estimado, como ya hace el setup de trabajo. */}
         {subject && subject.type === 'Trabajo' && (
           <section className="card">
-            <h2>💼 {subject.name}</h2>
+            <h2><ProjectIcon className="icon" aria-hidden="true" /> {subject.name}</h2>
             {subject.description && <p className="muted">{subject.description}</p>}
             <div className="cta-botones">
               <Link to={`/estudiar?subject=${subject.id}`} className="boton-link">
-                💼 Empezar bloque
+                <ProjectIcon className="icon" aria-hidden="true" /> Empezar bloque
               </Link>
             </div>
             <p className="muted">El bloque pide un objetivo y un tiempo estimado antes de empezar.</p>
@@ -203,17 +217,12 @@ export function SubjectPage() {
               </p>
               <div className="cta-botones">
                 <Link to={`/biblioteca?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  📋 Bitácora y pendientes
+                  <JournalIcon className="icon" aria-hidden="true" /> Bitácora y pendientes
                 </Link>
                 <Link to={`/metricas?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  📊 Métricas
+                  <MetricsIcon className="icon" aria-hidden="true" /> Métricas
                 </Link>
               </div>
-            </div>
-            <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={() => setConfirmandoBorrado(true)}>
-                Eliminar
-              </button>
             </div>
           </section>
         )}
@@ -235,7 +244,7 @@ export function SubjectPage() {
                 <strong>Estadísticas</strong> <span>(informativas)</span>
               </p>
               <p>🍅 {pomodoros === null ? '—' : pomodoros} pomodoros completados</p>
-              <p>⏱ {timeSummary(metrics)}</p>
+              <p><StopwatchIcon className="icon" aria-hidden="true" /> {timeSummary(metrics)}</p>
               {metrics && <p className="muted">{metrics.totalBlocks} bloques de foco</p>}
             </div>
 
@@ -254,19 +263,19 @@ export function SubjectPage() {
                   to={`/repaso-espaciado?subjects=${subject.id}`}
                   className="boton-link secundario pequeno"
                 >
-                  🔁 Repaso espaciado
+                  <ReviewIcon className="icon" aria-hidden="true" /> Repaso espaciado
                 </Link>
                 <Link to={`/practicar?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  🎭 Practicar
+                  <PracticeIcon className="icon" aria-hidden="true" /> Practicar
                 </Link>
                 <Link to={`/bancos?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  🏦 Bancos
+                  <BanksIcon className="icon" aria-hidden="true" /> Bancos
                 </Link>
                 <Link to={`/biblioteca?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  📚 Biblioteca
+                  <LibraryIcon className="icon" aria-hidden="true" /> Biblioteca
                 </Link>
                 <Link to={`/metricas?subject=${subject.id}`} className="boton-link secundario pequeno">
-                  📊 Métricas
+                  <MetricsIcon className="icon" aria-hidden="true" /> Métricas
                 </Link>
                 {/* D6: la vista de videos se abre al pedirla, no de entrada. */}
                 <button
@@ -274,12 +283,13 @@ export function SubjectPage() {
                   className="boton-link secundario pequeno"
                   onClick={openVideos}
                 >
-                  🎬 Videos
+                  <VideoIcon className="icon" aria-hidden="true" /> Videos
                 </button>
               </div>
             </div>
 
-            {topicsClosure.some((t) => t.notes.length > 0) && (
+            {/* spec subject-study-ui: CADA tema ofrece ir a sus notas, tenga o no notas todavía. */}
+            {topicsClosure.length > 0 && (
               <div className="materia-accesos">
                 <p className="muted">
                   <strong>Temas</strong>
@@ -287,7 +297,11 @@ export function SubjectPage() {
                 <ul className="plan-hoy-lista">
                   {topicsClosure.map((t) => (
                     <li key={t.id}>
-                      {t.name} <TopicClosureCount notes={t.notes} />
+                      {/* UX-6 (subject-study-ui): el tema lleva a sus notas en la Biblioteca,
+                          con materia y tema ya elegidos. POR QUÉ: era un callejón sin salida:
+                          ver "3 notas" sin poder abrirlas desde aquí. */}
+                      <Link to={`/biblioteca?subject=${subjectId}&topic=${t.id}`}>{t.name}</Link>{' '}
+                      <TopicClosureCount notes={t.notes} />
                       {/* 7.7: estado de aprobación del tema. El conteo "N en práctica" hace
                           visible que hay material sin aprobar; aprobar lo manda al repaso
                           espaciado. Si no hay ninguna en práctica, el tema ya está aprobado
@@ -298,7 +312,7 @@ export function SubjectPage() {
                             {t.cardsInPractice} en práctica
                           </span>
                           <button className="ghost pequeno" onClick={() => aprobarTema(t.id)}>
-                            ✅ Aprobar tema
+                            <DoneIcon className="icon" aria-hidden="true" /> Aprobar tema
                           </button>
                         </span>
                       ) : (
@@ -321,7 +335,7 @@ export function SubjectPage() {
             {showVideos && (
               <div className="materia-accesos materia-videos">
                 <p className="muted">
-                  <strong>🎬 Videos de esta materia</strong>
+                  <strong><VideoIcon className="icon" aria-hidden="true" /> Videos de esta materia</strong>
                 </p>
                 {videosError && <p className="error">{videosError}</p>}
                 {videos === null && !videosError && <p className="muted">Cargando…</p>}
@@ -333,7 +347,7 @@ export function SubjectPage() {
                     {videos.map((v) => (
                       <li key={v.id}>
                         <a href={v.url} target="_blank" rel="noreferrer">
-                          🎬 {v.title}
+                          <VideoIcon className="icon" aria-hidden="true" /> {v.title}
                         </a>
                         {v.platform && <span className="muted"> · {v.platform}</span>}
                       </li>
@@ -342,11 +356,40 @@ export function SubjectPage() {
                 )}
               </div>
             )}
-            <div className="materia-accesos">
-              <button type="button" className="ghost danger pequeno" onClick={() => setConfirmandoBorrado(true)}>
-                Eliminar
-              </button>
+          </section>
+        )}
+
+        {/* UX-6 (subject-study-ui): configuración de la materia (tipo y URL del curso) y,
+            aparte y al final, la zona de eliminación. POR QUÉ: lo destructivo y poco
+            frecuente no convive con estudiar/importar/aprobar (borrados por error). */}
+        {subject && (
+          <section className="card configuracion-materia">
+            <p className="muted">
+              <strong>Configuración</strong>
+            </p>
+            <div className="row-form" role="group" aria-label="Tipo">
+              Tipo:{' '}
+              {(['Estudio', 'Trabajo'] as SubjectType[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`ghost pequeno ${subject.type === t ? 'activo' : ''}`}
+                  aria-pressed={subject.type === t}
+                  onClick={() => changeType(t)}
+                >
+                  {t === 'Estudio' ? 'Materia' : 'Proyecto'}
+                </button>
+              ))}
             </div>
+            <CourseUrlEditor key={subject.id} materia={subject} onCambio={setSubject} />
+          </section>
+        )}
+
+        {subject && (
+          <section className="card zona-peligro">
+            <button type="button" className="ghost danger pequeno" onClick={() => setConfirmandoBorrado(true)}>
+              Eliminar
+            </button>
           </section>
         )}
 
@@ -354,6 +397,8 @@ export function SubjectPage() {
           <ConfirmDialog
             message={`¿Eliminar ${removeLabel} "${subject.name}"?`}
             destructive
+            confirmLabel="Eliminar definitivamente"
+            cancelLabel="Conservar"
             onConfirm={remove}
             onClose={() => setConfirmandoBorrado(false)}
           />

@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { videosService } from '../services/videosService'
 import type { Video } from '../types'
+import { LibraryIcon, VideoIcon } from '../../../shared/icons'
 
 /**
  * Referencias de video (PRD §5.5): URL + transcripción pegada A MANO
@@ -65,18 +64,13 @@ export function VideosPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🎬 Videos</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content">
+      <main className="content width-wide">
         <section className="card">
-          <h2>🎬 Nueva referencia de video</h2>
+          <h2><VideoIcon className="icon" aria-hidden="true" /> Nueva referencia de video</h2>
           <p className="muted">
             Guarda la URL y pega la transcripción (se busca a mano por ahora;
-            la asociación con notas se hace desde la 📚 Biblioteca).
+            la asociación con notas se hace desde la <LibraryIcon className="icon" aria-hidden="true" /> Biblioteca).
           </p>
           <form className="form-nota" onSubmit={crear}>
             <label>
@@ -145,6 +139,8 @@ export function VideosPage() {
           <ConfirmDialog
             message={`¿Eliminar el video "${aBorrar.title}"?`}
             destructive
+            confirmLabel="Eliminar video"
+            cancelLabel="Conservarlo"
             onConfirm={() => borrar(aBorrar)}
             onClose={() => setABorrar(null)}
           />

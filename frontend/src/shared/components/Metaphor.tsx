@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { TextWithCode } from './TextWithCode'
+import { MetaphorIcon } from '../icons'
 
 interface Props {
   /** Texto de la metáfora. Si viene vacío/null, el componente no renderiza nada. */
@@ -13,7 +14,7 @@ interface Props {
  * tienes — es una de las herramientas del curso, y `Note.Metafora` ya la usaba
  * a nivel de nota. Aquí baja a la tarjeta.
  *
- * ⚠️ Por qué OCULTA tras un clic y solo DESPUÉS de revelar la respuesta: una
+ * OJO. Por qué OCULTA tras un clic y solo DESPUÉS de revelar la respuesta: una
  * metáfora visible junto a la pregunta es una PISTA GRATIS. Verla antes de
  * intentar recordar convierte el recuerdo activo en reconocimiento, que es
  * justo lo que el sistema existe para evitar. El componente no decide *cuándo*
@@ -37,7 +38,7 @@ export function Metaphor({ texto }: Props) {
         aria-controls={panelId}
         onClick={() => setAbierta((v) => !v)}
       >
-        💡 {abierta ? 'Ocultar metáfora' : 'Ver metáfora'}
+        <MetaphorIcon className="icon" aria-hidden="true" /> {abierta ? 'Ocultar metáfora' : 'Ver metáfora'}
       </button>
       {abierta && (
         <div id={panelId} className="metafora-panel" role="note">

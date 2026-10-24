@@ -110,7 +110,8 @@ describe('NoteDetail — código y Mermaid en el cuerpo (note-rich-content)', ()
     expect(mermaid).toBeDefined()
     expect(mermaid?.querySelector('code')?.textContent).toContain('graph TD')
     // Ningún diagrama renderizado ni imagen dentro de la nota.
-    expect(document.querySelector('img, svg')).toBeNull()
+    // Los íconos de interfaz (.icon, UI-4b) son SVG decorativos; lo que no debe haber es un diagrama o imagen.
+    expect(document.querySelector('img, svg:not(.icon)')).toBeNull()
   })
 })
 

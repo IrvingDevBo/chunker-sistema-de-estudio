@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -12,6 +11,7 @@ import { studyService } from '../../study/services/studyService'
 import type { TarjetaReportada } from '../../study/types'
 import { banksService, parseBatch, PROMPT_BATCH } from '../services/banksService'
 import type { CardBatchItem, MasterySignals } from '../types'
+import { BanksIcon, CopyIcon, DoneIcon, GrowthIcon, MasteredIcon, MetaphorIcon, PendingIcon, PreviewIcon, QuestionIcon, StuckIcon, WarningIcon } from '../../../shared/icons'
 
 /**
  * Bancos de preguntas (PRD Fase 6.1 + 6.4). Pega la salida de Claude, la
@@ -80,7 +80,7 @@ export function BanksPage() {
         noteTitle: tituloNota.trim() || null,
         cards: parsed.cards,
       })
-      setOk(`✅ Se crearon ${res.created} tarjetas en la nota "${res.noteTitle}". Ya entran a tu repaso y a /rondas.`)
+      setOk(`Se crearon ${res.created} tarjetas en la nota "${res.noteTitle}". Ya entran a tu repaso y a /rondas.`)
       setTexto('')
       setTituloNota('')
       setPreview(null)
@@ -101,15 +101,10 @@ export function BanksPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🏦 Bancos de preguntas</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>🏦 Pegar un banco de preguntas</h2>
+          <h2><BanksIcon className="icon" aria-hidden="true" /> Pegar un banco de preguntas</h2>
           <p className="microtexto-pedagogico">
             Convierte la salida de Claude en tarjetas de golpe.{' '}
             <WhyBox>
@@ -143,9 +138,9 @@ export function BanksPage() {
 
           <p className="muted formato-ayuda">
             Formato: <code>pregunta</code> · <code>---</code> · <code>respuesta</code> ·
-            <code>---</code> · <code>💡 metáfora (opcional)</code> · <code>===</code> · siguiente…
+            <code>---</code> · <code>metáfora (opcional)</code> · <code>===</code> · siguiente…
             <button type="button" className="ghost pequeno" onClick={copiarPrompt}>
-              {promptCopiado ? '✅ Copiado' : '📋 Copiar prompt para Claude'}
+              {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar prompt para Claude</>}
             </button>
           </p>
 
@@ -159,7 +154,7 @@ export function BanksPage() {
 
           {preview && (
             <div className="banco-preview">
-              <p className="ok">🔎 {preview.cards.length} tarjetas detectadas.</p>
+              <p className="ok"><PreviewIcon className="icon" aria-hidden="true" /> {preview.cards.length} tarjetas detectadas.</p>
               {preview.errores.length > 0 && (
                 <ul className="banco-errores">
                   {preview.errores.map((err, i) => (
@@ -172,7 +167,7 @@ export function BanksPage() {
                   <li key={i}>
                     <strong>{t.question}</strong>
                     {/* Fase 7.5: marca las que traen metáfora. */}
-                    {t.metaphor && <span title={t.metaphor}> 💡</span>}
+                    {t.metaphor && <span title={t.metaphor}> <MetaphorIcon className="icon" aria-hidden="true" /></span>}
                   </li>
                 ))}
               </ol>
@@ -180,11 +175,11 @@ export function BanksPage() {
           )}
 
           {error && <p className="error">{error}</p>}
-          {ok && <p className="ok">{ok}</p>}
+          {ok && <p className="ok"><DoneIcon className="icon" aria-hidden="true" /> {ok}</p>}
 
           <div className="acciones-nota">
             <button type="button" className="ghost" onClick={previsualizar} disabled={!texto.trim()}>
-              🔎 Previsualizar
+              <PreviewIcon className="icon" aria-hidden="true" /> Previsualizar
             </button>
             <button type="button" onClick={crear} disabled={guardando || !texto.trim()}>
               {guardando ? 'Creando…' : 'Crear tarjetas'}
@@ -197,7 +192,7 @@ export function BanksPage() {
             cerradas: un campo que algo escribe y nada lee (el bug #11). */}
         {reportadas.length > 0 && (
           <section className="card reportadas-card">
-            <h2>⚠️ Tarjetas reportadas <span className="chip">{reportadas.length}</span></h2>
+            <h2><WarningIcon className="icon" aria-hidden="true" /> Tarjetas reportadas <span className="chip">{reportadas.length}</span></h2>
             <p className="microtexto-pedagogico">
               Las marcaste durante una ronda. Ábrelas, arréglalas y desaparecen de aquí solas.{' '}
               <WhyBox title="¿por qué no hay botón de 'resuelto'?">
@@ -218,11 +213,11 @@ export function BanksPage() {
                   </Link>
                   <span className="muted"> · {t.subjectName} / {t.topicName}</span>
                   <div>
-                    {t.questionProblem && <span className="chip">✏️ pregunta</span>}{' '}
-                    {t.metaphorProblem && <span className="chip">🎭 metáfora</span>}
+                    {t.questionProblem && <span className="chip"><QuestionIcon className="icon" aria-hidden="true" /> pregunta</span>}{' '}
+                    {t.metaphorProblem && <span className="chip"><MetaphorIcon className="icon" aria-hidden="true" /> metáfora</span>}
                   </div>
                   {t.remarks.map((o, i) => (
-                    <p key={i} className="muted">📌 {o}</p>
+                    <p key={i} className="muted"><PendingIcon className="icon" aria-hidden="true" /> {o}</p>
                   ))}
                 </li>
               ))}
@@ -232,7 +227,7 @@ export function BanksPage() {
 
         {/* Señal de rotación de bancos (6.4). */}
         <section className="card">
-          <h2>📈 ¿Qué banco ya te queda chico?</h2>
+          <h2><GrowthIcon className="icon" aria-hidden="true" /> ¿Qué banco ya te queda chico?</h2>
           <p className="microtexto-pedagogico">
             El sistema solo sugiere; no borra ni rota nada.{' '}
             <WhyBox>
@@ -251,7 +246,7 @@ export function BanksPage() {
 
           {senales && senales.mastered.length > 0 && (
             <>
-              <h3>🏆 Dominados — pídele a Claude un set más difícil</h3>
+              <h3><MasteredIcon className="icon" aria-hidden="true" /> Dominados — pídele a Claude un set más difícil</h3>
               <ul className="senal-lista">
                 {senales.mastered.map((d) => (
                   <li key={d.topicId}>
@@ -265,7 +260,7 @@ export function BanksPage() {
 
           {senales && senales.stuck.length > 0 && (
             <>
-              <h3>🔁 Atascadas — reescríbelas (Feynman)</h3>
+              <h3><StuckIcon className="icon" aria-hidden="true" /> Atascadas — reescríbelas (Feynman)</h3>
               <ul className="senal-lista">
                 {senales.stuck.map((a) => (
                   <li key={a.cardId}>

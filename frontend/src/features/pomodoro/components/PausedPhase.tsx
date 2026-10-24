@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PomodoroState } from '../types'
+import { PauseIcon } from '../../../shared/icons'
 
 interface Props {
   estado: PomodoroState
@@ -32,7 +33,7 @@ export function PausedPhase({ estado, onReanudar }: Props) {
 
   return (
     <div className="fase fase-pausado">
-      <p className="fase-etiqueta">⏸ Pausado — {estado.subjectName} · {estado.topicName}</p>
+      <p className="fase-etiqueta"><PauseIcon className="icon" aria-hidden="true" /> Pausado — {estado.subjectName} · {estado.topicName}</p>
       <p className="muted">
         El reloj está detenido. Reanuda cuando estés listo para seguir con el foco.
       </p>

@@ -1,6 +1,4 @@
 import { useState, type ChangeEvent } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import {
@@ -8,6 +6,7 @@ import {
   type ImportSummary,
   type CourseImportSummary,
 } from '../services/importService'
+import { AddedIcon, CardsIcon, ImportIcon, NoteIcon, SubjectIcon, TopicsIcon, UpdatedIcon } from '../../../shared/icons'
 
 /**
  * Round-trip Obsidian → app (PRD §5.9): pega un .md editado en Obsidian o
@@ -109,15 +108,10 @@ export function ImportPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">📥 Importar desde Obsidian</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content">
+      <main className="content width-wide">
         <section className="card">
-          <h2>📥 Reimportar notas editadas en Obsidian</h2>
+          <h2><ImportIcon className="icon" aria-hidden="true" /> Reimportar notas editadas en Obsidian</h2>
           <p className="muted">
             La nota se reconoce por el <code>id</code> del frontmatter y cada tarjeta por su
             marcador <code>^xxxxxxxx</code> — el progreso de repaso <strong>se conserva</strong>.
@@ -162,6 +156,8 @@ export function ImportPage() {
                 `Se importarán ${payloadCount} archivo(s). Si una nota difiere, ` +
                 'la versión del .md REEMPLAZARÁ a la de la app. ¿Continuar?'
               }
+              confirmLabel="Importar y reemplazar"
+              cancelLabel="Revisar antes"
               onConfirm={importar}
               onClose={() => setConfirmandoImport(false)}
             />
@@ -172,8 +168,8 @@ export function ImportPage() {
           <section className="card">
             <h2>Resultado</h2>
             <p>
-              ✍️ {resumen.notesUpdated} nota(s) actualizada(s) · ➕ {resumen.cardsAdded}{' '}
-              tarjeta(s) nueva(s) · 🔁 {resumen.cardsUpdated} tarjeta(s) actualizada(s)
+              <NoteIcon className="icon" aria-hidden="true" /> {resumen.notesUpdated} nota(s) actualizada(s) · <AddedIcon className="icon" aria-hidden="true" /> {resumen.cardsAdded}{' '}
+              tarjeta(s) nueva(s) · <UpdatedIcon className="icon" aria-hidden="true" /> {resumen.cardsUpdated} tarjeta(s) actualizada(s)
             </p>
             <ul className="lista-import">
               {resumen.files.map((a) => (
@@ -198,9 +194,9 @@ export function ImportPage() {
           primer repaso a la fecha de estudio; no reconcilia notas existentes.
         */}
         <section className="card">
-          <h2>📚 Cargar un curso estudiado offline</h2>
+          <h2><SubjectIcon className="icon" aria-hidden="true" /> Cargar un curso estudiado offline</h2>
           <p className="muted">
-            Subí o pegá <strong>un</strong> archivo <code>.md</code> con una materia completa
+            Sube o pega <strong>un</strong> archivo <code>.md</code> con una materia completa
             (temas, notas y tarjetas) siguiendo el formato de <code>FORMATO-CARGA-IA.md</code>.
             Se crea la jerarquía y, si es de tipo <strong>Estudio</strong>, el primer repaso
             queda anclado a la <strong>fecha de estudio</strong> del archivo.
@@ -244,12 +240,12 @@ export function ImportPage() {
             <section className="card">
               <h2>Curso cargado</h2>
               <p>
-                📘 Materia <strong>{cursoResumen.subjectName}</strong>{' '}
+                <SubjectIcon className="icon" aria-hidden="true" /> Materia <strong>{cursoResumen.subjectName}</strong>{' '}
                 ({cursoResumen.subjectReused ? 'materia reutilizada' : 'materia nueva'})
               </p>
               <p>
-                🗂️ {cursoResumen.topicsCreated} tema(s) · 📝 {cursoResumen.notesCreated} nota(s)
-                {' '}· 🃏 {cursoResumen.cardsCreated} tarjeta(s) creadas
+                <TopicsIcon className="icon" aria-hidden="true" /> {cursoResumen.topicsCreated} tema(s) · <NoteIcon className="icon" aria-hidden="true" /> {cursoResumen.notesCreated} nota(s)
+                {' '}· <CardsIcon className="icon" aria-hidden="true" /> {cursoResumen.cardsCreated} tarjeta(s) creadas
               </p>
             </section>
           ) : (

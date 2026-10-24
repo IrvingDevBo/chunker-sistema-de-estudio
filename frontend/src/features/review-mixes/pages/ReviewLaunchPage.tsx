@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
 import { reviewMixesService } from '../services/reviewMixesService'
 import type { ReviewMix } from '../types'
+import { ReviewIcon, TipIcon } from '../../../shared/icons'
 
 /**
  * Página de lanzamiento de repaso (ruta `/mezclas`, D3 de
@@ -72,26 +72,20 @@ export function ReviewLaunchPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">
-          ← Tablero
-        </Link>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         {/* D3: "Repasar todo" es la acción PRIMARIA y dominante, arriba. */}
         <section className="card cta-estudiar">
           <div>
             <h2>¿Qué repasamos?</h2>
             <p className="muted">
               La cola global barajada es la vía recomendada: mezcla materias
-              a propósito, no por bloques (intercalado, LHTL ficha 7).
+              a propósito, no por bloques: cambiar de tema a menudo te obliga a distinguir qué método aplicar.
             </p>
           </div>
           <div className="cta-botones">
             <Link to="/repaso-espaciado" className="boton-link">
-              🔁 Repasar todo
+              <ReviewIcon className="icon" aria-hidden="true" /> Repasar todo
             </Link>
           </div>
         </section>
@@ -136,8 +130,8 @@ export function ReviewLaunchPage() {
             <form className="row-form crear-mezcla" onSubmit={crearMezcla}>
               {/* D5: el porqué vive AQUÍ — cuando la decisión ocurre, no como cartel fijo. */}
               <p className="muted microtexto-pedagogico">
-                💡 Agrupa materias RELACIONADAS: mezclar dominios ajenos es ruido,
-                no intercalado (LHTL ficha 7).
+                <TipIcon className="icon" aria-hidden="true" /> Agrupa materias RELACIONADAS: mezclar dominios ajenos es solo ruido:
+                no te ayuda a distinguir métodos.
               </p>
               <input
                 value={nombre}

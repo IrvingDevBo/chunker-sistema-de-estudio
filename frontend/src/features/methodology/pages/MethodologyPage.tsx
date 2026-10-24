@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useLocation } from 'react-router-dom'
 import { WhyBox } from '../../../shared/components/WhyBox'
+import { CopyIcon, ForbiddenIcon, GuideIcon, MasteredIcon, MethodologyIcon, NoteIcon, PendingIcon, ProjectIcon, ReferencesIcon, StuckIcon, StudyIcon, TipIcon, WarningIcon } from '../../../shared/icons'
 
 /**
  * Página de metodología (PRD Fase 8.5).
@@ -11,7 +11,7 @@ import { WhyBox } from '../../../shared/components/WhyBox'
  * microtextos dentro de cada pantalla. Aquí se lee de corrido, y cada mecánica
  * enlaza a la pantalla donde de verdad ocurre.
  *
- * ⚠️ COPYRIGHT (regla del proyecto, no negociable): todo el texto de esta
+ * OJO, COPYRIGHT (regla del proyecto, no negociable): todo el texto de esta
  * página está redactado con palabras propias. Las ideas y los métodos se
  * explican; las frases de las fuentes NO se transcriben. Los autores se citan
  * como referencia al pie, y se deja explícito que no están afiliados a Chunker.
@@ -44,7 +44,7 @@ export function MethodologyPage() {
   // como enlaza la apertura de un bloque de trabajo. React Router no hace el
   // scroll al ancla por su cuenta, así que se hace aquí.
   //
-  // ⚠️ El scroll se difiere con requestAnimationFrame: al llegar desde OTRA
+  // OJO: el scroll se difiere con requestAnimationFrame: al llegar desde OTRA
   // ruta, hacerlo dentro del efecto no surte efecto — el navegador todavía está
   // fijando su propia posición de scroll para la página recién montada y la
   // pisa. rAF lo deja para después del primer paint, cuando esa posición ya se
@@ -58,7 +58,7 @@ export function MethodologyPage() {
     const id = (hash || window.location.hash).slice(1)
     if (!id) return
 
-    // ⚠️ setTimeout y NO requestAnimationFrame: los callbacks de animación se
+    // OJO: setTimeout y NO requestAnimationFrame: los callbacks de animación se
     // PAUSAN cuando la pestaña está en segundo plano (document.hidden), así
     // que con rAF el scroll simplemente no ocurría hasta volver a la pestaña.
     // Comprobado ejecutando: en una pestaña hidden, rAF no disparó nunca y
@@ -80,15 +80,10 @@ export function MethodologyPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🧭 Metodología</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>🧭 Por qué Chunker funciona así</h2>
+          <h2><MethodologyIcon className="icon" aria-hidden="true" /> Por qué Chunker funciona así</h2>
           <p>
             Chunker tiene dos modos y no son el mismo ciclo con otro nombre: persiguen
             cosas distintas. <strong>Estudiar</strong> es adquirir algo que todavía no
@@ -103,8 +98,8 @@ export function MethodologyPage() {
             trabajo abre con un objetivo y cierra con una bitácora.
           </p>
           <p className="muted">
-            <a href="#flujos">🧾 Cómo se usa esto</a> · <a href="#estudio">📚 Modo estudio</a> ·{' '}
-            <a href="#trabajo">💼 Modo trabajo</a> · <a href="#referencias">📖 Referencias</a>
+            <a href="#flujos"><GuideIcon className="icon" aria-hidden="true" /> Cómo se usa esto</a> · <a href="#estudio"><StudyIcon className="icon" aria-hidden="true" /> Modo estudio</a> ·{' '}
+            <a href="#trabajo"><ProjectIcon className="icon" aria-hidden="true" /> Modo trabajo</a> · <a href="#referencias"><ReferencesIcon className="icon" aria-hidden="true" /> Referencias</a>
           </p>
         </section>
 
@@ -114,7 +109,7 @@ export function MethodologyPage() {
             Va aquí y no en una ruta nueva porque un manual partido en dos
             garantiza que una de las mitades envejezca. */}
         <section className="card" id="flujos">
-          <h3>🧾 Cómo se usa esto</h3>
+          <h3><GuideIcon className="icon" aria-hidden="true" /> Cómo se usa esto</h3>
           <p className="muted">
             Cada flujo es una secuencia corta. Los pasos <em>en cursiva</em> son los que
             cierran el ciclo: son justo los que se olvidan, y sin ellos la sesión no deja
@@ -147,12 +142,12 @@ export function MethodologyPage() {
             <li>
               <strong>Practicar y mejorar tarjetas</strong> — <Link to="/practicar">/practicar</Link> →
               responder de memoria → marcar los problemas que encuentres → cerrar →{' '}
-              <strong>📋 Copiar para evaluar</strong> → pegar en el chat → corregir lo reportado desde{' '}
+              <strong><CopyIcon className="icon" aria-hidden="true" /> Copiar para evaluar</strong> → pegar en el chat → corregir lo reportado desde{' '}
               <Link to="/bancos">/bancos</Link>.
               <br />
               <em>
-                Practicar NO mueve el calendario: podés machacar un tema a diario. Cuando ya lo
-                respondés bien, <strong>aprobás el tema</strong> (desde su materia) y recién ahí sus
+                Practicar NO mueve el calendario: puedes machacar un tema a diario. Cuando ya lo
+                respondes bien, <strong>apruebas el tema</strong> (desde su materia) y recién ahí sus
                 tarjetas entran al repaso espaciado. No se califica con memoria fresca.
               </em>
             </li>
@@ -175,7 +170,7 @@ export function MethodologyPage() {
               para los días previos a un evento concreto.
               <br />
               <strong className="aviso-fuerte">
-                ⛔ Nunca la noche anterior: el sueño es cuando la memoria se consolida, y cambiar horas
+                <ForbiddenIcon className="icon" aria-hidden="true" /> Nunca la noche anterior: el sueño es cuando la memoria se consolida, y cambiar horas
                 de sueño por repaso el día antes te resta más de lo que te suma.
               </strong>
             </li>
@@ -198,37 +193,37 @@ export function MethodologyPage() {
               </thead>
               <tbody>
                 <tr>
-                  <td>📝 Notas sin tarjeta</td>
+                  <td><NoteIcon className="icon" aria-hidden="true" /> Notas sin tarjeta</td>
                   <td><Link to="/">/</Link></td>
                   <td>Estudiaste y no convertiste la nota en tarjetas</td>
                   <td>Abrir la nota y crearlas</td>
                 </tr>
                 <tr>
-                  <td>⚠️ Tarjetas reportadas</td>
+                  <td><WarningIcon className="icon" aria-hidden="true" /> Tarjetas reportadas</td>
                   <td><Link to="/bancos">/bancos</Link></td>
                   <td>Marcaste una pregunta o su metáfora como mala</td>
                   <td>Editarla; el reporte se cierra solo</td>
                 </tr>
                 <tr>
-                  <td>✅ Banco dominado</td>
+                  <td><MasteredIcon className="icon" aria-hidden="true" /> Banco dominado</td>
                   <td><Link to="/bancos">/bancos</Link></td>
                   <td>≥3 repasos y ≥90 % de acierto en el tema</td>
                   <td>Rotar a otro tema o pedir un set más difícil</td>
                 </tr>
                 <tr>
-                  <td>🔁 Tarjeta atascada</td>
+                  <td><StuckIcon className="icon" aria-hidden="true" /> Tarjeta atascada</td>
                   <td><Link to="/bancos">/bancos</Link></td>
                   <td>Fallas la misma una y otra vez</td>
                   <td>Reformularla o partirla en dos</td>
                 </tr>
                 <tr>
-                  <td>💡 Ilusión de competencia</td>
+                  <td><TipIcon className="icon" aria-hidden="true" /> Ilusión de competencia</td>
                   <td><Link to="/repaso-espaciado">/repaso-espaciado</Link></td>
                   <td>Tres «fácil» seguidos en la misma tarjeta</td>
                   <td>Desconfía: reconocer no es recordar</td>
                 </tr>
                 <tr>
-                  <td>⏳ Pendientes abiertos</td>
+                  <td><PendingIcon className="icon" aria-hidden="true" /> Pendientes abiertos</td>
                   <td>tema de Trabajo</td>
                   <td>Cabos sueltos de sesiones anteriores</td>
                   <td>Resolverlos o cerrarlos</td>
@@ -240,7 +235,7 @@ export function MethodologyPage() {
 
         {/* ------------------------------ ESTUDIO ------------------------------ */}
         <section className="card" id="estudio">
-          <h3>📚 Modo estudio — adquirir</h3>
+          <h3><StudyIcon className="icon" aria-hidden="true" /> Modo estudio — adquirir</h3>
           <p className="muted">
             La idea rectora: no basta con "dedicarle horas". El aprendizaje depende de
             en qué <em>estado</em> pones al cerebro y de <em>cómo</em> recuperas lo
@@ -311,7 +306,7 @@ export function MethodologyPage() {
 
         {/* ------------------------------ TRABAJO ------------------------------ */}
         <section className="card" id="trabajo">
-          <h3>💼 Modo trabajo — rendir</h3>
+          <h3><ProjectIcon className="icon" aria-hidden="true" /> Modo trabajo — rendir</h3>
           <p className="muted">
             Aquí no estás aprendiendo algo nuevo: estás produciendo. La idea rectora
             cambia: lo que importa es que cada bloque termine en algo <em>reconocible</em>
@@ -375,7 +370,7 @@ export function MethodologyPage() {
 
         {/* ---------------------------- REFERENCIAS ---------------------------- */}
         <section className="card" id="referencias">
-          <h3>📖 Referencias</h3>
+          <h3><ReferencesIcon className="icon" aria-hidden="true" /> Referencias</h3>
           <p className="muted">
             Las explicaciones de esta página están redactadas con palabras propias. Estas
             son las fuentes que inspiraron cada mecánica; ninguna está afiliada a Chunker

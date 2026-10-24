@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { videosService } from '../services/videosService'
 import type { Video } from '../types'
+import { VideoIcon } from '../../../shared/icons'
 
 interface Props {
   noteId: string
@@ -9,7 +10,7 @@ interface Props {
   onCambio: () => void
 }
 
-/** Asocia videos existentes a la nota (se crean en la página 🎬 Videos). */
+/** Asocia videos existentes a la nota (se crean en la página Videos). */
 export function VideoLinker({ noteId, vinculados, onCambio }: Props) {
   const [videos, setVideos] = useState<Video[]>([])
   const [seleccion, setSeleccion] = useState('')
@@ -48,7 +49,7 @@ export function VideoLinker({ noteId, vinculados, onCambio }: Props) {
 
   return (
     <div className="enlaces-editor">
-      <p className="muted etiqueta-seccion">🎬 Videos de referencia:</p>
+      <p className="muted etiqueta-seccion"><VideoIcon className="icon" aria-hidden="true" /> Videos de referencia:</p>
       {vinculados.length === 0 && <span className="muted">— sin videos asociados —</span>}
       <ul className="lista-enlaces">
         {vinculados.map((v) => (

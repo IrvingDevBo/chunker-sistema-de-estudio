@@ -6,6 +6,7 @@ import { pomodoroService } from '../services/pomodoroService'
 import type { PomodoroSession, PomodoroState } from '../types'
 import { CierrePhase } from './CierrePhase'
 import { NotesPhase } from './NotesPhase'
+import { ClosureIcon, JournalIcon, NoteIcon, WarningIcon } from '../../../shared/icons'
 
 interface Props {
   pendiente: PomodoroSession
@@ -124,7 +125,7 @@ export function PendingClosurePhase({ pendiente, onResuelto }: Props) {
     }
     return (
       <div className="page">
-        <main className="content estrecho centrado">
+        <main className="content width-form centrado">
           {error && <p className="error">{error}</p>}
           {isWork ? (
             <CierrePhase estado={estadoReconstruido} onCerrar={completarConBitacora} />
@@ -143,9 +144,9 @@ export function PendingClosurePhase({ pendiente, onResuelto }: Props) {
 
   return (
     <div className="page">
-      <main className="content estrecho centrado">
+      <main className="content width-form centrado">
         <div className="fase fase-pendiente">
-          <p className="fase-etiqueta">⚠️ Pomodoro sin cerrar</p>
+          <p className="fase-etiqueta"><WarningIcon className="icon" aria-hidden="true" /> Pomodoro sin cerrar</p>
           <p>
             Tienes un pomodoro sin cerrar de {subjectName ?? 'una materia'} ·{' '}
             {topicName ?? 'un tema'}. Hay que resolverlo antes de empezar otro.
@@ -154,17 +155,17 @@ export function PendingClosurePhase({ pendiente, onResuelto }: Props) {
           <div className="salidas-foco">
             {isWork ? (
               <button onClick={() => setCreandoNota(true)}>
-                🏁 Cerrar el bloque
+                <ClosureIcon className="icon" aria-hidden="true" /> Cerrar el bloque
                 <span className="muted">¿Lograste el objetivo? + bitácora</span>
               </button>
             ) : (
               <button onClick={() => setCreandoNota(true)}>
-                📝 Crear la nota
+                <NoteIcon className="icon" aria-hidden="true" /> Crear la nota
                 <span className="muted">Aprendí algo, lo recuerdo de memoria</span>
               </button>
             )}
             <button className="ghost" onClick={cerrarSinNota} disabled={cerrandoSinNota}>
-              📋 Cerrar sin nota
+              <JournalIcon className="icon" aria-hidden="true" /> Cerrar sin nota
               <span className="muted">Queda incompleto</span>
             </button>
           </div>

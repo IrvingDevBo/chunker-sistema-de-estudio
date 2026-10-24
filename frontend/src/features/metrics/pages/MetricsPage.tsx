@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -7,6 +6,7 @@ import { subjectsService } from '../../subjects/services/subjectsService'
 import { vocabulario, type Subject } from '../../subjects/types'
 import { metricsService } from '../services/metricsService'
 import type { Metrics, TopicMetric } from '../types'
+import { FocusIcon, LibraryIcon, MetricsIcon, ProjectIcon, SubjectIcon } from '../../../shared/icons'
 
 type Vista = 'progreso' | 'comparar'
 
@@ -148,7 +148,7 @@ export function MetricsPage() {
           {/* El % de logro solo tiene sentido en trabajo (en estudio no se
               declara objetivo, así que siempre sería 0). */}
           {datos?.type === 'Trabajo' && t.blocks > 0 && (
-            <> · 🎯 {Math.round((t.achieved / t.blocks) * 100)}% con objetivo logrado</>
+            <> · <FocusIcon className="icon" aria-hidden="true" /> {Math.round((t.achieved / t.blocks) * 100)}% con objetivo logrado</>
           )}
         </p>
       </li>
@@ -157,15 +157,10 @@ export function MetricsPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">📊 Estimado vs. real</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-wide">
         <section className="card">
-          <h2>📊 ¿Cuánto creías que tomaría?</h2>
+          <h2><MetricsIcon className="icon" aria-hidden="true" /> ¿Cuánto creías que tomaría?</h2>
           <p className="microtexto-pedagogico">
             Compara tu estimación con el tiempo de foco real.{' '}
             <WhyBox>
@@ -216,7 +211,7 @@ export function MetricsPage() {
             {/* Barra-resumen del proyecto/curso: los totales son la SUMA de los
                 temas (la estimación global no se almacena en ningún lado). */}
             <section className="card">
-              <h3>{voc.icon} {datos.subjectName} — total</h3>
+              <h3>{datos.type === 'Trabajo' ? <ProjectIcon className="icon" aria-hidden="true" /> : <SubjectIcon className="icon" aria-hidden="true" />} {datos.subjectName} — total</h3>
               <div className="metrica-cabecera">
                 <span className="muted">
                   {formatearMin(datos.totalActualMin)} de {formatearMin(datos.totalEstimatedMin)} estimados
@@ -233,7 +228,7 @@ export function MetricsPage() {
               <p className="muted metrica-pie">
                 {datos.totalBlocks} {datos.totalBlocks === 1 ? 'bloque' : 'bloques'} completados
                 {datos.type === 'Trabajo' && datos.totalBlocks > 0 && (
-                  <> · 🎯 {Math.round((datos.totalAchieved / datos.totalBlocks) * 100)}% con objetivo logrado</>
+                  <> · <FocusIcon className="icon" aria-hidden="true" /> {Math.round((datos.totalAchieved / datos.totalBlocks) * 100)}% con objetivo logrado</>
                 )}
               </p>
             </section>
@@ -242,7 +237,7 @@ export function MetricsPage() {
               <h3>Por {voc.topic.toLowerCase()}</h3>
               {conEstimacion.length === 0 && (
                 <p className="muted">
-                  Ninguna {voc.topic.toLowerCase()} tiene estimación todavía. Fíjala en 📚 Biblioteca.
+                  Ninguna {voc.topic.toLowerCase()} tiene estimación todavía. Fíjala en <LibraryIcon className="icon" aria-hidden="true" /> Biblioteca.
                 </p>
               )}
               <ul className="lista-metricas">
@@ -258,7 +253,7 @@ export function MetricsPage() {
                 <p className="muted">
                   Estas {voc.topics.toLowerCase()} tienen tiempo real pero ninguna hipótesis contra
                   la cual compararlo. Fija su estimación en{' '}
-                  <Link to={`/biblioteca?subject=${datos.subjectId}`}>📚 Biblioteca</Link>.
+                  <Link to={`/biblioteca?subject=${datos.subjectId}`}><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca</Link>.
                 </p>
                 <ul className="lista-metricas">
                   {sinEstimacion.map((t) => (

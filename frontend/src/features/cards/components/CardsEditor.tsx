@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
+import { formatDate } from '../../../shared/dates/dates'
 import { cardsService } from '../services/cardsService'
 import { parseCardLines } from '../../notes/utils/closure'
 import type { Card } from '../types'
+import { CardsIcon, EditIcon, ImportIcon, MetaphorIcon, SaveIcon } from '../../../shared/icons'
 
 interface Props {
   noteId: string
@@ -15,15 +17,30 @@ interface Props {
    * (?card=). Se abre en edición, se resalta y se hace scroll hasta ella.
    */
   cardDestacada?: string | null
+  /**
+   * change polish-ui-and-ux (D6): oculta la respuesta (y la metáfora) de cada tarjeta hasta que el usuario
+   * la pida. QUÉ: la Biblioteca lo activa; la vista de autoría tras el pomodoro NO (necesita ver lo que
+   * escribe). POR QUÉ: releer pregunta y respuesta juntas es relectura pasiva (ilusión de competencia, LHTL);
+   * ocultarla invita a recordar primero y comprobar después.
+   */
+  hideAnswersByDefault?: boolean
 }
+
+// Indicación del campo de pregunta (spec ui-language, "Restricciones de formato explicadas").
+// QUÉ: explica la restricción y su motivo, no solo el símbolo prohibido.
+// POR QUÉ: `::` separa pregunta y respuesta al importar un lote; si va dentro de la pregunta,
+// el importador la partiría mal. Decir el motivo evita que parezca una regla arbitraria.
+const QUESTION_HINT = "Pregunta (no uses '::': separa pregunta y respuesta al importar)"
 
 /**
  * Tarjetas de una nota (PRD §5.4): una nota puede generar varias tarjetas
  * pregunta/respuesta, y puedes AGREGAR MÁS en cualquier momento sin perder
  * el historial de las existentes (cada una tiene su propia agenda SM-2).
  */
-export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
+export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersByDefault = false }: Props) {
   const [cards, setCards] = useState<Card[]>([])
+  // Revelado POR TARJETA (ids): revelar una no toca las demás. Vive en memoria: al recargar vuelven a ocultarse.
+  const [reveladas, setReveladas] = useState<Set<string>>(new Set())
   // --- Fase 11.3: edición en línea de una tarjeta existente.
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [edQuestion, setEdQuestion] = useState('')
@@ -129,6 +146,8 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
   }, [cardDestacada, cards.length])
 
   function empezarEdicion(card: Card) {
+    // Editar fuerza la respuesta visible: no se puede corregir lo que no se ve (y al guardar no vuelve a ocultarse).
+    setReveladas((prev) => new Set(prev).add(card.id))
     setEditandoId(card.id)
     setEdQuestion(card.question)
     setEdAnswer(card.answer)
@@ -173,12 +192,12 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
     const fecha = new Date(card.nextReview)
     return fecha.getTime() <= Date.now()
       ? 'toca HOY'
-      : `próximo: ${fecha.toLocaleDateString()} (${card.interval} d)`
+      : `próximo: ${formatDate(card.nextReview)} (${card.interval} d)`
   }
 
   return (
     <div className="cards-editor">
-      <p className="muted etiqueta-seccion">🃏 Crear tarjetas (preguntas para recuperar de memoria):</p>
+      <p className="muted etiqueta-seccion"><CardsIcon className="icon" aria-hidden="true" /> Crear tarjetas (preguntas para recuperar de memoria):</p>
 
       {/* ACCIÓN PRINCIPAL de la vista: crear tarjetas. Va ANTES de la lista de
           existentes, que queda como estado calmo. */}
@@ -186,7 +205,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Pregunta (sin '::')"
+          placeholder={QUESTION_HINT}
           maxLength={500}
           required
         />
@@ -202,7 +221,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
         <input
           value={metaphor}
           onChange={(e) => setMetaphor(e.target.value)}
-          placeholder="💡 Metáfora (opcional)"
+          placeholder="Metáfora (opcional)"
           maxLength={2000}
         />
         <button type="submit" disabled={guardando || !question.trim() || !answer.trim()}>
@@ -212,7 +231,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
 
       {/* Lote: secundario respecto del formulario. Flujo pegar -> revisar -> guardar. */}
       <button type="button" className="ghost pequeno" onClick={() => setLoteAbierto(!loteAbierto)}>
-        📥 Importar tarjetas
+        <ImportIcon className="icon" aria-hidden="true" /> Importar tarjetas
       </button>
       {loteAbierto && (
         <div className="lote-tarjetas">
@@ -283,7 +302,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                   value={edQuestion}
                   onChange={(e) => setEdQuestion(e.target.value)}
                   maxLength={500}
-                  placeholder="Pregunta (sin '::')"
+                  placeholder={QUESTION_HINT}
                 />
                 <textarea
                   value={edAnswer}
@@ -296,11 +315,11 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                   value={edMetaphor}
                   onChange={(e) => setEdMetaphor(e.target.value)}
                   maxLength={500}
-                  placeholder="💡 Metáfora (opcional)"
+                  placeholder="Metáfora (opcional)"
                 />
                 <div className="acciones-nota">
                   <button type="button" onClick={() => guardarEdicion(c)} disabled={guardando}>
-                    {guardando ? 'Guardando…' : '💾 Guardar'}
+                    {guardando ? 'Guardando…' : <><SaveIcon className="icon" aria-hidden="true" /> Guardar</>}
                   </button>
                   <button type="button" className="ghost pequeno" onClick={() => setEditandoId(null)}>
                     Cancelar
@@ -312,8 +331,20 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                 <div className="card-texto">
                   <strong>{c.question}</strong>
                   {/* Fase 7.6: la respuesta puede traer bloques de código. */}
-                  <TextWithCode texto={c.answer} className="muted" />
-                  {c.metaphor && <span className="muted">💡 {c.metaphor}</span>}
+                  {hideAnswersByDefault && !reveladas.has(c.id) ? (
+                    <button
+                      type="button"
+                      className="ghost pequeno"
+                      onClick={() => setReveladas((prev) => new Set(prev).add(c.id))}
+                    >
+                      Mostrar respuesta
+                    </button>
+                  ) : (
+                    <>
+                      <TextWithCode texto={c.answer} className="muted" />
+                      {c.metaphor && <span className="muted"><MetaphorIcon className="icon" aria-hidden="true" /> {c.metaphor}</span>}
+                    </>
+                  )}
                   <span className="muted card-meta">{proximoTexto(c)}</span>
                 </div>
                 <button
@@ -321,10 +352,11 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
                   className="chip-x"
                   onClick={() => empezarEdicion(c)}
                   title="Editar tarjeta"
+                  aria-label="Editar tarjeta"
                 >
-                  ✏️
+                  <EditIcon className="icon" aria-hidden="true" />
                 </button>
-                <button type="button" className="chip-x" onClick={() => setABorrar(c)} title="Eliminar tarjeta">
+                <button type="button" className="chip-x danger" onClick={() => setABorrar(c)} title="Eliminar tarjeta">
                   ×
                 </button>
               </>
@@ -339,6 +371,8 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada }: Props) {
         <ConfirmDialog
           message="¿Eliminar esta tarjeta? Se pierde su historial de repaso."
           destructive
+          confirmLabel="Borrar tarjeta"
+          cancelLabel="Conservarla"
           onConfirm={() => borrar(aBorrar)}
           onClose={() => setABorrar(null)}
         />

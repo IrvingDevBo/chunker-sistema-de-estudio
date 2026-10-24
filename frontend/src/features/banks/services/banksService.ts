@@ -23,7 +23,7 @@ export const banksService = {
  * El TERCER segmento (metáfora) es OPCIONAL: dos segmentos siguen significando
  * "sin metáfora", así que todo lo pegado antes de la Fase 7 sigue funcionando.
  *
- * ⚠️ Por qué "---" y no "::" (que es lo que sugería el PRD): "::" es el
+ * OJO. Por qué "---" y no "::" (que es lo que sugería el PRD): "::" es el
  * separador del formato de Obsidian y está PROHIBIDO en las preguntas (D-25);
  * además las respuestas técnicas sí lo contienen (`std::vector`, `Console::Write`),
  * así que usarlo aquí partiría mal cualquier respuesta con código C++/C#.

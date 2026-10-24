@@ -1,7 +1,5 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -10,6 +8,7 @@ import type { DueCard } from '../../cards/types'
 import { studyService } from '../services/studyService'
 import type { HardStartTopic, InterleavedSession } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
+import { InterleaveIcon, SuggestRandomIcon } from '../../../shared/icons'
 
 const MAX_TEMAS = 3
 
@@ -70,16 +69,13 @@ export function InterleavePage() {
   if (sesion && cardActual) {
     return (
       <div className="page">
-        <header className="topbar">
-          <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-          <span className="muted">🔀 Intercalando · {idx + 1}/{sesion.cards.length}</span>
-          <ThemeToggle />
-        </header>
-        <main className="content estrecho centrado">
+        <main className="content width-form centrado">
           <p className="chip contexto-chip intercalando-chip">
-            🔀 Intercalando: {sesion.topics.join(' · ')}
+            <InterleaveIcon className="icon" aria-hidden="true" /> Intercalando: {sesion.topics.join(' · ')}
           </p>
           <div className="card tarjeta-repaso">
+            {/* Progreso dentro de la tarjeta (app-navigation): sin cabecera propia, el "n de N" vive aquí. */}
+            <p className="muted progreso-tarjeta">{idx + 1} de {sesion.cards.length}</p>
             {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
             {!revelada && <FocusSignal />}
             <p className="chip contexto-chip subject-tint" style={subjectColorStyle(cardActual.subjectColor)}>
@@ -115,14 +111,9 @@ export function InterleavePage() {
   // --- Vista de configuración ---
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🔀 Intercalar temas</span>
-        <ThemeToggle />
-      </header>
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>🔀 Sesión intercalada</h2>
+          <h2><InterleaveIcon className="icon" aria-hidden="true" /> Sesión intercalada</h2>
           <p className="microtexto-pedagogico">
             Elige 2–3 temas para mezclarlos en una misma sesión.{' '}
             <WhyBox>
@@ -158,7 +149,7 @@ export function InterleavePage() {
               {cargando ? 'Cargando…' : `Intercalar ${seleccion.length} temas`}
             </button>
             <button className="ghost" onClick={() => empezar(true)} disabled={cargando}>
-              🎲 Sugerir automáticamente
+              <SuggestRandomIcon className="icon" aria-hidden="true" /> Sugerir automáticamente
             </button>
           </div>
         </section>

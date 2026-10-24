@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { formatearTranscurrido } from '../hooks/usePomodoroTimer'
 import type { PomodoroState } from '../types'
+import { DoneIcon, JournalIcon, NoteIcon, TeachIcon } from '../../../shared/icons'
 
 /** Fase 12.1: el tope real del campo `Bitacora` (validado también en el backend). */
 const MAX_BITACORA = 8000
@@ -34,7 +35,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
 
   return (
     <div className="fase fase-esperando-nota">
-      <p className="fase-etiqueta">✅ Foco terminado — {estado.subjectName} · {estado.topicName}</p>
+      <p className="fase-etiqueta"><DoneIcon className="icon" aria-hidden="true" /> Foco terminado — {estado.subjectName} · {estado.topicName}</p>
 
       {estado.actualFocusSec !== undefined && (
         <p className="timer-grande" role="timer">
@@ -56,7 +57,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
 
         {/* Reto Feynman (D-27): la consigna vive en pantalla, no se persiste. */}
         <p className="prompt-feynman">
-          🗣️ Reto Feynman: explícalo <strong>como si se lo enseñaras a alguien que no sabe
+          <TeachIcon className="icon" aria-hidden="true" /> Reto Feynman: explícalo <strong>como si se lo enseñaras a alguien que no sabe
           nada</strong>. Si te trabas, ahí está el hueco que aún no dominas.
         </p>
       </div>
@@ -68,11 +69,11 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
       {!escribiendoBitacora ? (
         <div className="salidas-foco">
           <button onClick={onCrearNota}>
-            📝 Crear nota
+            <NoteIcon className="icon" aria-hidden="true" /> Crear nota
             <span className="muted">Aprendí algo, lo recuerdo de memoria</span>
           </button>
           <button className="ghost" onClick={() => setEscribiendoBitacora(true)}>
-            📋 Guardar en bitácora
+            <JournalIcon className="icon" aria-hidden="true" /> Guardar en bitácora
             <span className="muted">No fue estudio, registro lo que hice</span>
           </button>
         </div>
@@ -98,7 +99,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
           <p className="muted">{journal.length} / {MAX_BITACORA}</p>
           <div className="acciones-nota">
             <button onClick={() => onGuardarBitacora(journal)} disabled={!journal.trim()}>
-              📋 Guardar y descansar
+              <JournalIcon className="icon" aria-hidden="true" /> Guardar y descansar
             </button>
             <button className="ghost pequeno" onClick={() => setEscribiendoBitacora(false)}>
               Volver

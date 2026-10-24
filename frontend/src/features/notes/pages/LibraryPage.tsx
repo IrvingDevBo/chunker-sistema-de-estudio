@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
+import { formatDate } from '../../../shared/dates/dates'
 import { ActionItemTask } from '../../actionItems/components/ActionItemTask'
 import { subjectsService } from '../../subjects/services/subjectsService'
-import { vocabulario, type Subject, type SubjectType } from '../../subjects/types'
+import { vocabulario, type Subject } from '../../subjects/types'
 import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { NoteDetail } from '../components/NoteDetail'
 import { NewNoteForm } from '../components/NewNoteForm'
-import { CourseUrlEditor } from '../../subjects/components/CourseUrlEditor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { journalService, type JournalEntry } from '../../pomodoro/services/journalService'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
+import { CopyIcon, DoneIcon, ExportIcon, FocusIcon, JournalIcon, LibraryIcon, LinkIcon, MetricsIcon, NotAchievedIcon, ProjectIcon, SubjectIcon } from '../../../shared/icons'
 
 /**
  * Biblioteca (PRD §5.1): navegar la jerarquía del chunking
@@ -82,30 +82,41 @@ export function LibraryPage() {
       .catch((err) => setError(getApiErrorMessage(err)))
   }, [subjectId, topicParam])
 
+  // QUÉ: con tema elegido carga las notas de ese tema; sin tema, las de TODA la materia (cada una trae su
+  // topicName). POR QUÉ: "contenido primero" (note-library) no debe exigir elegir tema para ver notas.
+  // "vigente" descarta respuestas viejas si cambian materia/tema mientras la petición vuela.
   useEffect(() => {
     setNotas([])
     setAbierta(null)
-    if (!topicId) return
-    notesService
-      .getByTopic(topicId)
+    if (!subjectId) return
+    let vigente = true
+    const carga = topicId ? notesService.getByTopic(topicId) : notesService.getBySubject(subjectId)
+    carga
       .then((lista) => {
+        if (!vigente) return
         setNotas(lista)
-        // Si venimos con ?note= y esa nota está en este tema, se despliega
+        // Si venimos con ?note= y esa nota está en la lista, se despliega
         // sola: es el paso que evita tener que buscarla a mano.
         if (noteParam && lista.some((n) => n.id === noteParam)) setAbierta(noteParam)
       })
-      .catch((err) => setError(getApiErrorMessage(err)))
-  }, [topicId, noteParam])
+      .catch((err) => {
+        if (vigente) setError(getApiErrorMessage(err))
+      })
+    return () => {
+      vigente = false
+    }
+  }, [subjectId, topicId, noteParam])
 
   /** Reemplaza una nota en la lista tras un cambio (tags, enlaces, edición). */
   function updateNote(updated: Note) {
-    setNotas((prev) => prev.map((n) => (n.id === updated.id ? updated : n)))
+    // El PUT no trae topicName: se conserva el que ya tenía la nota en la lista.
+    setNotas((prev) =>
+      prev.map((n) => (n.id === updated.id ? { ...updated, topicName: updated.topicName ?? n.topicName } : n)),
+    )
     // Puente al vault: el PUT de la nota no trae vaultStatus (solo la lista lo calcula), así que tras
-    // un cambio se relee la lista para que el estado de exportación no se pierda ni quede desfasado.
-    notesService
-      .getByTopic(updated.topicId)
-      .then(setNotas)
-      .catch(() => {})
+    // un cambio se relee la lista (del MISMO alcance: tema o materia) para que el estado no quede desfasado.
+    const recarga = topicId ? notesService.getByTopic(topicId) : notesService.getBySubject(subjectId)
+    recarga.then(setNotas).catch(() => {})
   }
 
   const currentTopic = topics.find((t) => t.id === topicId) ?? null
@@ -115,7 +126,7 @@ export function LibraryPage() {
 
   /**
    * Marca la DIFICULTAD del tema seleccionado (1–5). Alimenta el "hard-start"
-   * de la Fase 5.4: los temas con dificultad aparecen en "⛰️ Empezar por lo
+   * de la Fase 5.4: los temas con dificultad aparecen en "Empezar por lo
    * difícil" al iniciar un pomodoro.
    */
   async function changeDifficulty(valor: string) {
@@ -123,7 +134,7 @@ export function LibraryPage() {
     const difficulty = valor === '' ? null : Number(valor)
     setError(null)
     try {
-      // ⚠️ El PUT reemplaza el tema entero: hay que reenviar la ESTIMACIÓN
+      // OJO: el PUT reemplaza el tema entero: hay que reenviar la ESTIMACIÓN
       // actual o cambiar la dificultad la borraría en silencio (misma trampa
       // del bug #12 con Card.Metafora en la reimportación).
       const updatedTopic = await topicsService.update(
@@ -149,23 +160,6 @@ export function LibraryPage() {
         currentTopic.id, currentTopic.name, currentTopic.difficulty, estimado,
       )
       setTopics((prev) => prev.map((t) => (t.id === updatedTopic.id ? updatedTopic : t)))
-    } catch (err) {
-      setError(getApiErrorMessage(err))
-    }
-  }
-
-  /** Fase 8.1: cambia el tipo de la materia (Estudio ↔ Trabajo). */
-  async function changeType(newType: SubjectType) {
-    if (!currentSubject) return
-    setError(null)
-    try {
-      const updated = await subjectsService.update(currentSubject.id, {
-        name: currentSubject.name,
-        description: currentSubject.description,
-        color: currentSubject.color,
-        type: newType,
-      })
-      setSubjects((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
     } catch (err) {
       setError(getApiErrorMessage(err))
     }
@@ -234,15 +228,10 @@ export function LibraryPage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">📚 Biblioteca</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content">
+      <main className="content width-wide">
         <section className="card">
-          <h2>📚 Biblioteca de chunks</h2>
+          <h2><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca de chunks</h2>
           <p className="muted">
             Navega {voc.subject} → {voc.topic} → Notas. Conecta las piezas y expórtalas a Obsidian.
           </p>
@@ -266,126 +255,133 @@ export function LibraryPage() {
                 </option>
               ))}
             </select>
-
-            {/* Dificultad del tema (Fase 5.4b): lo que habilita el hard-start.
-                Sin este control el campo existía en BD/API pero nada lo escribía. */}
-            {currentTopic && (
-              <select
-                value={currentTopic.difficulty ?? ''}
-                onChange={(e) => changeDifficulty(e.target.value)}
-                title="Dificultad del tema (habilita ⛰️ Empezar por lo difícil)"
-              >
-                <option value="">⛰️ dificultad: sin marcar</option>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    ⛰️ dificultad {'★'.repeat(n)} ({n})
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Fase 8.4: estimación del tema/tarea — la hipótesis que /metricas
-                contrasta con el tiempo de foco real. */}
-            {currentTopic && (
-              <input
-                type="number"
-                min={1}
-                max={6000}
-                className="input-estimacion"
-                value={currentTopic.estimatedTimeMin ?? ''}
-                onChange={(e) => cambiarEstimacion(e.target.value)}
-                placeholder="⏳ estimado (min)"
-                title="Cuántos minutos crees que tomará (alimenta 📊 Métricas)"
-              />
-            )}
-
-            {topicId && notas.length > 0 && (
-              <button type="button" className="ghost" onClick={copiarTodas}>
-                {copiadoTodo ? '✅ ¡Copiado!' : `📋 Copiar las ${notas.length} notas`}
-              </button>
-            )}
-
-            {/* Fase 12.2: no depende del tema — exporta la materia entera. */}
-            {subjectId && (
-              <button type="button" className="ghost" onClick={copiarMateriaCompleta}>
-                {copiadoMateria ? '✅ ¡Copiado!' : '📦 Exportar todas las notas'}
-              </button>
-            )}
           </div>
 
-          {/* Fase 8.1: cambiar el tipo de la materia. Es solo presentación +
-              flujo: las sesiones históricas NO se reinterpretan. */}
-          {currentSubject && (
-            <p className="muted tipo-materia">
-              Tipo:{' '}
-              {(['Estudio', 'Trabajo'] as SubjectType[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={`ghost pequeno ${currentSubject.type === t ? 'activo' : ''}`}
-                  aria-pressed={currentSubject.type === t}
-                  onClick={() => changeType(t)}
-                >
-                  {t === 'Trabajo' ? '💼 Proyecto' : '📚 Materia'}
-                </button>
-              ))}
-              {currentSubject.type === 'Trabajo' && (
-                <> · sus bloques abren con objetivo y cierran con bitácora.</>
-              )}{' '}
-              <Link to={`/metricas?subject=${currentSubject.id}`}>📊 ver métricas</Link>
-            </p>
-          )}
-
-          {/* Puente al vault (6.2): URL del curso de la materia; viaja al Second Brain como course_url. */}
-          {currentSubject && (
-            <CourseUrlEditor
-              materia={currentSubject}
-              onCambio={(actualizada) =>
-                setSubjects((prev) => prev.map((s) => (s.id === actualizada.id ? actualizada : s)))
-              }
-            />
-          )}
-
-          {/* Fase 8.3: pendientes del tema/tarea. Disponibles en AMBOS tipos —
-              un cabo suelto de estudio ("revisar el capítulo 4") es tan real
-              como uno de trabajo. */}
-          {currentTopic && (
-            <ActionItemTask topicId={currentTopic.id} subject={currentSubject?.type === 'Trabajo' ? 'esta tarea' : 'este tema'} />
+          {/* Estado vacío útil (note-library, 5.4): sin materia elegida, un punto de partida con contenido
+              (las materias disponibles) en vez de dos selectores vacíos. */}
+          {!subjectId && subjects.length > 0 && (
+            <div className="estado-vacio-biblioteca">
+              <p className="muted">Elige una materia para ver sus notas:</p>
+              <ul>
+                {subjects.map((s) => (
+                  <li key={s.id}>
+                    <Link to={`/biblioteca?subject=${s.id}`} onClick={() => setSubjectId(s.id)}>
+                      {s.type === 'Trabajo' ? <ProjectIcon className="icon" aria-hidden="true" /> : <SubjectIcon className="icon" aria-hidden="true" />} {s.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {error && <p className="error">{error}</p>}
         </section>
 
-        {/* Fase 12.3: la bitácora de ESTA materia. Existe para que lo escrito en
-            12.1 no quede invisible — un campo que se escribe y nada muestra es
-            una feature fantasma (bug #11). Sirve igual a Estudio y a Trabajo. */}
-        {journal.length > 0 && (
-          <section className="card bitacora-card">
-            <div className="bitacora-cabecera">
-              <h2>📋 Bitácora <span className="chip">{journal.length}</span></h2>
-              <button type="button" className="ghost pequeno" onClick={copiarBitacora}>
-                {copiadaBitacora ? '✅ ¡Copiada!' : '📋 Exportar bitácora'}
+        {topicId && notas.length === 0 && !error && (
+          <p className="muted centrado-texto">
+            Este tema aún no tiene notas. Se crean estudiando: <Link to="/estudiar">🍅 empieza un pomodoro</Link>.
+          </p>
+        )}
+
+        {/* CONTENIDO PRIMERO (note-library, 5.3): la lista de notas va antes que cualquier control de
+            configuración. Sin tema elegido muestra las de TODA la materia, cada una con su tema. */}
+        <ul className="lista-notas">
+          {notas.map((n) => (
+            <li key={n.id} className="card nota-item">
+              {/* Accordion: solo una nota expandida a la vez (menos ruido). */}
+              <button
+                type="button"
+                className="nota-cabecera"
+                onClick={() => setAbierta(abierta === n.id ? null : n.id)}
+              >
+                <strong>{n.title}</strong>
+                <span className="muted">
+                  {!topicId && n.topicName && `${n.topicName} · `}
+                  {n.tags.map((t) => `#${t}`).join(' ')}
+                  {n.links.length > 0 && <> · <LinkIcon className="icon" aria-hidden="true" />{n.links.length}</>}
+                  {' · '}
+                  {formatDate(n.createdAt)}
+                </span>
+              </button>
+
+              {abierta === n.id && (
+                <NoteDetail
+                  nota={n}
+                  topics={topics}
+                  onCambio={updateNote}
+                  onBorrada={(id) => setNotas((prev) => prev.filter((x) => x.id !== id))}
+                  cardDestacada={n.id === noteParam ? cardParam : null}
+                  // Respuestas ocultas por defecto SOLO aquí (note-library): evita la relectura pasiva.
+                  hideAnswersByDefault
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {/* Controles de la materia y del tema: van DESPUÉS de las notas. */}
+        {currentSubject && (
+          <section className="card">
+            <div className="filtros-biblioteca">
+              {/* Dificultad del tema (Fase 5.4b): lo que habilita el hard-start.
+                  Sin este control el campo existía en BD/API pero nada lo escribía. */}
+              {currentTopic && (
+                <select
+                  value={currentTopic.difficulty ?? ''}
+                  onChange={(e) => changeDifficulty(e.target.value)}
+                  title="Dificultad del tema (habilita Empezar por lo difícil)"
+                >
+                  <option value="">⛰️ dificultad: sin marcar</option>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      ⛰️ dificultad {'★'.repeat(n)} ({n})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Fase 8.4: estimación del tema/tarea — la hipótesis que /metricas contrasta con el tiempo de
+                  foco real. Etiqueta VISIBLE (note-library): el placeholder desaparece cuando hay valor. */}
+              {currentTopic && (
+                <label className="etiqueta-estimacion">
+                  Estimación del tema (minutos)
+                  <input
+                    type="number"
+                    min={1}
+                    max={6000}
+                    className="input-estimacion"
+                    value={currentTopic.estimatedTimeMin ?? ''}
+                    onChange={(e) => cambiarEstimacion(e.target.value)}
+                    title="Cuántos minutos crees que tomará (alimenta Métricas)"
+                  />
+                </label>
+              )}
+
+              {topicId && notas.length > 0 && (
+                // Singular con 1 nota (note-library, concordancia de número): "Copiar las 1 notas" suena roto.
+                <button type="button" className="ghost" onClick={copiarTodas}>
+                  {copiadoTodo ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> {notas.length === 1 ? 'Copiar la nota' : `Copiar las ${notas.length} notas`}</>}
+                </button>
+              )}
+
+              {/* Fase 12.2: no depende del tema — exporta la materia entera. */}
+              <button type="button" className="ghost" onClick={copiarMateriaCompleta}>
+                {copiadoMateria ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><ExportIcon className="icon" aria-hidden="true" /> Exportar todas las notas</>}
               </button>
             </div>
-            <p className="muted">
-              Lo que registraste al cerrar un bloque sin convertirlo en notas
-              {currentSubject?.type === 'Trabajo' ? ' de trabajo' : ' de estudio'}.
+
+            {/* El tipo materia/proyecto y la URL del curso ya no se editan aquí (note-library): se mudan a la
+                página de la materia (grupo 6). */}
+            <p className="muted tipo-materia">
+              <Link to={`/metricas?subject=${currentSubject.id}`}><MetricsIcon className="icon" aria-hidden="true" /> ver métricas</Link>
             </p>
-            <ul className="lista-bitacora">
-              {journal.map((b) => (
-                <li key={b.sessionId}>
-                  <div className="bitacora-meta">
-                    <strong>{new Date(b.date).toLocaleDateString()}</strong>
-                    <span className="muted">
-                      {' '}· {b.topicName} · {b.focusMinutes} min de foco
-                      {b.achieved !== null && (b.achieved ? ' · 🎯 logrado' : ' · ⚪ sin lograr')}
-                    </span>
-                  </div>
-                  {b.goal && <p className="muted">🎯 {b.goal}</p>}
-                  <TextWithCode texto={b.content} className="bitacora-contenido" />
-                </li>
-              ))}
-            </ul>
+
+            {/* Fase 8.3: pendientes del tema/tarea. Disponibles en AMBOS tipos —
+                un cabo suelto de estudio ("revisar el capítulo 4") es tan real
+                como uno de trabajo. */}
+            {currentTopic && (
+              <ActionItemTask topicId={currentTopic.id} subject={currentSubject.type === 'Trabajo' ? 'esta tarea' : 'este tema'} />
+            )}
           </section>
         )}
 
@@ -401,42 +397,38 @@ export function LibraryPage() {
           />
         )}
 
-        {topicId && notas.length === 0 && !error && (
-          <p className="muted centrado-texto">
-            Este tema aún no tiene notas. Se crean estudiando: <Link to="/estudiar">🍅 empieza un pomodoro</Link>.
-          </p>
-        )}
-
-        <ul className="lista-notas">
-          {notas.map((n) => (
-            <li key={n.id} className="card nota-item">
-              {/* Accordion: solo una nota expandida a la vez (menos ruido). */}
-              <button
-                type="button"
-                className="nota-cabecera"
-                onClick={() => setAbierta(abierta === n.id ? null : n.id)}
-              >
-                <strong>{n.title}</strong>
-                <span className="muted">
-                  {n.tags.map((t) => `#${t}`).join(' ')}
-                  {n.links.length > 0 && ` · 🔗${n.links.length}`}
-                  {' · '}
-                  {new Date(n.createdAt).toLocaleDateString()}
-                </span>
+        {/* Fase 12.3: la bitácora de ESTA materia. Existe para que lo escrito en
+            12.1 no quede invisible — un campo que se escribe y nada muestra es
+            una feature fantasma (bug #11). Sirve igual a Estudio y a Trabajo. */}
+        {journal.length > 0 && (
+          <section className="card bitacora-card">
+            <div className="bitacora-cabecera">
+              <h2><JournalIcon className="icon" aria-hidden="true" /> Bitácora <span className="chip">{journal.length}</span></h2>
+              <button type="button" className="ghost pequeno" onClick={copiarBitacora}>
+                {copiadaBitacora ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiada!</> : <><CopyIcon className="icon" aria-hidden="true" /> Exportar bitácora</>}
               </button>
-
-              {abierta === n.id && (
-                <NoteDetail
-                  nota={n}
-                  topics={topics}
-                  onCambio={updateNote}
-                  onBorrada={(id) => setNotas((prev) => prev.filter((x) => x.id !== id))}
-                  cardDestacada={n.id === noteParam ? cardParam : null}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+            </div>
+            <p className="muted">
+              Lo que registraste al cerrar un bloque sin convertirlo en notas
+              {currentSubject?.type === 'Trabajo' ? ' de trabajo' : ' de estudio'}.
+            </p>
+            <ul className="lista-bitacora">
+              {journal.map((b) => (
+                <li key={b.sessionId}>
+                  <div className="bitacora-meta">
+                    <strong>{formatDate(b.date)}</strong>
+                    <span className="muted">
+                      {' '}· {b.topicName} · {b.focusMinutes} min de foco
+                      {b.achieved !== null && (b.achieved ? <> · <FocusIcon className="icon" aria-hidden="true" /> logrado</> : <> · <NotAchievedIcon className="icon" aria-hidden="true" /> sin lograr</>)}
+                    </span>
+                  </div>
+                  {b.goal && <p className="muted"><FocusIcon className="icon" aria-hidden="true" /> {b.goal}</p>}
+                  <TextWithCode texto={b.content} className="bitacora-contenido" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </div>
   )

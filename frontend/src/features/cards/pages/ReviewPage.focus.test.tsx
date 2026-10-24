@@ -16,6 +16,8 @@ const card: DueCard = {
   subjectColor: null,
   competenceIllusion: false,
   metaphor: null,
+  isNew: false,
+  intervalPreview: null,
 }
 
 vi.mock('../services/cardsService', () => ({
@@ -32,10 +34,10 @@ describe('ReviewPage — señal de enfoque', () => {
     render(<MemoryRouter><ReviewPage /></MemoryRouter>)
 
     await screen.findByText('¿Qué es un chunk?')
-    expect(screen.getByText(/Recuperá de memoria/)).toBeInTheDocument()
+    expect(screen.getByText(/Recupera de memoria/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar respuesta' }))
 
-    expect(screen.queryByText(/Recuperá de memoria/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Recupera de memoria/)).not.toBeInTheDocument()
   })
 })

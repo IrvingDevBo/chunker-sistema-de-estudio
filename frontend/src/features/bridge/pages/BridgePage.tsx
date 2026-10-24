@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { bridgeService } from '../services/bridgeService'
 import type { Bridge, SuggestionItem, SuggestionUrgency } from '../types'
+import { BridgeIcon, CopyIcon, DoneIcon, FocusIcon, MetricsIcon, OnTimeIcon, OptionalIcon, OverdueIcon, PendingIcon, ProjectIcon, StopwatchIcon, SubjectIcon, SuggestionsIcon, WarningIcon } from '../../../shared/icons'
 
 /** Etiqueta legible de cada urgencia (el JSON viaja con el nombre del enum). */
-const URGENCIA: Record<SuggestionUrgency, { texto: string; clase: string }> = {
-  vencido: { texto: '🔴 vencido', clase: 'urgencia-vencido' },
-  aTiempo: { texto: '🟡 a tiempo', clase: 'urgencia-atiempo' },
-  opcional: { texto: '⚪ opcional', clase: 'urgencia-opcional' },
+const URGENCIA: Record<SuggestionUrgency, { icono: ReactNode; texto: string; clase: string }> = {
+  vencido: { icono: <OverdueIcon className="icon" aria-hidden="true" />, texto: 'vencido', clase: 'urgencia-vencido' },
+  aTiempo: { icono: <OnTimeIcon className="icon" aria-hidden="true" />, texto: 'a tiempo', clase: 'urgencia-atiempo' },
+  opcional: { icono: <OptionalIcon className="icon" aria-hidden="true" />, texto: 'opcional', clase: 'urgencia-opcional' },
 }
 
 function formatearMin(min: number): string {
@@ -58,15 +57,10 @@ export function BridgePage() {
 
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🔗 Puente</span>
-        <ThemeToggle />
-      </header>
 
-      <main className="content estrecho">
+      <main className="content width-form">
         <section className="card">
-          <h2>🔗 Puente al planificador</h2>
+          <h2><BridgeIcon className="icon" aria-hidden="true" /> Puente al planificador</h2>
           <p className="microtexto-pedagogico">
             Lo que Chunker sugiere para mañana y lo que registró de hoy.{' '}
             <WhyBox title="¿por qué sugerir y no decidir?">
@@ -84,7 +78,7 @@ export function BridgePage() {
           {datos && (
             <div className="acciones-nota">
               <button type="button" onClick={copiarJson}>
-                {copiado ? '✅ Copiado' : '📋 Copiar JSON'}
+                {copiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar JSON</>}
               </button>
               <span className="muted">contrato v{datos.version}</span>
             </div>
@@ -94,7 +88,7 @@ export function BridgePage() {
         {/* ------------------------- SUGERENCIAS ------------------------- */}
         {sug && (
           <section className="card">
-            <h3>📋 Sugerencias para el {sug.fecha}</h3>
+            <h3><SuggestionsIcon className="icon" aria-hidden="true" /> Sugerencias para el {sug.fecha}</h3>
             <p className="muted">
               {sug.items.length} {sug.items.length === 1 ? 'candidato' : 'candidatos'} ·{' '}
               <strong>{formatearMin(sug.minutosTotales)}</strong> sin contar los descartables ·{' '}
@@ -119,7 +113,7 @@ export function BridgePage() {
         {/* -------------------------- EVIDENCIA -------------------------- */}
         {ev && (
           <section className="card">
-            <h3>📊 Lo que hiciste el {ev.fecha}</h3>
+            <h3><MetricsIcon className="icon" aria-hidden="true" /> Lo que hiciste el {ev.fecha}</h3>
 
             <div className="evidencia-resumen">
               <Dato n={ev.pomodorosCompletados} etiqueta="bloques completados" />
@@ -132,7 +126,7 @@ export function BridgePage() {
 
             {ev.pomodorosAbandonados > 0 && (
               <p className="muted">
-                ⚠️ {ev.pomodorosAbandonados}{' '}
+                <WarningIcon className="icon" aria-hidden="true" /> {ev.pomodorosAbandonados}{' '}
                 {ev.pomodorosAbandonados === 1 ? 'bloque abandonado' : 'bloques abandonados'} (no
                 cuentan en el tiempo de foco).
               </p>
@@ -151,15 +145,15 @@ export function BridgePage() {
                   <li key={m.materiaId} className="metrica-fila">
                     <div className="metrica-cabecera">
                       <strong>
-                        {m.tipoMateria === 'Trabajo' ? '💼 ' : '📚 '}{m.materia}
+                        {m.tipoMateria === 'Trabajo' ? <ProjectIcon className="icon" aria-hidden="true" /> : <SubjectIcon className="icon" aria-hidden="true" />} {m.materia}
                       </strong>
                       <span className="muted">
                         {m.bloques} {m.bloques === 1 ? 'bloque' : 'bloques'} ·{' '}
                         {formatearMin(m.minutosFocoReal)}
-                        {m.bloquesLogrados !== null && <> · 🎯 {m.bloquesLogrados} con objetivo logrado</>}
+                        {m.bloquesLogrados !== null && <> · <FocusIcon className="icon" aria-hidden="true" /> {m.bloquesLogrados} con objetivo logrado</>}
                       </span>
                     </div>
-                    {m.objetivo && <p className="muted">🎯 {m.objetivo}</p>}
+                    {m.objetivo && <p className="muted"><FocusIcon className="icon" aria-hidden="true" /> {m.objetivo}</p>}
                   </li>
                 ))}
               </ul>
@@ -168,7 +162,7 @@ export function BridgePage() {
             )}
 
             <p className="muted">
-              📌 {ev.pendientesAbiertos} pendientes abiertos en total (estado actual, no del día).
+              <PendingIcon className="icon" aria-hidden="true" /> {ev.pendientesAbiertos} pendientes abiertos en total (estado actual, no del día).
             </p>
           </section>
         )}
@@ -193,11 +187,11 @@ function FilaSugerencia({ s }: { s: SuggestionItem }) {
     <li className={`sugerencia ${s.descartable ? 'descartable' : ''}`}>
       <div className="sugerencia-cabecera">
         <strong>{s.titulo}</strong>
-        <span className={`chip ${u.clase}`}>{u.texto}</span>
+        <span className={`chip ${u.clase}`}>{u.icono} {u.texto}</span>
       </div>
       <p className="sugerencia-motivo">{s.motivo}</p>
       <p className="muted sugerencia-pie">
-        {s.minutosEstimados !== null && <>⏱️ ~{formatearMin(s.minutosEstimados)} · </>}
+        {s.minutosEstimados !== null && <><StopwatchIcon className="icon" aria-hidden="true" /> ~{formatearMin(s.minutosEstimados)} · </>}
         🧠 {s.tecnica}
         {s.descartable && <> · se puede saltar sin costo</>}
       </p>

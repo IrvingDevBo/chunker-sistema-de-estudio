@@ -32,7 +32,7 @@ function todayKey(): string {
  * recuerda qué ya se disparó) la notificación del sistema (si hay permiso) y
  * SIEMPRE un banner in-app (fallback visible aunque el permiso esté denegado).
  *
- * ⚠️ LIMITACIÓN (documentada, no oculta): esto solo dispara con la pestaña
+ * OJO, LIMITACIÓN (documentada, no oculta): esto solo dispara con la pestaña
  * abierta — el JS corre en el cliente. Para recordatorios con la app cerrada
  * hace falta el disparo SERVER-SIDE de la sub-fase 5.6c (BackgroundService).
  */

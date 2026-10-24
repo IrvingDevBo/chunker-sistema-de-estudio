@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { importService, type CourseImportSummary } from '../../import/services/importService'
+import { CardsIcon, ImportIcon, NoteIcon, TopicsIcon } from '../../../shared/icons'
 
 /**
  * QUÉ: importar notas y tarjetas DESDE una materia (formato de FORMATO-CARGA-IA.md:
@@ -28,7 +29,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
   async function importNotes() {
     const content = attachedFile?.content ?? text
     if (!content.trim()) {
-      setError('Pegá el contenido o elegí un archivo .md.')
+      setError('Pega el contenido o elige un archivo .md.')
       return
     }
     setError(null)
@@ -49,7 +50,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
   return (
     <div className="materia-accesos importar-en-materia">
       <button type="button" className="ghost pequeno" onClick={() => setOpen(!open)}>
-        📥 Importar notas y tarjetas
+        <ImportIcon className="icon" aria-hidden="true" /> Importar notas y tarjetas
       </button>
       {open && (
         <div className="lote-tarjetas">
@@ -58,7 +59,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
             importar el nombre <code>materia:</code> del archivo.
           </p>
           <label>
-            Pegá el contenido del .md
+            Pega el contenido del .md
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -68,7 +69,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
             />
           </label>
           <label>
-            …o elegí un archivo .md
+            …o elige un archivo .md
             <input type="file" accept=".md,text/markdown" onChange={readFile} />
           </label>
           {attachedFile && (
@@ -86,7 +87,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
           {summary &&
             (summary.accepted ? (
               <p>
-                🗂️ {summary.topicsCreated} tema(s) · 📝 {summary.notesCreated} nota(s) · 🃏{' '}
+                <TopicsIcon className="icon" aria-hidden="true" /> {summary.topicsCreated} tema(s) · <NoteIcon className="icon" aria-hidden="true" /> {summary.notesCreated} nota(s) · <CardsIcon className="icon" aria-hidden="true" />{' '}
                 {summary.cardsCreated} tarjeta(s) agregadas a esta materia
               </p>
             ) : (

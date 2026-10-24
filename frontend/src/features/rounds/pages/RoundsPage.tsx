@@ -1,7 +1,6 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
 import { useEffect, useState } from 'react'
-import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { Metaphor } from '../../../shared/components/Metaphor'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -13,6 +12,7 @@ import type { HardStartTopic } from '../../study/types'
 import { roundsService } from '../services/roundsService'
 import type { RoundDetail, RoundSummary, RoundResult } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
+import { BanksIcon, ClosureIcon, CopyIcon, DictateIcon, DoneIcon, FocusIcon, HistoryIcon, HitIcon, MissIcon, PauseIcon, RoundIcon, StopIcon, TurboIcon, WriteIcon } from '../../../shared/icons'
 
 const MAX_TEMAS = 3
 
@@ -34,6 +34,13 @@ export function RoundsPage() {
   const [seleccion, setSeleccion] = useState<string[]>([])
   const [size, setSize] = useState<10 | 15>(15)
   const [turbo, setTurbo] = useState(false)
+  // D14 (QUÉ): tarjetas disponibles en los temas elegidos. POR QUÉ: si pides 15 y hay 3,
+  // la ronda tendrá 3; avisarlo antes evita la sorpresa de una ronda más corta de lo esperado.
+  // Turbo toma todas las tarjetas, así que ahí el tamaño no aplica y no se avisa.
+  const tarjetasDisponibles = temas
+    .filter((t) => seleccion.includes(t.topicId))
+    .reduce((n, t) => n + (t.cards ?? 0), 0)
+  const rondaMasCorta = !turbo && tarjetasDisponibles > 0 && size > tarjetasDisponibles
   const [historial, setHistorial] = useState<RoundSummary[]>([])
   const [abierta, setAbierta] = useState<RoundDetail | null>(null)
 
@@ -250,14 +257,11 @@ export function RoundsPage() {
     const esUltima = idx + 1 >= ronda.items.length
     return (
       <div className="page">
-        <header className="topbar">
-          <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-          <span className="muted">{turbo || ronda.mode === 'Turbo' ? '⚡ Turbo' : '🎤 Ronda'} · {idx + 1}/{ronda.items.length}</span>
-          <ThemeToggle />
-        </header>
-        <main className="content estrecho centrado">
-          <p className="chip contexto-chip">🎯 {ronda.topics.join(' · ')}</p>
+        <main className="content width-form centrado">
+          <p className="chip contexto-chip"><FocusIcon className="icon" aria-hidden="true" /> {ronda.topics.join(' · ')}</p>
           <div className="card tarjeta-repaso">
+            {/* Progreso dentro de la tarjeta (app-navigation): sin cabecera propia, el "n de N" vive aquí. */}
+            <p className="muted progreso-tarjeta">{turbo || ronda.mode === 'Turbo' ? <><TurboIcon className="icon" aria-hidden="true" /> Turbo</> : <><RoundIcon className="icon" aria-hidden="true" /> Ronda</>} · {idx + 1} de {ronda.items.length}</p>
             {/* Señal de enfoque: solo mientras se recupera; se va al revelar. */}
             {!revelada && <FocusSignal />}
             <p className="chip contexto-chip subject-tint" style={subjectColorStyle(item.subjectColor)}>
@@ -277,7 +281,7 @@ export function RoundsPage() {
                 />
                 {dictado.soportado && (
                   <button type="button" className="ghost pequeno" onClick={dictado.escuchando ? dictado.detener : dictado.iniciar}>
-                    {dictado.escuchando ? '⏹ Detener dictado' : '🎙 Dictar'}
+                    {dictado.escuchando ? <><StopIcon className="icon" aria-hidden="true" /> Detener dictado</> : <><DictateIcon className="icon" aria-hidden="true" /> Dictar</>}
                   </button>
                 )}
                 {dictado.interim && <p className="muted">{dictado.interim}…</p>}
@@ -287,11 +291,11 @@ export function RoundsPage() {
               <>
                 <div className="ronda-comparacion">
                   <div>
-                    <h4>✅ Oficial</h4>
+                    <h4><DoneIcon className="icon" aria-hidden="true" /> Oficial</h4>
                     <TextWithCode texto={item.answer} className="respuesta" />
                   </div>
                   <div>
-                    <h4>✍️ La mía</h4>
+                    <h4><WriteIcon className="icon" aria-hidden="true" /> La mía</h4>
                     <TextWithCode texto={item.myAnswer ?? ''} className="respuesta mia" />
                   </div>
                 </div>
@@ -299,8 +303,8 @@ export function RoundsPage() {
                 <Metaphor texto={item.metaphor} />
                 <div className="ronda-automarcado">
                   <span className="muted">¿Cómo te fue? (opcional)</span>
-                  <button className={`ghost pequeno ${item.result === 'Saque' ? 'activo' : ''}`} onClick={() => marcar('Saque')}>👍 La saqué</button>
-                  <button className={`ghost pequeno ${item.result === 'Falle' ? 'activo' : ''}`} onClick={() => marcar('Falle')}>👎 La fallé</button>
+                  <button className={`ghost pequeno ${item.result === 'Saque' ? 'activo' : ''}`} onClick={() => marcar('Saque')}><HitIcon className="icon" aria-hidden="true" /> La saqué</button>
+                  <button className={`ghost pequeno ${item.result === 'Falle' ? 'activo' : ''}`} onClick={() => marcar('Falle')}><MissIcon className="icon" aria-hidden="true" /> La fallé</button>
                 </div>
 
                 {/* Fase 11.2: reportar que el problema es de la TARJETA, no mío.
@@ -348,7 +352,7 @@ export function RoundsPage() {
                   )}
                 </div>
                 {esUltima ? (
-                  <button onClick={terminar} disabled={cargando}>{cargando ? 'Cerrando…' : '🏁 Terminar ronda'}</button>
+                  <button onClick={terminar} disabled={cargando}>{cargando ? 'Cerrando…' : <><ClosureIcon className="icon" aria-hidden="true" /> Terminar ronda</>}</button>
                 ) : (
                   <button onClick={siguiente}>Siguiente ▶</button>
                 )}
@@ -367,49 +371,44 @@ export function RoundsPage() {
     const respondidas = ronda.items.filter((i) => i.myAnswer).length
     return (
       <div className="page">
-        <header className="topbar">
-          <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-          <span className="muted">📄 Detalle de ronda</span>
-          <ThemeToggle />
-        </header>
-        <main className="content estrecho">
+        <main className="content width-form">
           {ronda.closedAt && (
             /* CIERRE DE LA PRÁCTICA. QUÉ: secuencia corta de pasos que cierran el ciclo. El paso
                final YA NO empuja a "Calificá en repaso" (change separar-practica-y-repaso-espaciado,
                decisión 6): calificar tarjetas respondidas hace minutos infla los intervalos con
                memoria fresca —ilusión de competencia, LHTL ficha 6—. Lo que corresponde al cerrar
                la práctica es APROBAR el tema si ya está listo (desde su materia), no ir a calificar. */
-            <section className="card banner-evaluar" aria-label="Cerrá la ronda">
-              <strong>✅ Práctica lista para evaluar</strong>
+            <section className="card banner-evaluar" aria-label="Cierra la ronda">
+              <strong><DoneIcon className="icon" aria-hidden="true" /> Práctica lista para evaluar</strong>
               <ol className="cierre-ronda-pasos">
                 <li>
                   <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
                   <div className="acciones-nota">
                     <button onClick={() => copiar(true)}>
-                      {promptCopiado ? '✅ Copiado' : '📋 Copiar para evaluar'}
+                      {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar para evaluar</>}
                     </button>
                     <button className="ghost pequeno" onClick={() => copiar(false)}>
-                      {mdCopiado ? '✅ Copiado' : '📋 Copiar solo la ronda'}
+                      {mdCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar solo la ronda</>}
                     </button>
                   </div>
                 </li>
                 <li className="cierre-ronda-final">
                   <p className="muted">
-                    Practicar no mueve el calendario del repaso: podés machacar estas tarjetas a
-                    diario sin consecuencias. Cuando ya las respondas bien, <strong>aprobá el tema</strong>{' '}
+                    Practicar no mueve el calendario del repaso: puedes machacar estas tarjetas a
+                    diario sin consecuencias. Cuando ya las respondas bien, <strong>aprueba el tema</strong>{' '}
                     desde su materia y recién ahí entran al repaso espaciado.
                   </p>
                   {/* METODOLOGÍA (LHTL ficha 6): aprobar es deliberado; no se califica con memoria fresca. */}
                   <p className="microtexto-pedagogico cierre-ronda-metodo">
                     Aprobar el tema es un gesto deliberado, no automático: así una tarjeta que todavía
-                    no sabés no entra al repaso espaciado solo porque la acabás de ver.
+                    no sabes no entra al repaso espaciado solo porque la acabas de ver.
                   </p>
                 </li>
               </ol>
             </section>
           )}
           <section className="card">
-            <h2>🎤 Ronda del {ronda.date}</h2>
+            <h2><RoundIcon className="icon" aria-hidden="true" /> Ronda del {ronda.date}</h2>
             <p className="muted">{ronda.mode} · {ronda.topics.join(' · ')} · {respondidas}/{ronda.items.length} respondidas</p>
             <ol className="ronda-detalle-lista">
               {ronda.items.map((it, i) => (
@@ -418,7 +417,7 @@ export function RoundsPage() {
                   <p className="muted"><strong>Oficial:</strong></p>
                   <TextWithCode texto={it.answer} className="respuesta" />
                   <p className="respuesta mia"><strong>La mía:</strong> {it.myAnswer ?? <em>(sin responder)</em>}
-                    {it.result && <span className="chip"> {it.result === 'Saque' ? '👍' : '👎'} {it.result}</span>}
+                    {it.result && <span className="chip"> {it.result === 'Saque' ? <HitIcon className="icon" aria-hidden="true" /> : <MissIcon className="icon" aria-hidden="true" />} {it.result}</span>}
                   </p>
                   <Metaphor texto={it.metaphor} />
                 </li>
@@ -435,34 +434,29 @@ export function RoundsPage() {
   // ------------------------------ Vista: config ------------------------------
   return (
     <div className="page">
-      <header className="topbar">
-        <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
-        <span className="muted">🎭 Practicar y mejorar tarjetas</span>
-        <ThemeToggle />
-      </header>
-      <main className="content estrecho">
+      <main className="content width-form">
         {/* TEXTO DE ENTRADA (spec study-phases, "Cada fase declara su propósito al entrar"):
             qué se hace aquí, qué NO, y cómo se relaciona con el repaso espaciado. */}
         <section className="card intro-fase" aria-label="Qué es esta fase">
           <p className="muted">
-            Acá <strong>respondés y mejorás</strong> tus tarjetas: las contestás de memoria, ves la
-            respuesta oficial y detectás cuáles están flojas. Practicar <strong>no mueve el calendario
-            del repaso</strong> — podés repetir el mismo tema a diario sin consecuencias. Cuando un
-            tema ya lo respondés bien, lo <strong>aprobás</strong> y recién ahí sus tarjetas pasan al
+            Aquí <strong>respondes y mejoras</strong> tus tarjetas: las contestas de memoria, ves la
+            respuesta oficial y detectas cuáles están flojas. Practicar <strong>no mueve el calendario
+            del repaso</strong> — puedes repetir el mismo tema a diario sin consecuencias. Cuando un
+            tema ya lo respondes bien, lo <strong>apruebas</strong> y recién ahí sus tarjetas pasan al
             repaso espaciado.
           </p>
         </section>
 
         {abierta && (
           <section className="card banner-evaluar">
-            <strong>⏸ Tienes una ronda a medias</strong>
+            <strong><PauseIcon className="icon" aria-hidden="true" /> Tienes una ronda a medias</strong>
             <p className="muted">Del {abierta.date} · {abierta.items.filter((i) => i.myAnswer).length}/{abierta.items.length} respondidas.</p>
             <button onClick={retomar}>▶ Retomar ronda</button>
           </section>
         )}
 
         <section className="card">
-          <h2>🎤 Nueva ronda</h2>
+          <h2><RoundIcon className="icon" aria-hidden="true" /> Nueva ronda</h2>
           <p className="microtexto-pedagogico">
             Elige 1 tema (o 2–3 para mezclar) y responde de memoria antes de ver la oficial.{' '}
             <WhyBox>
@@ -484,6 +478,16 @@ export function RoundsPage() {
                   />
                   {t.subjectName} · <strong>{t.topicName}</strong>{' '}
                   <span className="muted">({t.notes} {t.notes === 1 ? 'nota' : 'notas'})</span>
+                  {/* D14: estado del tema (mismo criterio que la página de la materia):
+                      sin tarjetas en práctica = aprobado. Sin dato de tarjetas, no se afirma nada. */}
+                  {(t.cards ?? 0) > 0 && (
+                    <>
+                      {' '}
+                      <span className="chip">
+                        {(t.cardsInPractice ?? 0) > 0 ? `${t.cardsInPractice} en práctica` : 'aprobado'}
+                      </span>
+                    </>
+                  )}
                 </label>
               </li>
             ))}
@@ -491,8 +495,8 @@ export function RoundsPage() {
           {temasVisibles.length === 0 && (
             <p className="muted">
               {materiaId
-                ? 'Esta materia aún no tiene temas con notas. Pega un banco en 🏦 Bancos o crea tarjetas.'
-                : 'Aún no hay temas con notas. Pega un banco en 🏦 Bancos o crea tarjetas.'}
+                ? <>Esta materia aún no tiene temas con notas. Pega un banco en <BanksIcon className="icon" aria-hidden="true" /> Bancos o crea tarjetas.</>
+                : <>Aún no hay temas con notas. Pega un banco en <BanksIcon className="icon" aria-hidden="true" /> Bancos o crea tarjetas.</>}
             </p>
           )}
 
@@ -506,13 +510,21 @@ export function RoundsPage() {
             </label>
             <label className="check">
               <input type="checkbox" checked={turbo} onChange={(e) => setTurbo(e.target.checked)} />
-              ⚡ Turbo (todas, ignora la agenda)
+              <TurboIcon className="icon" aria-hidden="true" /> Turbo (todas, ignora la agenda)
             </label>
           </div>
 
+          {rondaMasCorta && (
+            <p className="muted" role="status">
+              Pides {size} preguntas, pero hay {tarjetasDisponibles}{' '}
+              {tarjetasDisponibles === 1 ? 'tarjeta' : 'tarjetas'}: la ronda tendrá{' '}
+              {tarjetasDisponibles} {tarjetasDisponibles === 1 ? 'pregunta' : 'preguntas'}.
+            </p>
+          )}
+
           {turbo && (
             <p className="microtexto-pedagogico">
-              <WhyBox title="⚡ ¿cuándo usar Turbo?">
+              <WhyBox title="¿Cuándo usar Turbo?">
                 El turbo sirve para un evento cercano; su efecto dura semanas, no meses. No reemplaza
                 el espaciado, y no lo uses la noche anterior: la consolidación ocurre durmiendo.
               </WhyBox>
@@ -522,13 +534,20 @@ export function RoundsPage() {
           {error && <p className="error">{error}</p>}
 
           <button onClick={empezar} disabled={cargando || seleccion.length === 0}>
-            {cargando ? 'Preparando…' : turbo ? '⚡ Empezar Turbo' : `🎤 Empezar ronda (${seleccion.length || '—'} ${seleccion.length === 1 ? 'tema' : 'temas'})`}
+            {/* Spec ui-language: el botón deshabilitado dice QUÉ falta, en vez de "(— temas)". */}
+            {cargando
+              ? 'Preparando…'
+              : seleccion.length === 0
+                ? 'Elige al menos un tema'
+                : turbo
+                  ? <><TurboIcon className="icon" aria-hidden="true" /> Empezar Turbo</>
+                  : <><RoundIcon className="icon" aria-hidden="true" /> {`Empezar ronda (${seleccion.length} ${seleccion.length === 1 ? 'tema' : 'temas'})`}</>}
           </button>
         </section>
 
         {historial.length > 0 && (
           <section className="card">
-            <h2>🕘 Rondas anteriores</h2>
+            <h2><HistoryIcon className="icon" aria-hidden="true" /> Rondas anteriores</h2>
             <ul className="ronda-historial">
               {historial.map((r) => (
                 <li key={r.id}>
