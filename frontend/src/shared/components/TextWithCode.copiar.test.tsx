@@ -37,6 +37,13 @@ describe('TextWithCode — botón Copiar en cada bloque de código', () => {
     '```',
   ].join('\n')
 
+  it('el texto copiado conserva <= tal como se escribió (sin fusionarlo en ≤)', () => {
+    render(<TextWithCode texto={['```js', 'while (lo <= hi) {}', '```'].join('\n')} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
+    expect(writeText).toHaveBeenCalledWith('while (lo <= hi) {}')
+    expect(writeText.mock.calls[0][0]).not.toContain('≤')
+  })
+
   it('cada bloque de código muestra un botón "Copiar" dentro de su pre', () => {
     render(<TextWithCode texto={texto} />)
 
