@@ -23,7 +23,7 @@ del navegador.
 
 #### Scenario: El usuario cancela la acción
 
-- **WHEN** el modal de confirmación está abierto y el usuario pulsa Cancelar
+- **WHEN** el modal de confirmación está abierto y el usuario pulsa el botón seguro
 - **THEN** la acción NO se ejecuta
 - **AND** el modal se cierra
 
@@ -45,16 +45,32 @@ borra datos de forma irreversible, y con el estilo normal cuando no los borra.
 
 ### Requirement: Foco inicial seguro y cierre con Escape
 
-El sistema SHALL colocar el foco inicial en el botón seguro (Cancelar) al abrir el modal, y
-SHALL cerrar el modal sin ejecutar la acción cuando el usuario pulsa la tecla Escape.
+El sistema SHALL colocar el foco inicial en el botón seguro (el que no ejecuta la acción)
+al abrir el modal, y SHALL cerrar el modal sin ejecutar la acción cuando el usuario pulsa
+la tecla Escape.
 
 #### Scenario: El foco inicial cae en el botón seguro
 
 - **WHEN** se abre el modal de confirmación
-- **THEN** el foco inicial está en el botón Cancelar, no en el de confirmar
+- **THEN** el foco inicial está en el botón seguro, no en el de confirmar
 
 #### Scenario: Escape cierra sin confirmar
 
 - **WHEN** el modal está abierto y el usuario pulsa la tecla Escape
 - **THEN** el modal se cierra
 - **AND** la acción NO se ejecuta
+
+### Requirement: Botones con verbos que nombran la acción
+
+Los dos botones del modal SHALL describir con un verbo explícito lo que ocurre al pulsarlos, de modo que ninguno se pueda leer al revés. Cuando la pregunta del modal contiene el verbo de una acción (por ejemplo "¿Cancelar la sesión?"), el botón seguro NO SHALL usar ese mismo verbo.
+
+#### Scenario: Cancelar una sesión de estudio
+
+- **WHEN** el modal pregunta si se cancela la sesión de estudio en curso
+- **THEN** el botón seguro dice algo como "Seguir estudiando" y el de confirmar algo como "Sí, cancelar sesión"
+- **AND** ningún botón dice solo "Cancelar" o "Confirmar"
+
+#### Scenario: Borrar una tarjeta
+
+- **WHEN** el modal pregunta si se borra una tarjeta
+- **THEN** el botón de confirmar nombra el borrado (por ejemplo "Borrar tarjeta") y el seguro lo descarta (por ejemplo "Conservarla")
