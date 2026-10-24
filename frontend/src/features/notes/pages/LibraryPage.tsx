@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
@@ -38,6 +38,8 @@ export function LibraryPage() {
   // Fase 12.2/12.3: exportación y bitácora, ambas a nivel MATERIA.
   const [copiadoMateria, setCopiadoMateria] = useState(false)
   const [copiadaBitacora, setCopiadaBitacora] = useState(false)
+  // A2b: aviso de "Recolectar recursos" (cuántos se copiaron, o que no hay ninguno).
+  const [avisoRecursos, setAvisoRecursos] = useState<string | null>(null)
   const [journal, setJournal] = useState<JournalEntry[]>([])
 
   // El tema del query param se aplica DESPUÉS de que carguen los temas de la
@@ -49,6 +51,13 @@ export function LibraryPage() {
   // la página carga hasta donde pueda resolver, sin error ni pantalla en blanco.
   const noteParam = searchParams.get('note')
   const cardParam = searchParams.get('card')
+
+  // Alcance (materia|tema) que se ve ahora. Lo compara updateNote al volver su recarga. Se
+  // actualiza en un efecto (y no en el render) para no escribir refs durante el render.
+  const alcanceVigente = useRef('')
+  useEffect(() => {
+    alcanceVigente.current = `${subjectId}|${topicId}`
+  })
 
   useEffect(() => {
     subjectsService
@@ -66,20 +75,28 @@ export function LibraryPage() {
     journalService.getBySubject(subjectId).then(setJournal).catch(() => setJournal([]))
   }, [subjectId])
 
+  // G6 (design D13): "vigente" descarta la respuesta de temas si cambió la materia mientras volaba.
   useEffect(() => {
     setTopics([])
     setTopicId('')
     if (!subjectId) return
+    let vigente = true
     topicsService
       .getBySubject(subjectId)
       .then((temas) => {
+        if (!vigente) return
         setTopics(temas)
         // Si venimos con ?topic= y pertenece a esta materia, preseleccionarlo.
         if (topicParam && temas.some((t) => t.id === topicParam)) {
           setTopicId(topicParam)
         }
       })
-      .catch((err) => setError(getApiErrorMessage(err)))
+      .catch((err) => {
+        if (vigente) setError(getApiErrorMessage(err))
+      })
+    return () => {
+      vigente = false
+    }
   }, [subjectId, topicParam])
 
   // QUÉ: con tema elegido carga las notas de ese tema; sin tema, las de TODA la materia (cada una trae su
@@ -115,8 +132,14 @@ export function LibraryPage() {
     )
     // Puente al vault: el PUT de la nota no trae vaultStatus (solo la lista lo calcula), así que tras
     // un cambio se relee la lista (del MISMO alcance: tema o materia) para que el estado no quede desfasado.
+    // G6 (design D13): si cambió la materia o el tema mientras volaba, la respuesta vieja se descarta.
+    const alcance = `${subjectId}|${topicId}`
     const recarga = topicId ? notesService.getByTopic(topicId) : notesService.getBySubject(subjectId)
-    recarga.then(setNotas).catch(() => {})
+    recarga
+      .then((lista) => {
+        if (alcanceVigente.current === alcance) setNotas(lista)
+      })
+      .catch(() => {})
   }
 
   const currentTopic = topics.find((t) => t.id === topicId) ?? null
@@ -202,6 +225,31 @@ export function LibraryPage() {
       if (await copiarAlPortapapeles(todo)) {
         setCopiadoMateria(true)
         setTimeout(() => setCopiadoMateria(false), 2000)
+      } else {
+        setError('No se pudo copiar al portapapeles.')
+      }
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  /**
+   * A2b (spec note-resource): junta los Recursos del tema o de la materia y los copia. Sin Recursos
+   * avisa y NO toca el portapapeles. La cantidad sale del backend, así el aviso dice cuántos entraron.
+   */
+  async function recolectarRecursos(alcance: 'tema' | 'materia') {
+    setError(null)
+    setAvisoRecursos(null)
+    try {
+      const { markdown, cantidad } = alcance === 'tema'
+        ? await notesService.getResourcesByTopic(topicId)
+        : await notesService.getResourcesBySubject(subjectId)
+      if (cantidad === 0) {
+        setAvisoRecursos('No hay recursos para copiar: ninguna nota tiene Recurso todavía.')
+        return
+      }
+      if (await copiarAlPortapapeles(markdown)) {
+        setAvisoRecursos(cantidad === 1 ? 'Se copió 1 recurso.' : `Se copiaron ${cantidad} recursos.`)
       } else {
         setError('No se pudo copiar al portapapeles.')
       }
@@ -364,10 +412,24 @@ export function LibraryPage() {
                 </button>
               )}
 
+              {/* A2b: los recursos de las notas del tema. Nombre distinto al de la materia para que
+                  se distingan en pantalla y en los lectores de pantalla. */}
+              {topicId && (
+                <button type="button" className="ghost" onClick={() => recolectarRecursos('tema')}>
+                  <CopyIcon className="icon" aria-hidden="true" /> Recolectar recursos del tema
+                </button>
+              )}
+
               {/* Fase 12.2: no depende del tema — exporta la materia entera. */}
               <button type="button" className="ghost" onClick={copiarMateriaCompleta}>
                 {copiadoMateria ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><ExportIcon className="icon" aria-hidden="true" /> Exportar todas las notas</>}
               </button>
+
+              {/* A2b: los recursos de todas las notas de la materia (todos sus temas). */}
+              <button type="button" className="ghost" onClick={() => recolectarRecursos('materia')}>
+                <CopyIcon className="icon" aria-hidden="true" /> Recolectar recursos de la materia
+              </button>
+              {avisoRecursos && <p className="muted" role="status">{avisoRecursos}</p>}
             </div>
 
             {/* El tipo materia/proyecto y la URL del curso ya no se editan aquí (note-library): se mudan a la

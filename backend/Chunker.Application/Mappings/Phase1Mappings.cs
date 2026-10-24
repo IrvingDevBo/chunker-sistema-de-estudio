@@ -30,7 +30,8 @@ public static class Phase1Mappings
                 .OrderBy(v => v.Title)
                 .ToList(),
             // Puente al vault: la marca viaja siempre (la edición y el detalle de la nota la necesitan).
-            IsReference: n.IsReference);
+            IsReference: n.IsReference,
+            Resource: n.Resource);
 
     public static PomodoroSessionDto ToDto(this PomodoroSession p) =>
         new(p.Id, p.SubjectId, p.TopicId, p.FocusPhaseMin, p.NotesPhaseMin,

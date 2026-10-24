@@ -78,6 +78,13 @@ public class FakeNoteService : INoteService
     public List<(Guid Id, UpdateNoteDto Dto)> Updates { get; } = new();
     public List<(Guid Id, SetTagsDto Dto)> SetTagsCalls { get; } = new();
 
+    // Recursos (A2b): el import no los usa; no se implementan en el fake.
+    public Task<ResourcesMarkdownDto> GetResourcesByTopicAsync(Guid topicId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<ResourcesMarkdownDto> GetResourcesBySubjectAsync(Guid subjectId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
     public Task<NoteDto> UpdateAsync(Guid id, UpdateNoteDto dto, CancellationToken ct = default)
     {
         Updates.Add((id, dto));

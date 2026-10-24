@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { CreateNote, MarkdownExport, Note, UpdateNote, VaultExportResult } from '../types'
+import type { CreateNote, MarkdownExport, Note, ResourcesMarkdown, UpdateNote, VaultExportResult } from '../types'
 
 export const notesService = {
   create: async (data: CreateNote): Promise<Note> => {
@@ -62,6 +62,18 @@ export const notesService = {
   /** Fase 12.2: un .md por nota, de TODOS los temas de la materia. */
   getSubjectMarkdown: async (subjectId: string): Promise<MarkdownExport[]> => {
     const res = await axiosClient.get<MarkdownExport[]>(`/subjects/${subjectId}/notes/markdown`)
+    return res.data
+  },
+
+  /** A2b: los Recursos de las notas del tema, como Markdown para copiar (y cuántos son). */
+  getResourcesByTopic: async (topicId: string): Promise<ResourcesMarkdown> => {
+    const res = await axiosClient.get<ResourcesMarkdown>(`/topics/${topicId}/resources`)
+    return res.data
+  },
+
+  /** A2b: los Recursos de las notas de todos los temas de la materia. */
+  getResourcesBySubject: async (subjectId: string): Promise<ResourcesMarkdown> => {
+    const res = await axiosClient.get<ResourcesMarkdown>(`/subjects/${subjectId}/resources`)
     return res.data
   },
 

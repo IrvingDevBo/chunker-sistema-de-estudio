@@ -108,6 +108,20 @@ public class NotesController : ControllerBase
     public async Task<ActionResult<MarkdownExportDto>> GetMarkdown(Guid id, CancellationToken ct) =>
         Ok(await _notes.GetMarkdownAsync(id, ct));
 
+    /// <summary>A2b (spec note-resource): los Recursos de las notas del tema, como Markdown para copiar.</summary>
+    [HttpGet("topics/{topicId:guid}/resources")]
+    [ProducesResponseType(typeof(ResourcesMarkdownDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResourcesMarkdownDto>> GetTopicResources(Guid topicId, CancellationToken ct) =>
+        Ok(await _notes.GetResourcesByTopicAsync(topicId, ct));
+
+    /// <summary>A2b (spec note-resource): los Recursos de las notas de TODOS los temas de la materia.</summary>
+    [HttpGet("subjects/{subjectId:guid}/resources")]
+    [ProducesResponseType(typeof(ResourcesMarkdownDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResourcesMarkdownDto>> GetSubjectResources(Guid subjectId, CancellationToken ct) =>
+        Ok(await _notes.GetResourcesBySubjectAsync(subjectId, ct));
+
     /// <summary>Markdown de TODAS las notas de un tema (un .md por nota, decisión §12.4).</summary>
     [HttpGet("topics/{topicId:guid}/markdown")]
     [ProducesResponseType(typeof(List<MarkdownExportDto>), StatusCodes.Status200OK)]

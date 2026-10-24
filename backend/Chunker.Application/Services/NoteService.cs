@@ -89,6 +89,39 @@ public class NoteService : INoteService
     }
 
     /// <summary>
+    /// A2b (spec note-resource): arma el Markdown de recursos del tema. Usa la MISMA lista que la app muestra
+    /// (más recientes primero) y omite las notas sin Recurso. No escribe nada: es texto para copiar.
+    /// </summary>
+    public async Task<ResourcesMarkdownDto> GetResourcesByTopicAsync(Guid topicId, CancellationToken ct = default)
+    {
+        if (!await _topics.ExistsAsync(topicId, ct))
+            throw new NotFoundException("Tema", topicId);
+
+        var notas = await _notes.ListByTopicWithDetailsAsync(topicId, ct);
+        return ArmarRecursos(notas);
+    }
+
+    /// <summary>A2b: igual que el del tema, sobre todas las notas de la materia (en el orden de su lista).</summary>
+    public async Task<ResourcesMarkdownDto> GetResourcesBySubjectAsync(Guid subjectId, CancellationToken ct = default)
+    {
+        if (!await _subjects.ExistsAsync(subjectId, ct))
+            throw new NotFoundException("Materia", subjectId);
+
+        var notas = await _notes.ListBySubjectWithDetailsAsync(subjectId, ct);
+        return ArmarRecursos(notas);
+    }
+
+    private static ResourcesMarkdownDto ArmarRecursos(IEnumerable<Note> notas)
+    {
+        var conRecurso = notas
+            .Where(n => n.Resource is not null)
+            .Select(n => (Titulo: n.Title, Recurso: n.Resource!))
+            .ToList();
+
+        return new ResourcesMarkdownDto(TutorPrompts.RecursosMarkdown(conRecurso), conRecurso.Count);
+    }
+
+    /// <summary>
     /// Añade el estado de exportación a un DTO ya construido, comparando el hash ACTUAL de la nota con la fila
     /// de SU clase (recalled-chunk o reference). El estado es derivado: se calcula al leer, no se guarda.
     /// </summary>
@@ -154,6 +187,10 @@ public class NoteService : INoteService
         note.Difficulty = dto.Difficulty;
         if (dto.IsReference is { } esReferencia)
             note.IsReference = esReferencia;
+        // Recurso (A2a): null = no tocar; el texto se guarda TAL CUAL (el spec prohíbe recortarlo);
+        // solo un texto vacío o de espacios se convierte en "sin Recurso".
+        if (dto.Resource is not null)
+            note.Resource = string.IsNullOrWhiteSpace(dto.Resource) ? null : dto.Resource;
         note.UpdatedAt = DateTime.UtcNow;
         note.ContentHash = ComputeContentHash(note);
 

@@ -27,6 +27,15 @@ public class Note : Entity
     public int? Difficulty { get; set; }
 
     /// <summary>
+    /// Recurso (A2a, spec note-resource): la fuente de ESTA nota (fragmento de transcripción, apuntes
+    /// o enlaces), pegada tal cual. Opcional: las notas existentes quedan en <c>null</c>.
+    ///
+    /// POR QUÉ no sale en el repaso: el Recurso se lee para validar la tarjeta, no para recordarla.
+    /// Tampoco viaja al .md de Obsidian ni al export del vault (<c>NoteMarkdownExporter</c>).
+    /// </summary>
+    public string? Resource { get; set; }
+
+    /// <summary>
     /// Marca de nota de referencia (puente al vault, Fase 1). Por defecto <c>false</c>: la nota
     /// se exporta como <c>recalled-chunk</c> (dictada de memoria, con su Q&amp;A y metáfora).
     /// <c>true</c> la exporta como <c>reference</c> (material de consulta, sin Q&amp;A ni metáfora).

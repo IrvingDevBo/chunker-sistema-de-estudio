@@ -47,5 +47,11 @@ public class UpdateNoteValidator : AbstractValidator<UpdateNoteDto>
             .InclusiveBetween(1, 5)
             .When(x => x.Difficulty.HasValue)
             .WithMessage("La dificultad va de 1 a 5.");
+
+        // Recurso (A2a): texto largo (un fragmento de transcripción), pero acotado para que una
+        // pegada accidental de algo enorme no llegue a la base. Tope amplio a propósito.
+        RuleFor(x => x.Resource)
+            .MaximumLength(100_000)
+            .WithMessage("El Recurso no puede pasar de 100 000 caracteres.");
     }
 }

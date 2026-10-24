@@ -23,6 +23,8 @@ export interface Note {
    * Opcional en el tipo porque las respuestas de algunos endpoints no lo traen en los fixtures viejos.
    */
   isReference?: boolean
+  /** Recurso (A2a): la fuente de ESTA nota, texto libre. null/omitido = sin Recurso. */
+  resource?: string | null
   /**
    * Estado de exportación al vault. Solo lo calcula la LISTA por tema (GET topics/{id}/notes);
    * en GET notes/{id} y en PUT viene null, que significa "no calculado aquí", no "nunca exportada".
@@ -50,6 +52,14 @@ export interface UpdateNote {
   difficulty?: number | null
   /** Puente al vault: omitido = no tocar la marca de referencia. */
   isReference?: boolean
+  /** Recurso (A2a): omitido = no tocarlo; texto vacío = quitarlo. */
+  resource?: string | null
+}
+
+/** Recursos juntados para copiar (espejo de ResourcesMarkdownDto): el Markdown y cuántas notas entraron. */
+export interface ResourcesMarkdown {
+  markdown: string
+  cantidad: number
 }
 
 /** Markdown exportado: nombre de archivo sugerido + contenido (espejo de MarkdownExportDto). */

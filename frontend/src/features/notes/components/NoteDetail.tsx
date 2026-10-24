@@ -38,6 +38,8 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
   const [title, setTitle] = useState(nota.title)
   const [body, setBody] = useState(nota.body)
   const [metaphor, setMetaphor] = useState(nota.metaphor ?? '')
+  // Recurso (A2a): el texto se manda tal cual; el backend no lo recorta (spec note-resource).
+  const [resource, setResource] = useState(nota.resource ?? '')
   // Puente al vault: marca la nota como material de referencia (se exporta como source_kind reference).
   const [esReferencia, setEsReferencia] = useState(nota.isReference ?? false)
 
@@ -75,6 +77,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
         metaphor: metaphor.trim() || null,
         difficulty: nota.difficulty,
         isReference: esReferencia,
+        resource,
       })
       onCambio(updated)
       setEditando(false)
@@ -184,6 +187,12 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
             </WhyBox>
             <input value={metaphor} onChange={(e) => setMetaphor(e.target.value)} maxLength={500} />
           </label>
+          {/* Recurso (A2a): pega solo lo que corresponde a ESTA nota; no se recorta ni se divide. */}
+          <label>
+            Recurso
+            <textarea value={resource} onChange={(e) => setResource(e.target.value)} rows={6} />
+          </label>
+          <p className="muted">La fuente de esta nota: transcripción, apuntes o enlaces. Pega solo lo que le corresponde.</p>
           {/* Puente al vault: una referencia (configuración, apuntes ajenos) no lleva Q&A ni metáfora
               en el Second Brain. Se marca aquí, no al exportar, para que el archivo sea predecible. */}
           <label className="casilla">
@@ -211,6 +220,14 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
           <TextWithCode texto={nota.body} className="nota-cuerpo nota-protagonista" />
           <NoteStages note={nota} />
           {nota.metaphor && <p className="muted"><MetaphorIcon className="icon" aria-hidden="true" /> {nota.metaphor}</p>}
+          {/* Recurso (A2a): la fuente de ESTA nota, para validar sus tarjetas. Se muestra aquí, en la nota;
+              nunca en el repaso ni en la práctica (spec note-resource). pre-wrap conserva los saltos. */}
+          {nota.resource && (
+            <section className="nota-recurso">
+              <h3>Recurso</h3>
+              <p className="nota-recurso__texto">{nota.resource}</p>
+            </section>
+          )}
         </>
       )}
 

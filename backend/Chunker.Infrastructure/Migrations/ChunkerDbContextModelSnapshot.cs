@@ -239,6 +239,9 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Metafora");
 
+                    b.Property<string>("Resource")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)

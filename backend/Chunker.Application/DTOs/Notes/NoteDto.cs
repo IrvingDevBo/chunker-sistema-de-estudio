@@ -26,4 +26,6 @@ public record NoteDto(
     bool IsReference = false,
     // change polish-ui-and-ux (D6): nombre del tema de la nota. Solo lo rellena GET subjects/{id}/notes, donde la
     // lista mezcla temas y el usuario necesita saber de cuál es cada nota; en el resto va null ("no calculado aquí").
-    string? TopicName = null);
+    string? TopicName = null,
+    // Recurso (A2a, spec note-resource): la fuente de esta nota, tal cual se pegó. null = sin Recurso.
+    string? Resource = null);

@@ -76,4 +76,22 @@ describe('RoundsPage — barra de navegación', () => {
     await screen.findByText(/Ronda del/)
     expect(barra()).toBeInTheDocument()
   })
+
+  // Recurso (A2a, spec note-resource): la ronda no muestra el Recurso de la nota. Guard: el ítem
+  // trae el texto a propósito para que un descuido en la página se note.
+  it('no muestra el Recurso de la nota de una tarjeta de la ronda', async () => {
+    const { roundsService } = await import('../services/roundsService')
+    vi.mocked(roundsService.getOpen).mockResolvedValue({
+      ...ronda,
+      items: [{ ...item(1), resource: '[TEST] Fuente secreta de la nota' } as RoundDetail['items'][number]],
+    })
+    try {
+      await renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: /Retomar ronda/ }))
+      await screen.findByText('Pregunta 1')
+      expect(screen.queryByText(/Fuente secreta/)).toBeNull()
+    } finally {
+      vi.mocked(roundsService.getOpen).mockResolvedValue(ronda)
+    }
+  })
 })
