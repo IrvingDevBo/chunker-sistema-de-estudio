@@ -235,3 +235,40 @@ Capturas "antes" en `docs/ui-baseline/` (ignorada por git). Se toman por
 **navegación pura** (sin clics que escriban) contra el servicio real
 (`http://localhost:5225`). Al cerrar cada change se capturan los "después" para
 la comparación visual.
+
+---
+
+## 6. Jerarquía de controles (change `polish-header-and-vocabulary`)
+
+Se validó con Irving en una vista previa en vivo, en claro y oscuro. Los valores
+viven en `frontend/src/index.css` y los vigilan `shared/theme/buttonHierarchy.test.ts`
+y `tokenContrast.test.ts`.
+
+**Escalera de luz (claro).** `--bg` 7 % de acento sobre `#d2dddc`, `--surface` 5 % sobre
+`#edf4f3`, `--surface-2` 5 % sobre `#ffffff`. Saltos de L*: página→tarjeta ≈ +8,9 y
+tarjeta→caja ≈ +4,1. (Los valores primeros no cumplían la spec: 6,75 y 0,3.)
+
+**Barra "pizarra".** Tokens propios `--nav-*` (`--nav-bg: #1e3634`), iguales en ambos
+temas; el acento sólido no se gasta en la barra.
+
+**Tres niveles de botón.**
+
+| Nivel | Dónde | Cómo se ve |
+|---|---|---|
+| Primario | "Continuar", "Empezar" | Teal sólido con relieve: borde inferior oscuro, sombra con halo teal; sube 1 px en hover y se hunde en `:active` |
+| Secundario | `.boton-link.secundario`, `button.secundario` (Videos, Repasar hoy, Intercalar, Planificar, Importar, Puente, Metodología, Ajustes, "+ Nueva materia") | Tinte diluido del acento (≤ 15 %) con relieve. Hover claro: se tiñe más. Hover oscuro: **se ilumina** (fondo más teal, borde brillante, texto blanco, halo), porque mezclar teal con una superficie oscura apenas se notaba |
+| Terciario | `.ghost` (Cerrar sesión, Más, chips) | Solo borde |
+
+Con `prefers-reduced-motion: reduce` no hay desplazamiento, solo cambio de color y sombra.
+Esto **modifica** la regla del acento: el acento *sólido* es solo de la acción principal;
+los secundarios pueden llevar un tinte diluido.
+
+**Tarjeta de materia.** Sombra leve en reposo; en hover se eleva 2 px, el borde se tiñe y
+el nombre se subraya. No toca el fondo para conservar el tinte de cada materia, y el
+borde izquierdo (color de identidad) no se pisa.
+
+**Pestañas (`Tabs`).** Materias/Proyectos son pestañas tipo carpeta con el patrón
+WAI-ARIA: `tablist`/`tab`/`tabpanel`, Tab entra solo a la activa, flechas ←/→ circulares,
+Home/End y activación automática. La activa se une a la tarjeta (mismo fondo, borde
+superior teal de 4 px); la inactiva queda atrás, sin fondo ni borde. Su clase es `.tabs`
+y no `.vista-toggle`, que usa `MetricsPage` para un interruptor que no está pegado a una tarjeta.

@@ -18,7 +18,7 @@ Regla general: el código y los identificadores van en inglés; la UI visible y 
 | Tarjeta | Card | Pregunta y respuesta para repaso espaciado; pertenece a una nota |
 | Agenda de repaso | ReviewSchedule | Estado SM-2 de una tarjeta (intervalo, factor, próximo repaso) |
 | Historial de repaso | ReviewLog | Registro de cada calificación de repaso |
-| Pendiente | ActionItem | Cabo suelto o tarea por hacer anclado a un tema; se resuelve con `ResolvedAt` |
+| Pendiente | ActionItem | Tarea por hacer anclada a un tema; se resuelve con `ResolvedAt`. **Único nombre en la UI: "Pendientes"** (ya no se muestra "cabos sueltos") |
 | Recordatorio | Reminder | Aviso a una hora fija; uno por tipo |
 | Plan diario | DailyPlan | Plan de 1 a 3 ítems para el día siguiente; uno por fecha |
 | Ítem de plan | PlanItem | Ítem de un plan diario, opcionalmente anclado a materia o tema |
@@ -27,7 +27,7 @@ Regla general: el código y los identificadores van en inglés; la UI visible y 
 | Respuesta de ronda | RoundAnswer | Una tarjeta dentro de una ronda: mi respuesta, orden y marcas |
 | Sesión pomodoro | PomodoroSession | Ciclo de foco, notas y pantalla apagada |
 | Distracción | Distraction | Interrupción registrada durante una sesión |
-| Bitácora | Journal | Registro diario libre de una sesión (campo `Journal`); el nombre en UI sigue siendo "bitácora" |
+| Bitácora | Journal | Registro diario libre de una sesión (campo `Journal`). **Nombre en la UI: "Registro"** ("Guardar en el registro", "Registro de sesiones"); `bitácora` queda solo en identificadores, la ruta y el export |
 | Métricas | Metrics | Indicadores agregados de progreso |
 | Puente | Bridge | Contrato de solo lectura con el proyecto planificador (ver `CONTRATO-PUENTE.md`) |
 | Evidencia | Evidence | Datos del día que arma el puente (`EvidenceService`) |
@@ -106,7 +106,7 @@ Regla general: el código y los identificadores van en inglés; la UI visible y 
 | Objetivo | Goal | Objetivo de una sesión de trabajo |
 | Minutos estimados | EstimatedMin | Estimación de una sesión de trabajo |
 | Logrado | Achieved | Si se cumplió el objetivo de trabajo |
-| Bitácora (campo) | Journal | Texto de bitácora de una sesión (hasta 8000 caracteres) |
+| Bitácora (campo) | Journal | Texto del registro de una sesión (en la UI: "Registro") (hasta 8000 caracteres) |
 | Tiempo estimado (min) | EstimatedTimeMin | Estimación de horas de un tema |
 | Transcripción | Transcript | Transcripción de un video |
 | Plataforma | Platform | Plataforma del video (YouTube, etc.) |
@@ -232,7 +232,7 @@ Estos valores forman parte de un contrato externo o de datos ya guardados. Cambi
 |---|---|---|---|
 | Claves JSON del puente | `bloques`, `bloquesLogrados`, `descartable`, `evidencia`, `fecha`, `generadoEn`, `items`, `materia`, `materiaId`, `minutosEstimados`, `minutosFocoReal`, `minutosNotasReal`, `minutosTotales`, `motivo`, `muestras`, `objetivo`, `origen`, `pendientesAbiertos`, `pendientesResueltos`, `pomodorosAbandonados`, `pomodorosCompletados`, `porCalificacion`, `porMateria`, `rondasCerradas`, `segundosPorTarjeta`, `sugerencias`, `tarjetasRepasadas`, `tecnica`, `tema`, `temaId`, `tipo`, `tipoMateria`, `titulo`, `urgencia`, `velocidadRepaso`, `version` | `[JsonPropertyName]` en `DTOs/Bridge/BridgeDtos.cs`; `CONTRATO-PUENTE.md` | Contrato compartido con el proyecto planificador. Cada propiedad C# lleva su clave en español |
 | Textos de tipo de sugerencia | `repaso`, `temaDificil`, `pendiente`, `estimadoSinConsumir` | `ContractNames` (`Domain/Entities/Suggestion.cs`) | Vocabulario del puente; se traduce en un solo punto |
-| Textos de urgencia de sugerencia | `vencido`, `aTiempo`, `opcional` | `ContractNames` | Vocabulario del puente |
+| Textos de urgencia de sugerencia | `vencido`, `aTiempo`, `opcional` | `ContractNames` | Vocabulario del puente. **Congelados.** Nombre en la UI de `vencido`: "Repaso atrasado" (sugerencia de repaso) o "atrasado" (las demás); la UI no muestra la palabra "vencido" |
 | Calificación guardada | `otraVez`, `dificil`, `bien`, `facil` | `Grade` ↔ `ReviewLog.Grade` (texto en BD) | Datos existentes; `Grade.Again` se guarda como `otraVez`, etc. |
 | Tipo de materia guardado | `Estudio`, `Trabajo` | `SubjectType` con `HasConversion<string>` | Datos existentes |
 | Modo de sesión guardado | `Temporizador`, `Cronometro` | `SessionMode` con `HasConversion<string>` | Datos existentes |

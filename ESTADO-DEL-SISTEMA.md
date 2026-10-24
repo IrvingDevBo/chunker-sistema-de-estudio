@@ -241,6 +241,8 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 
 Componentes transversales montados en `ProtectedRoute`: `<RemindersWatcher>` (banner) y `<ServerStatusIndicator>`.
 
+**Barra de navegación** (`AppNavigation`, change `polish-header-and-vocabulary`): color "pizarra" propio (`--nav-*`, igual en ambos temas), **fija arriba** al hacer scroll (`position: sticky`) y, bajo 768 px, colapsada en un **menú hamburguesa** (un solo render de las secciones, reubicado por CSS). "Más" y la hamburguesa se cierran con Escape y con clic fuera (`useDismiss`). La barra **se oculta** mientras hay una sesión en curso — pomodoro (`/estudiar`), repaso espaciado, intercalar y una ronda de práctica abierta — y reaparece al elegir o terminar; repaso e intercalar ofrecen "Salir de la sesión" y la práctica ya tenía "Terminar y cerrar ahora". Una fase desconocida del ciclo de estudio muestra la barra, para no dejar al usuario sin salida.
+
 ---
 
 ## 8. Cómo se levanta (DOS modos)
