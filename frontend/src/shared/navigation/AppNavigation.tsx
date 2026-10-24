@@ -52,10 +52,13 @@ export function AppNavigation() {
   const closeMenu = () => setMenuOpenedAt(null)
   const headerRef = useRef<HTMLElement>(null)
   const moreRef = useRef<HTMLDivElement>(null)
+  // F6: el botón que abrió cada menú se pasa explícito, porque Safari no le da foco al hacer clic.
+  const burgerRef = useRef<HTMLButtonElement>(null)
+  const masRef = useRef<HTMLButtonElement>(null)
   // QUÉ: Escape y clic fuera cierran "Más" y la hamburguesa; Escape devuelve el foco al botón.
   // POR QUÉ: spec "Los menús de la barra se cierran sin elegir" (accesibilidad de teclado).
-  useDismiss(moreRef, moreOpen, () => setMoreOpen(false))
-  useDismiss(headerRef, menuOpen, closeMenu)
+  useDismiss(moreRef, moreOpen, () => setMoreOpen(false), { triggerRef: masRef })
+  useDismiss(headerRef, menuOpen, closeMenu, { triggerRef: burgerRef })
 
   // "Más" se marca activa cuando la sección actual vive dentro de su menú.
   const moreActive = MORE_SECTIONS.some((s) => matchPath(s.to, pathname))
@@ -66,6 +69,7 @@ export function AppNavigation() {
 
       {/* Botón de menú: solo visible bajo 768 px (CSS). */}
       <button
+        ref={burgerRef}
         type="button"
         className="ghost topbar-burger"
         aria-label="Menú"
@@ -96,6 +100,7 @@ export function AppNavigation() {
 
         <div className="app-nav-mas" ref={moreRef}>
           <button
+            ref={masRef}
             type="button"
             className={`ghost${moreActive ? ' activa' : ''}`}
             aria-haspopup="true"

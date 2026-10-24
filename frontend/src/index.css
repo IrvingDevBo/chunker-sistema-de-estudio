@@ -35,6 +35,8 @@
   --surface-2: color-mix(in srgb, var(--bg) 83%, var(--text));
   --border: color-mix(in srgb, var(--bg) 74%, var(--text));
   --text: #e7e9ee;
+  /* F7 (spec visual-theme): flecha propia de los combos, con el color de texto de este tema. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e7e9ee' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --muted: #a9b0c0;
   /* Estados semánticos: no dependen del acento para no confundirse con él */
   --danger: #ef4444; /* vencido */
@@ -143,6 +145,7 @@
     --surface-2: color-mix(in srgb, var(--accent) 5%, #ffffff);
     --border: color-mix(in srgb, var(--accent) 16%, #cdd8d6);
     --text: #172326;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23172326' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --muted: #4b5563;
     /* Estados en variantes oscuras: legibles sobre fondo claro (AA). */
     --danger: #b91c1c;
@@ -178,6 +181,7 @@
   --surface-2: color-mix(in srgb, var(--accent) 5%, #ffffff);
   --border: color-mix(in srgb, var(--accent) 16%, #cdd8d6);
   --text: #172326;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23172326' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --muted: #4b5563;
   --danger: #b91c1c;
   --amber: #b45309;
@@ -781,6 +785,18 @@ textarea:focus {
   border-color: var(--accent-text);
 }
 
+/* F7 (spec visual-theme, "Flecha propia de los combos"): la flecha nativa se reemplaza por una
+   propia, a 12 px del borde derecho y con el color del tema (--select-chevron). POR QUÉ: la nativa
+   se pegaba al borde y no cambiaba con el tema. El relleno derecho deja lugar a la flecha. */
+select {
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  padding-inline-end: 36px;
+}
+
 textarea {
   resize: vertical;
 }
@@ -1071,7 +1087,10 @@ button.mic.activo {
   padding: var(--space-3) var(--space-6);
   font-weight: var(--fw-semibold);
   text-decoration: none;
-  white-space: nowrap;
+  /* F1 (spec visual-theme): el texto baja de línea dentro de la caja y no se sale. Sin
+     "nowrap" (que lo dejaba en una línea) y con corte de palabras largas, centrado. */
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 /* QUÉ: la acción de estudio del hub es el elemento dominante (tamaño mayor). POR QUÉ:
@@ -1106,6 +1125,26 @@ button.mic.activo {
 .boton-link:hover {
   background: color-mix(in srgb, var(--accent-fill) 80%, black);
   color: white;
+}
+
+/* F3 (spec visual-theme, "Salir de la sesión es una acción terciaria"): solo borde, chico y
+   centrado bajo la tarjeta. Un enlace con .boton-link no toma button.ghost, así que va aparte. */
+.salida-sesion {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.boton-link.ghost {
+  background: transparent;
+  border: 1px solid var(--control-border);
+  color: var(--muted);
+  font-weight: var(--fw-semibold);
+}
+
+.boton-link.ghost:hover {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 /* Cierre guiado (6.2): la acción principal del cierre de estudio, más grande que las salidas. */
@@ -1783,6 +1822,45 @@ input[type='file'] {
 
 .plan-hoy-lista li a:hover {
   color: var(--accent-hover);
+}
+
+/* F2 (spec subject-study-ui, "Fila del tema con acciones separadas"): la fila de cada tema es su
+   propia clase. Las acciones se reparten con espacio y bajan de línea en pantallas angostas, y
+   "Borrar" se aparta a la derecha. POR QUÉ no reusar .plan-hoy-lista: era la lista del plan de hoy. */
+.temas-lista {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.temas-lista li a {
+  text-decoration: none;
+  color: var(--text);
+}
+
+.temas-lista li a:hover {
+  color: var(--accent-hover);
+}
+
+.tema-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tema-fila__peligro {
+  margin-inline-start: auto;
+}
+
+/* Recurso de la nota (A2a, spec note-resource): la fuente pegada se muestra tal cual, con sus
+   saltos de línea. Va en la nota, nunca en el repaso. */
+.nota-recurso__texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* ==================== Fase 5.2 — Recordatorios ==================== */

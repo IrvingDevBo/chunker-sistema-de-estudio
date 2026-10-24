@@ -346,9 +346,9 @@ export function SubjectPage() {
                 <p className="muted">
                   <strong>Temas</strong>
                 </p>
-                <ul className="plan-hoy-lista">
+                <ul className="temas-lista">
                   {topicsClosure.map((t) => (
-                    <li key={t.id}>
+                    <li key={t.id} className="tema-fila">
                       {/* UX-6 (subject-study-ui): el tema lleva a sus notas en la Biblioteca,
                           con materia y tema ya elegidos. POR QUÉ: era un callejón sin salida:
                           ver "3 notas" sin poder abrirlas desde aquí. */}
@@ -402,7 +402,10 @@ export function SubjectPage() {
                       {renamingId !== t.id && (
                         <button type="button" className="ghost pequeno" onClick={() => startRename(t)}>Renombrar</button>
                       )}{' '}
-                      <button type="button" className="ghost danger pequeno" onClick={() => setTopicToDelete(t)}>Borrar</button>
+                      {/* F2: "Borrar" va apartado a la derecha de la fila (.tema-fila__peligro). */}
+                      <span className="tema-fila__peligro">
+                        <button type="button" className="ghost danger pequeno" onClick={() => setTopicToDelete(t)}>Borrar</button>
+                      </span>
                     </li>
                   ))}
                 </ul>

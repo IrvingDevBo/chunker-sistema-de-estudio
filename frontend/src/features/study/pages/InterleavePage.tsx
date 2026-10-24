@@ -111,7 +111,10 @@ export function InterleavePage() {
             )}
           </div>
           {/* Salida propia (D5): sin barra, la sesión necesita una puerta visible al tablero. */}
-          <Link to="/" className="boton-link secundario">Salir de la sesión</Link>
+          {/* F3 (spec visual-theme): salida TERCIARIA, chica y centrada bajo la tarjeta. */}
+          <div className="salida-sesion">
+            <Link to="/" className="boton-link ghost pequeno">Salir de la sesión</Link>
+          </div>
         </main>
       </div>
     )

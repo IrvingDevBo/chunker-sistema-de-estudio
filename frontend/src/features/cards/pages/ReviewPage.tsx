@@ -223,8 +223,11 @@ export function ReviewPage() {
 
         {/* Salida propia (D5): sin barra, la sesión necesita una puerta visible. Lo ya calificado
             se guardó al calificar (rate), así que salir a mitad no pierde nada. */}
+        {/* F3 (spec visual-theme): salida TERCIARIA, chica y centrada bajo la tarjeta. */}
         {actual && (
-          <Link to="/" className="boton-link secundario">Salir de la sesión</Link>
+          <div className="salida-sesion">
+            <Link to="/" className="boton-link ghost pequeno">Salir de la sesión</Link>
+          </div>
         )}
       </main>
     </div>

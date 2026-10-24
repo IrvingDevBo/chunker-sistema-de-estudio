@@ -63,6 +63,18 @@ describe('InterleavePage — barra de navegación', () => {
     expect(barra()).toBeInTheDocument()
   })
 
+  // F3 (spec visual-theme, "Salir de la sesión es una acción terciaria"): mismo estilo terciario,
+  // chico y centrado que en el repaso.
+  it('"Salir de la sesión" es terciario (ghost pequeno) y va en un contenedor centrado', async () => {
+    await renderPage()
+    await empezar()
+    await screen.findByText('Pregunta 1')
+    const salir = screen.getByRole('link', { name: /Salir de la sesión/ })
+    expect(salir).toHaveClass('boton-link', 'ghost', 'pequeno')
+    expect(salir).not.toHaveClass('secundario')
+    expect(salir.parentElement).toHaveClass('salida-sesion')
+  })
+
   it('"Salir de la sesión" lleva al tablero con la barra visible', async () => {
     await renderPage()
     await empezar()

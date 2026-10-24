@@ -72,6 +72,30 @@ describe('ReviewPage — barra de navegación', () => {
     expect(barra()).toBeInTheDocument()
   })
 
+  // Recurso (A2a, spec note-resource): el Recurso de la nota NO se lee en el repaso, ni antes ni
+  // después de revelar. Guard: la tarjeta trae el texto a propósito para que un descuido se note.
+  it('no muestra el Recurso de la nota, ni antes ni después de revelar la respuesta', async () => {
+    queue = [{ ...card('a'), resource: '[TEST] Fuente secreta de la nota' } as DueCard]
+    await renderPage()
+    await screen.findByText('Pregunta a')
+    expect(screen.queryByText(/Fuente secreta/)).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar respuesta' }))
+    expect(screen.queryByText(/Fuente secreta/)).toBeNull()
+  })
+
+  // F3 (spec visual-theme, "Salir de la sesión es una acción terciaria"): botón terciario, chico y
+  // centrado bajo la tarjeta. Sin el estilo primario/secundario que compite con recordar.
+  it('"Salir de la sesión" es terciario (ghost pequeno) y va en un contenedor centrado', async () => {
+    queue = [card('a')]
+    await renderPage()
+    await screen.findByText('Pregunta a')
+    const salir = screen.getByRole('link', { name: /Salir de la sesión/ })
+    expect(salir).toHaveClass('boton-link', 'ghost', 'pequeno')
+    expect(salir).not.toHaveClass('secundario')
+    expect(salir.parentElement).toHaveClass('salida-sesion')
+  })
+
   it('"Salir de la sesión" lleva al tablero con la barra visible y conserva lo ya calificado', async () => {
     queue = [card('a'), card('b')]
     await renderPage()
