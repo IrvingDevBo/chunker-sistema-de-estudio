@@ -1,7 +1,7 @@
 // Tests de validación del estado de pomodoro guardado en localStorage (tarea 1.1, ROJO).
 // Concepto: el estado persistido puede venir de una versión anterior de la app, de un
 // JSON corrupto o de una edición a mano. Estas funciones deciden si se restaura o se descarta.
-// Por qué no hay React ni localStorage acá: la lógica es pura, así se prueba sin navegador.
+// Por qué no hay React ni localStorage aquí: la lógica es pura, así se prueba sin navegador.
 import { describe, it, expect } from 'vitest'
 import { isValidSavedState, normalizeMode, parseSavedState } from './savedState'
 import type { PomodoroState } from './types'

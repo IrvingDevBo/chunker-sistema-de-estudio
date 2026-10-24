@@ -3,8 +3,15 @@ import { useEffect, useRef, type ReactNode } from 'react'
 interface Props {
   /** Qué se pregunta (puede llevar énfasis, por eso ReactNode y no solo string). */
   message: ReactNode
-  confirmLabel?: string
-  cancelLabel?: string
+  /**
+   * Texto del botón que EJECUTA la acción. OBLIGATORIO (spec confirmation-dialog, design D7):
+   * sin valor por defecto, TypeScript obliga a nombrar la acción en cada uso y nadie vuelve a
+   * un "Confirmar" genérico sin darse cuenta. POR QUÉ: "Confirmar"/"Cancelar" se leen al
+   * revés ante "¿Cancelar la sesión?". Regla: el botón seguro NUNCA repite el verbo de la pregunta.
+   */
+  confirmLabel: string
+  /** Texto del botón SEGURO (no ejecuta la acción). Obligatorio por la misma razón. */
+  cancelLabel: string
   /** La acción borra datos de forma irreversible (spec: distinción visual). */
   destructive?: boolean
   onConfirm: () => void
@@ -24,15 +31,15 @@ interface Props {
  */
 export function ConfirmDialog({
   message,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   onConfirm,
   onClose,
 }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null)
 
-  // Foco inicial en el botón SEGURO (Cancelar), no en Confirmar: si el usuario
+  // Foco inicial en el botón SEGURO (cancelLabel), no en el de confirmar: si el usuario
   // confirma por reflejo (Enter/Espacio) sin leer, el reflejo cancela.
   useEffect(() => {
     cancelRef.current?.focus()

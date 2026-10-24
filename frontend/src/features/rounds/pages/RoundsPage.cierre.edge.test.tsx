@@ -52,7 +52,7 @@ describe('RoundsPage — cierre de la práctica, bordes', () => {
   it('la sección de cierre NO contiene ningún empujón a "Calificá en repaso" (con o sin topicIds)', async () => {
     detalle = { ...base, topicIds: ['solo'] }
     await abrir()
-    const seq = await screen.findByRole('region', { name: /Cerrá la ronda/i })
+    const seq = await screen.findByRole('region', { name: /Cierra la ronda/i })
     expect(within(seq).queryByRole('link', { name: /Calificá en repaso/ })).toBeNull()
     // Sí guía a aprobar el tema desde su materia.
     expect(within(seq).getAllByText(/aprob/i).length).toBeGreaterThan(0)
@@ -63,7 +63,7 @@ describe('RoundsPage — cierre de la práctica, bordes', () => {
     detalle = { ...base, closedAt: null, topicIds: ['t1'] }
     await abrir()
     await screen.findByText(/¿Qué es una ronda\?/)
-    expect(screen.queryByRole('region', { name: /Cerrá la ronda/i })).toBeNull()
+    expect(screen.queryByRole('region', { name: /Cierra la ronda/i })).toBeNull()
     expect(screen.queryByText(/Calificá en repaso/)).toBeNull()
   })
 })

@@ -10,9 +10,9 @@ describe('ConfirmDialog', () => {
     const onConfirm = vi.fn()
     const onClose = vi.fn()
     const user = userEvent.setup()
-    render(<ConfirmDialog message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
 
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, hacerlo' }))
 
     expect(onConfirm).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -22,37 +22,37 @@ describe('ConfirmDialog', () => {
     const onConfirm = vi.fn()
     const onClose = vi.fn()
     const user = userEvent.setup()
-    render(<ConfirmDialog message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
 
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'No, volver' }))
 
     expect(onConfirm).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('variante destructiva: el botón de confirmar lleva el estilo destructivo', () => {
-    render(<ConfirmDialog message="¿Borrar?" destructive onConfirm={() => {}} onClose={() => {}} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Borrar?" destructive onConfirm={() => {}} onClose={() => {}} />)
 
-    expect(screen.getByRole('button', { name: 'Confirmar' })).toHaveClass('boton-destructivo')
+    expect(screen.getByRole('button', { name: 'Sí, hacerlo' })).toHaveClass('boton-destructivo')
   })
 
   it('variante normal: el botón de confirmar NO lleva el estilo destructivo', () => {
-    render(<ConfirmDialog message="¿Continuar?" onConfirm={() => {}} onClose={() => {}} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Continuar?" onConfirm={() => {}} onClose={() => {}} />)
 
-    expect(screen.getByRole('button', { name: 'Confirmar' })).not.toHaveClass('boton-destructivo')
+    expect(screen.getByRole('button', { name: 'Sí, hacerlo' })).not.toHaveClass('boton-destructivo')
   })
 
-  it('el foco inicial cae en el botón Cancelar, no en el de Confirmar', () => {
-    render(<ConfirmDialog message="¿Seguro?" onConfirm={() => {}} onClose={() => {}} />)
+  it('el foco inicial cae en el botón seguro, no en el de confirmar', () => {
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Seguro?" onConfirm={() => {}} onClose={() => {}} />)
 
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'No, volver' })).toHaveFocus()
   })
 
   it('Escape cierra el modal sin ejecutar la acción', async () => {
     const onConfirm = vi.fn()
     const onClose = vi.fn()
     const user = userEvent.setup()
-    render(<ConfirmDialog message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
 
     await user.keyboard('{Escape}')
 
@@ -74,23 +74,43 @@ describe('ConfirmDialog', () => {
       throw new Error('falló la acción')
     })
     const onClose = vi.fn()
-    render(<ConfirmDialog message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
+    render(<ConfirmDialog confirmLabel="Sí, hacerlo" cancelLabel="No, volver" message="¿Seguro?" onConfirm={onConfirm} onClose={onClose} />)
 
     // Esta versión de React NO relanza el error síncronamente al llamador de
     // fireEvent/dispatchEvent: lo reporta por su propio canal de error no
     // capturado (visible como "Uncaught Exception" en la salida del test).
-    // Por eso acá se silencia ese reporte (ya lo evidencia la corrida de la
+    // Por eso aquí se silencia ese reporte (ya lo evidencia la corrida de la
     // suite) y se verifica lo que de verdad importa para la spec: la
     // SECUENCIA onConfirm -> onClose en `confirmar()` se corta a medias.
     const onError = vi.fn((e: ErrorEvent) => e.preventDefault())
     window.addEventListener('error', onError)
     try {
-      fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sí, hacerlo' }))
     } finally {
       window.removeEventListener('error', onError)
     }
 
     expect(onConfirm).toHaveBeenCalledTimes(1)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  // Spec confirmation-dialog (Botones con verbos que nombran la acción), design D7:
+  // las etiquetas son OBLIGATORIAS y no hay "Confirmar"/"Cancelar" por defecto.
+  // QUÉ: si alguien omite las etiquetas (TypeScript lo impide; aquí se fuerza con un cast),
+  // el diálogo no inventa textos genéricos. POR QUÉ: un "Cancelar" genérico es ambiguo
+  // cuando la pregunta es "¿Cancelar la sesión?".
+  it('no inventa "Confirmar" ni "Cancelar" por defecto cuando faltan las etiquetas', () => {
+    const sinEtiquetas = { message: '¿Seguro?', onConfirm: () => {}, onClose: () => {} } as unknown as Parameters<typeof ConfirmDialog>[0]
+    render(<ConfirmDialog {...sinEtiquetas} />)
+
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+  })
+
+  it('muestra exactamente las etiquetas recibidas en el botón seguro y en el de confirmar', () => {
+    render(<ConfirmDialog message="¿Cancelar la sesión?" cancelLabel="Seguir estudiando" confirmLabel="Sí, cancelar sesión" onConfirm={() => {}} onClose={() => {}} />)
+
+    expect(screen.getByRole('button', { name: 'Seguir estudiando' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sí, cancelar sesión' })).toBeInTheDocument()
   })
 })

@@ -75,7 +75,7 @@ describe('SubjectPage — eliminar (caracterización de bordes)', () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Conservar' }))
 
     expect(removeMock).not.toHaveBeenCalled()
     expect(screen.getByRole('heading', { name: '[TEST] Álgebra' })).toBeInTheDocument()
@@ -85,7 +85,7 @@ describe('SubjectPage — eliminar (caracterización de bordes)', () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }))
 
     expect(removeMock).toHaveBeenCalledWith('materia-1')
   })
@@ -105,7 +105,7 @@ describe('SubjectPage — eliminar (caracterización de bordes)', () => {
     const user = userEvent.setup()
     await renderSubjectPage()
     await user.click(await screen.findByRole('button', { name: /eliminar/i }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }))
 
     expect(await screen.findByText(/no se pudo conectar con el servidor/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '[TEST] Álgebra' })).toBeInTheDocument()

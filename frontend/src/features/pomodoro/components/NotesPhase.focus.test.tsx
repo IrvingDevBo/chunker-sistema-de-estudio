@@ -18,6 +18,6 @@ const estado = {
 describe('NotesPhase — señal de enfoque', () => {
   it('muestra la señal de enfoque mientras se escribe la nota', () => {
     render(<NotesPhase estado={estado} msTranscurridos={0} onNotaGuardada={() => {}} onDescansar={() => {}} />)
-    expect(screen.getByText(/Recuperá de memoria/)).toBeInTheDocument()
+    expect(screen.getByText(/Recupera de memoria/)).toBeInTheDocument()
   })
 })

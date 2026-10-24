@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Tipos de Node sólo para este test (leer el archivo fuente). El tsconfig de la app
-// declara types: ["vite/client"], así que los pedimos explícitamente acá.
+// declara types: ["vite/client"], así que los pedimos explícitamente aquí.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'

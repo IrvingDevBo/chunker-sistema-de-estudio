@@ -35,17 +35,17 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     const user = await openPanel()
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
-    expect(screen.getByText('Pegá el contenido o elegí un archivo .md.')).toBeInTheDocument()
+    expect(screen.getByText('Pega el contenido o elige un archivo .md.')).toBeInTheDocument()
     expect(importCourseMock).not.toHaveBeenCalled()
   })
 
   it('[TEST] solo espacios cuenta como sin contenido', async () => {
     const user = await openPanel()
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('   \n  ')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
-    expect(screen.getByText('Pegá el contenido o elegí un archivo .md.')).toBeInTheDocument()
+    expect(screen.getByText('Pega el contenido o elige un archivo .md.')).toBeInTheDocument()
     expect(importCourseMock).not.toHaveBeenCalled()
   })
 
@@ -55,7 +55,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     render(<ImportIntoSubject subjectId="materia-1" onImported={onImported} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /Importar notas y tarjetas/ }))
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('contenido')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
@@ -70,7 +70,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     render(<ImportIntoSubject subjectId="materia-1" onImported={onImported} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /Importar notas y tarjetas/ }))
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('basura')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
@@ -84,7 +84,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     render(<ImportIntoSubject subjectId="materia-1" onImported={onImported} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /Importar notas y tarjetas/ }))
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('contenido')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
@@ -95,7 +95,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
   it('[TEST] mientras importa el botón dice "Importando…" y queda deshabilitado', async () => {
     importCourseMock.mockReturnValueOnce(new Promise(() => undefined))
     const user = await openPanel()
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('contenido')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
@@ -106,28 +106,28 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
   it('[TEST] con archivo adjunto el textarea se deshabilita, se importa el CONTENIDO del archivo y "quitar" lo libera', async () => {
     importCourseMock.mockResolvedValueOnce(ACCEPTED)
     const user = await openPanel()
-    const textarea = screen.getByLabelText(/Pegá el contenido/)
+    const textarea = screen.getByLabelText(/Pega el contenido/)
     await user.click(textarea)
     await user.paste('texto ignorado')
 
     const file = new File(['## Tema: archivo\n'], 'notas.md', { type: 'text/markdown' })
-    await user.upload(screen.getByLabelText(/elegí un archivo/), file)
+    await user.upload(screen.getByLabelText(/elige un archivo/), file)
 
     expect(await screen.findByText(/Archivo listo: notas\.md/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Pegá el contenido/)).toBeDisabled()
+    expect(screen.getByLabelText(/Pega el contenido/)).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'quitar' }))
     expect(screen.queryByText(/Archivo listo/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/Pegá el contenido/)).toBeEnabled()
+    expect(screen.getByLabelText(/Pega el contenido/)).toBeEnabled()
   })
 
   it('[TEST] el archivo adjunto tiene prioridad sobre el texto pegado al importar', async () => {
     importCourseMock.mockResolvedValueOnce(ACCEPTED)
     const user = await openPanel()
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('texto ignorado')
     await user.upload(
-      screen.getByLabelText(/elegí un archivo/),
+      screen.getByLabelText(/elige un archivo/),
       new File(['## Tema: archivo\n'], 'notas.md', { type: 'text/markdown' }),
     )
     await user.click(screen.getByRole('button', { name: 'Importar' }))

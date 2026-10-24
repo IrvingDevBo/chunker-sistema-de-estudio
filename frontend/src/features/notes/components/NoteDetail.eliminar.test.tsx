@@ -41,7 +41,7 @@ describe('NoteDetail — eliminar nota (ConfirmDialog)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Eliminar' }))
     expect(screen.getByText('¿Eliminar la nota "[TEST] Nota a borrar"?')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Conservarla' }))
 
     expect(removeMock).not.toHaveBeenCalled()
     expect(onBorrada).not.toHaveBeenCalled()
@@ -54,7 +54,7 @@ describe('NoteDetail — eliminar nota (ConfirmDialog)', () => {
     render(<NoteDetail nota={nota} topics={[]} onCambio={vi.fn()} onBorrada={onBorrada} />)
 
     await user.click(screen.getByRole('button', { name: 'Eliminar' }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Borrar nota' }))
 
     expect(removeMock).toHaveBeenCalledWith('n1')
     expect(onBorrada).toHaveBeenCalledWith('n1')

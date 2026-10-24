@@ -36,7 +36,7 @@ describe('CardsEditor — eliminar tarjeta (ConfirmDialog)', () => {
 
     await user.click(await screen.findByTitle('Eliminar tarjeta'))
     expect(screen.getByText(/¿Eliminar esta tarjeta\?/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Conservarla' }))
 
     expect(removeMock).not.toHaveBeenCalled()
     expect(screen.getByText('¿Pregunta?')).toBeInTheDocument()
@@ -49,7 +49,7 @@ describe('CardsEditor — eliminar tarjeta (ConfirmDialog)', () => {
     render(<CardsEditor noteId="n1" onTotalCambio={onTotalCambio} />)
 
     await user.click(await screen.findByTitle('Eliminar tarjeta'))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Borrar tarjeta' }))
 
     expect(removeMock).toHaveBeenCalledWith('c1')
     expect(onTotalCambio).toHaveBeenCalledWith(0)

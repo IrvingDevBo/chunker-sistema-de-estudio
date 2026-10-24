@@ -42,7 +42,7 @@ describe('VideosPage — eliminar video (ConfirmDialog)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Eliminar' }))
     expect(screen.getByText('¿Eliminar el video "[TEST] Video a borrar"?')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Conservarlo' }))
 
     expect(removeMock).not.toHaveBeenCalled()
     expect(screen.getByText('[TEST] Video a borrar')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('VideosPage — eliminar video (ConfirmDialog)', () => {
     await renderPage()
 
     await user.click(await screen.findByRole('button', { name: 'Eliminar' }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Eliminar video' }))
 
     expect(removeMock).toHaveBeenCalledWith('v1')
     expect(screen.queryByText('[TEST] Video a borrar')).toBeNull()

@@ -24,10 +24,10 @@ describe('InterleavePage — señal de enfoque', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Sugerir automáticamente/ }))
     await screen.findByText('¿Qué es intercalar?')
-    expect(screen.getByText(/Recuperá de memoria/)).toBeInTheDocument()
+    expect(screen.getByText(/Recupera de memoria/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar respuesta' }))
 
-    expect(screen.queryByText(/Recuperá de memoria/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Recupera de memoria/)).not.toBeInTheDocument()
   })
 })

@@ -36,12 +36,12 @@ describe('RoundsPage — señal de enfoque', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /Retomar ronda/ }))
     await screen.findByText('¿Qué es una ronda?')
-    expect(screen.getByText(/Recuperá de memoria/)).toBeInTheDocument()
+    expect(screen.getByText(/Recupera de memoria/)).toBeInTheDocument()
 
     await userEvent.type(screen.getByPlaceholderText(/Escribe lo que recuerdes/), 'mi respuesta')
     await userEvent.click(screen.getByRole('button', { name: 'Revelar respuesta oficial' }))
 
     await screen.findByText('Un simulacro')
-    expect(screen.queryByText(/Recuperá de memoria/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Recupera de memoria/)).not.toBeInTheDocument()
   })
 })

@@ -39,7 +39,7 @@ async function abrirDetalleCerrado() {
   const { RoundsPage } = await import('./RoundsPage')
   render(<MemoryRouter><RoundsPage /></MemoryRouter>)
   await userEvent.click(await screen.findByRole('button', { name: /Intercalada/ }))
-  return await screen.findByRole('region', { name: /Cerrá la ronda/i })
+  return await screen.findByRole('region', { name: /Cierra la ronda/i })
 }
 
 describe('RoundsPage — cierre de la práctica', () => {

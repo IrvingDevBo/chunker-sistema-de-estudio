@@ -145,7 +145,7 @@ describe('SubjectPage — importar notas y tarjetas', () => {
       notesCreated: 3, cardsCreated: 5, rejectionReason: null, accepted: true,
     })
     const user = await abrirPanel()
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste(ARCHIVO)
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 
@@ -161,7 +161,7 @@ describe('SubjectPage — importar notas y tarjetas', () => {
       cardsCreated: 0, rejectionReason: 'Falta el campo obligatorio materia.', accepted: false,
     })
     const user = await abrirPanel()
-    await user.click(screen.getByLabelText(/Pegá el contenido/))
+    await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('basura')
     await user.click(screen.getByRole('button', { name: 'Importar' }))
 

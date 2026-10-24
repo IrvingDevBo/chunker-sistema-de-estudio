@@ -51,7 +51,7 @@ describe('NotesPhase — Descansar sin nota (ConfirmDialog condicional al borrad
 
     await user.type(screen.getByLabelText(/Título de la nota/), 'Un título')
     await user.click(screen.getByRole('button', { name: 'Descansar sin nota' }))
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Seguir escribiendo' }))
 
     expect(onDescansar).not.toHaveBeenCalled()
     expect(screen.getByLabelText(/Título de la nota/)).toHaveValue('Un título')
@@ -64,7 +64,7 @@ describe('NotesPhase — Descansar sin nota (ConfirmDialog condicional al borrad
 
     await user.type(screen.getByLabelText(/Título de la nota/), 'Un título')
     await user.click(screen.getByRole('button', { name: 'Descansar sin nota' }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Descansar sin guardar' }))
 
     expect(onDescansar).toHaveBeenCalledTimes(1)
   })

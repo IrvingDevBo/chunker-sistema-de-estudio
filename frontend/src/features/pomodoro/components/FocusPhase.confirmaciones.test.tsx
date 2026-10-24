@@ -34,6 +34,20 @@ function renderFase(overrides: Partial<Parameters<typeof FocusPhase>[0]> = {}) {
 }
 
 describe('FocusPhase — Cancelar sesión (ConfirmDialog destructivo)', () => {
+  // Spec confirmation-dialog (verbos que nombran la acción): ningún botón dice solo
+  // "Cancelar"/"Confirmar" y el foco inicial queda en el botón seguro.
+  it('ofrece "Seguir estudiando" (con foco) y "Sí, cancelar sesión", sin "Cancelar"/"Confirmar" sueltos', async () => {
+    const user = userEvent.setup()
+    renderFase()
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar sesión' }))
+
+    expect(screen.getByRole('button', { name: 'Seguir estudiando' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sí, cancelar sesión' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+  })
+
   it('cancelar el modal NO dispara onCancelar', async () => {
     const onCancelar = vi.fn()
     const user = userEvent.setup()
@@ -41,7 +55,7 @@ describe('FocusPhase — Cancelar sesión (ConfirmDialog destructivo)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancelar sesión' }))
     expect(screen.getByText(/¿Cancelar la sesión\?/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Seguir estudiando' }))
 
     expect(onCancelar).not.toHaveBeenCalled()
   })
@@ -52,7 +66,7 @@ describe('FocusPhase — Cancelar sesión (ConfirmDialog destructivo)', () => {
     renderFase({ onCancelar })
 
     await user.click(screen.getByRole('button', { name: 'Cancelar sesión' }))
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, cancelar sesión' }))
 
     expect(onCancelar).toHaveBeenCalledTimes(1)
   })
@@ -64,19 +78,19 @@ describe('FocusPhase — Terminar/emergencia (ConfirmDialog no destructivo)', ()
     const user = userEvent.setup()
     renderFase({ onTerminarEmergencia })
 
-    await user.click(screen.getByRole('button', { name: '🚨 Terminar/emergencia' }))
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByRole('button', { name: 'Terminar/emergencia' }))
+    await user.click(screen.getByRole('button', { name: 'Seguir enfocado' }))
 
     expect(onTerminarEmergencia).not.toHaveBeenCalled()
   })
 
-  it('confirmar dispara onTerminarEmergencia, con el botón de confirmar rotulado "Terminar"', async () => {
+  it('confirmar dispara onTerminarEmergencia, con el botón de confirmar rotulado "Terminar por emergencia"', async () => {
     const onTerminarEmergencia = vi.fn()
     const user = userEvent.setup()
     renderFase({ onTerminarEmergencia })
 
-    await user.click(screen.getByRole('button', { name: '🚨 Terminar/emergencia' }))
-    await user.click(screen.getByRole('button', { name: 'Terminar' }))
+    await user.click(screen.getByRole('button', { name: 'Terminar/emergencia' }))
+    await user.click(screen.getByRole('button', { name: 'Terminar por emergencia' }))
 
     expect(onTerminarEmergencia).toHaveBeenCalledTimes(1)
   })
