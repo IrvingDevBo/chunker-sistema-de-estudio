@@ -73,7 +73,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
             <span className="muted">Aprendí algo, lo recuerdo de memoria</span>
           </button>
           <button className="ghost" onClick={() => setEscribiendoBitacora(true)}>
-            <JournalIcon className="icon" aria-hidden="true" /> Guardar en bitácora
+            <JournalIcon className="icon" aria-hidden="true" /> Guardar en el registro
             <span className="muted">No fue estudio, registro lo que hice</span>
           </button>
         </div>

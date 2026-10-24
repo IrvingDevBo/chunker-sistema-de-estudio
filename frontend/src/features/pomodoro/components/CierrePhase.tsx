@@ -121,7 +121,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
         </div>
 
         <label>
-          Bitácora (opcional): qué hiciste o encontraste
+          Registro (opcional): qué hiciste o encontraste
           <textarea
             value={journal}
             onChange={(e) => setBitacora(e.target.value)}
@@ -133,7 +133,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
 
         {/* --- Pendientes de la tarea (Fase 8.3) --- */}
         <p className="muted etiqueta-seccion"><PendingIcon className="icon" aria-hidden="true" /> Pendientes de esta tarea:</p>
-        {actionItems.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
+        {actionItems.length === 0 && <span className="muted">— sin pendientes abiertos —</span>}
         <ul className="lista-pendientes">
           {actionItems.map((p) => (
             <li key={p.id}>

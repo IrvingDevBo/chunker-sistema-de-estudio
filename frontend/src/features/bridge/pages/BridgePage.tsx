@@ -8,7 +8,9 @@ import { BridgeIcon, CopyIcon, DoneIcon, FocusIcon, MetricsIcon, OnTimeIcon, Opt
 
 /** Etiqueta legible de cada urgencia (el JSON viaja con el nombre del enum). */
 const URGENCIA: Record<SuggestionUrgency, { icono: ReactNode; texto: string; clase: string }> = {
-  vencido: { icono: <OverdueIcon className="icon" aria-hidden="true" />, texto: 'vencido', clase: 'urgencia-vencido' },
+  // El valor `vencido` es del contrato del puente y no se traduce; solo su etiqueta visible (D7:
+  // "atrasado" suena a fecha pasada, no a fracaso). En repasos se afina en FilaSugerencia.
+  vencido: { icono: <OverdueIcon className="icon" aria-hidden="true" />, texto: 'atrasado', clase: 'urgencia-vencido' },
   aTiempo: { icono: <OnTimeIcon className="icon" aria-hidden="true" />, texto: 'a tiempo', clase: 'urgencia-atiempo' },
   opcional: { icono: <OptionalIcon className="icon" aria-hidden="true" />, texto: 'opcional', clase: 'urgencia-opcional' },
 }
@@ -183,11 +185,14 @@ function Dato({ n, etiqueta }: { n: number; etiqueta: string }) {
 /** Una sugerencia con su porqué. El `motivo` se muestra tal cual: no se interpreta. */
 function FilaSugerencia({ s }: { s: SuggestionItem }) {
   const u = URGENCIA[s.urgencia] ?? URGENCIA.opcional
+  // QUÉ: en una sugerencia de repaso la urgencia alta se lee "Repaso atrasado"; en las demás, "atrasado".
+  // POR QUÉ: nombra qué está atrasado sin repetir "repaso" donde el título ya lo dice (spec ui-language, D7).
+  const etiqueta = s.urgencia === 'vencido' && s.tipo === 'repaso' ? 'Repaso atrasado' : u.texto
   return (
     <li className={`sugerencia ${s.descartable ? 'descartable' : ''}`}>
       <div className="sugerencia-cabecera">
         <strong>{s.titulo}</strong>
-        <span className={`chip ${u.clase}`}>{u.icono} {u.texto}</span>
+        <span className={`chip ${u.clase}`}>{u.icono} {etiqueta}</span>
       </div>
       <p className="sugerencia-motivo">{s.motivo}</p>
       <p className="muted sugerencia-pie">

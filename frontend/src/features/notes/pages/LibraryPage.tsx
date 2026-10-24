@@ -403,9 +403,9 @@ export function LibraryPage() {
         {journal.length > 0 && (
           <section className="card bitacora-card">
             <div className="bitacora-cabecera">
-              <h2><JournalIcon className="icon" aria-hidden="true" /> Bitácora <span className="chip">{journal.length}</span></h2>
+              <h2><JournalIcon className="icon" aria-hidden="true" /> Registro de sesiones <span className="chip">{journal.length}</span></h2>
               <button type="button" className="ghost pequeno" onClick={copiarBitacora}>
-                {copiadaBitacora ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiada!</> : <><CopyIcon className="icon" aria-hidden="true" /> Exportar bitácora</>}
+                {copiadaBitacora ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiada!</> : <><CopyIcon className="icon" aria-hidden="true" /> Exportar registro</>}
               </button>
             </div>
             <p className="muted">

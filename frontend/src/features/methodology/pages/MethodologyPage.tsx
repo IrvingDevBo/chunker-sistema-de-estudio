@@ -95,7 +95,7 @@ export function MethodologyPage() {
             es cómo se fija el conocimiento: por eso el ciclo de estudio te obliga a
             recordar de memoria y a espaciar los repasos. Cuando rindes, lo que importa
             es terminar algo reconocible y aprender a estimar: por eso el ciclo de
-            trabajo abre con un objetivo y cierra con una bitácora.
+            trabajo abre con un objetivo y cierra con un registro.
           </p>
           <p className="muted">
             <a href="#flujos"><GuideIcon className="icon" aria-hidden="true" /> Cómo se usa esto</a> · <a href="#estudio"><StudyIcon className="icon" aria-hidden="true" /> Modo estudio</a> ·{' '}
@@ -128,7 +128,7 @@ export function MethodologyPage() {
             </li>
             <li>
               <strong>Trabajar</strong> — <Link to="/estudiar">/estudiar</Link> en un proyecto
-              (tipo Trabajo) → objetivo + estimación → foco → cierre con bitácora y pendientes.
+              (tipo Trabajo) → objetivo + estimación → foco → cierre con registro y pendientes.
             </li>
             <li>
               <strong>Cargar un banco</strong> — <Link to="/bancos">/bancos</Link> → pegar →
@@ -225,7 +225,7 @@ export function MethodologyPage() {
                 <tr>
                   <td><PendingIcon className="icon" aria-hidden="true" /> Pendientes abiertos</td>
                   <td>tema de Trabajo</td>
-                  <td>Cabos sueltos de sesiones anteriores</td>
+                  <td>Pendientes de sesiones anteriores</td>
                   <td>Resolverlos o cerrarlos</td>
                 </tr>
               </tbody>
@@ -340,7 +340,7 @@ export function MethodologyPage() {
             precio.
           </Mechanic>
 
-          <Mechanic title="La bitácora y el ritual de cierre" where={{ text: 'Al cerrar el bloque', to: '/estudiar' }}>
+          <Mechanic title="El registro y el ritual de cierre" where={{ text: 'Al cerrar el bloque', to: '/estudiar' }}>
             Al terminar respondes si lograste el objetivo y, si quieres, anotas qué
             hiciste o encontraste. Sirve para dos cosas: mañana no reconstruyes el
             contexto desde cero, y hoy dejas el trabajo cerrado en vez de dándote vueltas.

@@ -57,3 +57,92 @@ describe('tono de la interfaz (ui-language)', () => {
     expect(hallazgos).toEqual([])
   })
 })
+
+// Spec ui-language, requisito "Un nombre por concepto" / "La urgencia se nombra sin sonar a fracaso"
+// (change polish-header-and-vocabulary, tarea 5.4).
+//
+// QUÉ: lista negra de vocabulario retirado ("bitácora", "cabos sueltos", "vencid-") en el texto
+// visible de los .tsx. Se ignoran comentarios y los VALORES congelados del puente ('vencido',
+// `vencido:`), las clases (`urgencia-vencido`) y los identificadores (`copiarBitacora`, `materiaVencida`
+// no coinciden porque la palabra va pegada a otras letras). `/bitacora` y `Bitacora` van sin tilde.
+// POR QUÉ: un concepto, un nombre; sin esta red el vocabulario viejo vuelve al copiar un texto antiguo.
+const VOCABULARIO_RETIRADO_RE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}_-])(bitácora|cabos?\s+sueltos?|vencid\p{L}*)(?![\p{L}])`, 'giu',
+)
+
+// Quita los valores congelados del puente antes de buscar: 'vencido' entre comillas o como clave.
+function sinValoresCongelados(code: string): string {
+  return code.replace(/(['"`])vencido\1/g, '').replace(/\bvencido\s*:/g, '')
+}
+
+function buscarVocabularioRetirado(code: string): string[] {
+  const limpio = sinValoresCongelados(stripComments(code))
+  return [...limpio.matchAll(VOCABULARIO_RETIRADO_RE)].map((m) => m[0])
+}
+
+describe('vocabulario de la interfaz (ui-language)', () => {
+  it('no queda "bitácora", "cabos sueltos" ni "vencid-" en el texto visible de src', () => {
+    const hallazgos: string[] = []
+    for (const file of sourceFiles(SRC)) {
+      if (!file.endsWith('.tsx')) continue
+      for (const palabra of buscarVocabularioRetirado(readFileSync(file, 'utf-8'))) {
+        hallazgos.push(`${file.slice(SRC.length + 1).replaceAll('\\', '/')}: "${palabra}"`)
+      }
+    }
+    expect(hallazgos).toEqual([])
+  })
+
+  it('el detector sí atrapa una violación y respeta los valores congelados', () => {
+    expect(buscarVocabularioRetirado('<p>Guardar en bitácora</p>')).toEqual(['bitácora'])
+    expect(buscarVocabularioRetirado('<p>— sin cabos sueltos —</p>')).toHaveLength(1)
+    expect(buscarVocabularioRetirado('<p>las tarjetas vencidas</p>')).toHaveLength(1)
+    expect(buscarVocabularioRetirado("const R = { vencido: 0 }; x === 'vencido'; // vencido")).toEqual([])
+    expect(buscarVocabularioRetirado('<i className="urgencia-vencido" /> copiarBitacora /bitacora')).toEqual([])
+  })
+})
+
+// Pasada independiente del tester (modo B), tarea 5.4: bordes de la lista negra de vocabulario.
+// QUÉ: "vencido" como VALOR de datos no es falso positivo; "Bitácora" en atributos visibles
+// (aria-label, title, placeholder, alt) sí se detecta. POR QUÉ: la red debe cubrir el texto que
+// lee un lector de pantalla, no solo el que se ve en pantalla.
+describe('vocabulario de la interfaz — bordes de la lista negra', () => {
+  it('no marca "vencido" como valor de datos (comillas simples, dobles, plantilla, clave, comparación)', () => {
+    expect(buscarVocabularioRetirado(`const u = x.reviewUrgency === "vencido"`)).toEqual([])
+    expect(buscarVocabularioRetirado('const u = `vencido`')).toEqual([])
+    expect(buscarVocabularioRetirado("const m: Record<string, string> = { vencido: 'x', aTiempo: 'y' }")).toEqual([])
+    expect(buscarVocabularioRetirado("<li className={`urgencia-${u}`} data-u='vencido' />")).toEqual([])
+  })
+
+  it('no marca identificadores que contienen la palabra pegada a otras letras', () => {
+    expect(buscarVocabularioRetirado('const materiaVencida = copiarBitacora(); const noVencido = 1')).toEqual([])
+  })
+
+  it('sí marca "Bitácora" en aria-label, title, placeholder y alt', () => {
+    for (const attr of ['aria-label', 'title', 'placeholder', 'alt']) {
+      expect(buscarVocabularioRetirado(`<input ${attr}="Abrir Bitácora" />`), attr).toEqual(['Bitácora'])
+    }
+  })
+
+  it('sí marca el vocabulario retirado dentro de una expresión de plantilla o de cadena JSX', () => {
+    expect(buscarVocabularioRetirado('<button aria-label={`Ver bitácora de ${n}`} />')).toHaveLength(1)
+    expect(buscarVocabularioRetirado("<p>{'Tienes cabos sueltos'}</p>")).toHaveLength(1)
+  })
+
+  it('un comentario con la palabra retirada no cuenta, pero el texto de la misma línea sí', () => {
+    expect(buscarVocabularioRetirado('const a = 1 // la bitácora vieja')).toEqual([])
+    expect(buscarVocabularioRetirado('<p>Bitácora</p> // comentario')).toEqual(['Bitácora'])
+  })
+
+  // LIMITACIÓN conocida (reportada, no corregida): sinValoresCongelados borra toda cadena exacta
+  // 'vencido' aunque sea TEXTO visible (p. ej. title="vencido" o {'vencido'} como etiqueta), así que
+  // ahí hay un falso negativo. Se fija el comportamiento real para que un cambio sea consciente.
+  it('(documenta) un atributo visible con el texto exacto "vencido" NO se detecta (falso negativo)', () => {
+    expect(buscarVocabularioRetirado('<span title="vencido" />')).toEqual([])
+  })
+
+  // Sin tilde la palabra no se detecta: "Bitacora" visible pasaría. Es deliberado (D8: /bitacora es
+  // ruta congelada), pero deja fuera un texto mal escrito. Se documenta.
+  it('(documenta) "Bitacora" sin tilde no se detecta', () => {
+    expect(buscarVocabularioRetirado('<p>Bitacora</p>')).toEqual([])
+  })
+})

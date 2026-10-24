@@ -74,7 +74,7 @@ export function ActionItemTask({ topicId, subject = 'este tema' }: Props) {
     <div className="pendientes-tarea">
       <p className="muted etiqueta-seccion"><PendingIcon className="icon" aria-hidden="true" /> Pendientes de {subject}:</p>
 
-      {abiertos.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
+      {abiertos.length === 0 && <span className="muted">— sin pendientes abiertos —</span>}
       <ul className="lista-pendientes">
         {abiertos.map((p) => (
           <li key={p.id}>

@@ -156,7 +156,7 @@ export function PendingClosurePhase({ pendiente, onResuelto }: Props) {
             {isWork ? (
               <button onClick={() => setCreandoNota(true)}>
                 <ClosureIcon className="icon" aria-hidden="true" /> Cerrar el bloque
-                <span className="muted">¿Lograste el objetivo? + bitácora</span>
+                <span className="muted">¿Lograste el objetivo? + registro</span>
               </button>
             ) : (
               <button onClick={() => setCreandoNota(true)}>
