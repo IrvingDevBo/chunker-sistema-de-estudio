@@ -30,15 +30,5 @@ export const plansService = {
     await axiosClient.delete(`/plans/${id}`)
   },
 }
-
-/** Fecha local "YYYY-MM-DD" desplazada `dias` (0 = hoy, 1 = mañana). */
-export function localDate(dias = 0): string {
-  const d = new Date()
-  d.setDate(d.getDate() + dias)
-  // toLocaleDateString con formato ISO manual para evitar el corrimiento de
-  // zona horaria que introduce toISOString() (que trabaja en UTC).
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
+// La clave "AAAA-MM-DD" del día local vive ahora en shared/dates (localDateKey):
+// un único punto de verdad para fechas (polish-ui-and-ux, design D2).

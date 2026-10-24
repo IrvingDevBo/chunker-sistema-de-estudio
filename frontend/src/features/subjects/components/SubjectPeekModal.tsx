@@ -7,6 +7,8 @@ import { videosService } from '../../videos/services/videosService'
 import type { NotaSinTarjetas } from '../../study/types'
 import type { Subject } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
+import { formatDate } from '../../../shared/dates/dates'
+import { NoteIcon, ReviewIcon } from '../../../shared/icons'
 
 interface Props {
   subject: Subject
@@ -52,7 +54,6 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
   const unclosedByTopic: Record<string, number> = {}
   for (const n of notesWithoutCards) unclosedByTopic[n.topicId] = (unclosedByTopic[n.topicId] ?? 0) + 1
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'UTC' })
 
   return (
     <div className="peek-backdrop" data-testid="peek-backdrop" onClick={onClose}>
@@ -69,12 +70,12 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
         <div className="peek-retomar">
           <p className="muted"><strong>Para retomar</strong></p>
           {subject.reviewsDue > 0 ? (
-            <p className="peek-pendiente">🔁 {subject.reviewsDue} para repasar hoy</p>
+            <p className="peek-pendiente"><ReviewIcon className="icon" aria-hidden="true" /> {subject.reviewsDue} para repasar hoy</p>
           ) : subject.nextReview ? (
             <p>próximo repaso: {formatDate(subject.nextReview)}</p>
           ) : null}
           {notesWithoutCards.length > 0 && (
-            <p className="peek-pendiente">📝 {pluralize(notesWithoutCards.length, 'nota sin tarjetas', 'notas sin tarjetas')}</p>
+            <p className="peek-pendiente"><NoteIcon className="icon" aria-hidden="true" /> {pluralize(notesWithoutCards.length, 'nota sin tarjetas', 'notas sin tarjetas')}</p>
           )}
           {subject.lastActivity ? (
             <p>

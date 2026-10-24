@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { formatDateTime } from '../../../shared/dates/dates'
 import { notesService } from '../services/notesService'
 import type { Note, VaultExportResult } from '../types'
 
@@ -57,7 +58,7 @@ export function VaultExportButton({ nota, onCambio }: Props) {
       {estado === 'AlDia' && (
         <span className="muted">
           ✓ en el vault
-          {nota.vaultExportedAt && ` (${new Date(nota.vaultExportedAt).toLocaleString()})`}
+          {nota.vaultExportedAt && ` (${formatDateTime(nota.vaultExportedAt)})`}
         </span>
       )}
 

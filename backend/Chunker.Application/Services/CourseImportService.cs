@@ -31,15 +31,22 @@ public class CourseImportService : ICourseImportService
     private readonly IRepository<Card> _cards;
     private readonly IRepository<ReviewSchedule> _schedules;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly TimeZoneInfo _localZone;
 
+    // localZone: la zona del usuario para fijar la medianoche LOCAL del primer repaso.
+    // POR QUÉ opcional: en producción no se registra en DI y vale TimeZoneInfo.Local (el
+    // servicio corre en la máquina de Irving); los tests pasan una zona fija y no dependen
+    // de dónde se ejecuta la suite.
     public CourseImportService(
         IRepository<Subject> subjects,
         IRepository<Topic> topics,
         IRepository<Note> notes,
         IRepository<Card> cards,
         IRepository<ReviewSchedule> schedules,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        TimeZoneInfo? localZone = null)
     {
+        _localZone = localZone ?? TimeZoneInfo.Local;
         _subjects = subjects;
         _topics = topics;
         _notes = notes;
@@ -114,16 +121,30 @@ public class CourseImportService : ICourseImportService
         var resolvedTopics = (await _topics.ListAsync(t => t.SubjectId == subject.Id, ct)).ToList();
 
         // Primer repaso ANCLADO a fecha-estudio + primer intervalo SM-2 (= 1 día, D2),
-        // interpretado como medianoche UTC. Solo se calcula en Estudio (tiene StudyDate).
+        // a la medianoche LOCAL de ese día, convertida a UTC para guardarla como el resto
+        // de los instantes. Solo se calcula en Estudio (tiene StudyDate).
+        // POR QUÉ local (polish-ui-and-ux, design D2): la fecha-estudio es un día del
+        // calendario del usuario. Antes se guardaba la medianoche UTC y "se veía bien" solo
+        // porque el navegador leía el ISO sin Z como hora local; con las fechas ya marcadas
+        // en UTC, esa medianoche UTC se mostraría como el día ANTERIOR en UTC-4.
         // POR QUÉ +1 día y no la fecha pelada ni "todo vencido hoy" (LHTL / anti-ilusión):
         // la exposición inicial ya ocurrió al estudiar offline (equivale al repaso del alta
         // normal, que cae "hoy"); el primer repaso ESPACIADO es el día siguiente. Anclarlo a
         // la fecha de subida perdería el espaciado real; volcarlo todo como vencido fabricaría
         // urgencia falsa. Con Repetitions=0 (ver Sm2Scheduler) solo se mueve CUÁNDO asoma la
         // tarjeta, sin inventar historial.
-        var firstReview = isStudy
-            ? parsed.StudyDate!.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
-            : default;
+        // QUÉ: si esa medianoche local NO existe (zonas como Cuba/Chile adelantan el reloj a las
+        // 00:00), se usa el primer instante válido del día (+1 h) en vez de convertirla tal cual.
+        // POR QUÉ: ConvertTimeToUtc lanza ArgumentException con una hora inexistente y una
+        // importación no debe caerse por una rareza del horario de verano; 1 h de diferencia
+        // es irrelevante para "el día siguiente".
+        var firstReview = default(DateTime);
+        if (isStudy)
+        {
+            var nextMidnight = parsed.StudyDate!.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            if (_localZone.IsInvalidTime(nextMidnight)) nextMidnight = nextMidnight.AddHours(1);
+            firstReview = TimeZoneInfo.ConvertTimeToUtc(nextMidnight, _localZone);
+        }
 
         foreach (var pt in parsed.Topics)
         {

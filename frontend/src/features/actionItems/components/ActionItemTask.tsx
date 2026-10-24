@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { formatDate } from '../../../shared/dates/dates'
 import { actionItemsService } from '../services/actionItemsService'
 import type { ActionItem } from '../types'
+import { DoneIcon, PendingIcon } from '../../../shared/icons'
 
 interface Props {
   topicId: string
@@ -70,7 +72,7 @@ export function ActionItemTask({ topicId, subject = 'este tema' }: Props) {
 
   return (
     <div className="pendientes-tarea">
-      <p className="muted etiqueta-seccion">📌 Pendientes de {subject}:</p>
+      <p className="muted etiqueta-seccion"><PendingIcon className="icon" aria-hidden="true" /> Pendientes de {subject}:</p>
 
       {abiertos.length === 0 && <span className="muted">— sin cabos sueltos abiertos —</span>}
       <ul className="lista-pendientes">
@@ -107,12 +109,12 @@ export function ActionItemTask({ topicId, subject = 'este tema' }: Props) {
 
       {resueltos.length > 0 && (
         <details className="pendientes-resueltos">
-          <summary className="muted">✅ {resueltos.length} resueltos</summary>
+          <summary className="muted"><DoneIcon className="icon" aria-hidden="true" /> {resueltos.length} resueltos</summary>
           <ul className="lista-pendientes">
             {resueltos.map((p) => (
               <li key={p.id} className="resuelto">
                 <span>{p.text}</span>
-                <span className="muted"> · {new Date(p.resolvedAt!).toLocaleDateString()}</span>
+                <span className="muted"> · {formatDate(p.resolvedAt!)}</span>
               </li>
             ))}
           </ul>

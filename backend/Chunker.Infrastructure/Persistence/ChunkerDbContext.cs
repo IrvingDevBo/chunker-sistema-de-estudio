@@ -464,4 +464,35 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
                   .OnDelete(DeleteBehavior.Cascade);
         });
     }
+
+    /// <summary>
+    /// CONCEPTO: convenciones de modelo (pre-convention configuration) + ValueConverter.
+    /// Una regla que aplica a TODAS las propiedades de un tipo se declara una sola vez
+    /// aquí, en lugar de repetir <c>HasConversion</c> en cada entidad.
+    ///
+    /// POR QUÉ (polish-ui-and-ux, design D2): todas las entidades guardan instantes UTC
+    /// (<c>DateTime.UtcNow</c>), pero SQLite no guarda la zona y EF los devolvía con
+    /// <c>DateTimeKind.Unspecified</c>. Sin la marca, System.Text.Json los serializaba
+    /// sin <c>Z</c> y el navegador los leía como hora LOCAL (una nota de las 20:30 en
+    /// UTC-4 aparecía con la fecha del día siguiente). Marcar el Kind al LEER corrige el
+    /// origen: el JSON sale con <c>Z</c> y las comparaciones del servidor también son UTC.
+    /// La escritura queda igual, así que no cambian ni el esquema ni los datos guardados.
+    /// Los DTOs del puente usan DateTimeOffset/DateOnly: este conversor no los toca.
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcKindDateTimeConverter>();
+        // EF no invoca el conversor con null: la misma clase sirve para DateTime?.
+        configurationBuilder.Properties<DateTime?>().HaveConversion<UtcKindDateTimeConverter>();
+    }
+
+    /// <summary>
+    /// Escribe el valor tal cual y, al leer, lo marca como UTC (sin desplazar la hora).
+    /// </summary>
+    private sealed class UtcKindDateTimeConverter : ValueConverter<DateTime, DateTime>
+    {
+        public UtcKindDateTimeConverter()
+            : base(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc)) { }
+    }
 }

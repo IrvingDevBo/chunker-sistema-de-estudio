@@ -6,6 +6,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Note } from '../types'
+import { formatDateTime } from '../../../shared/dates/dates'
 
 const exportToVault = vi.fn()
 const getByTopic = vi.fn()
@@ -53,7 +54,7 @@ describe('VaultExportButton: estados (6.1)', () => {
   it('al día: muestra "✓ en el vault" con la fecha y NO ofrece exportar', async () => {
     await renderBoton({ ...nota, vaultStatus: 'AlDia', vaultExportedAt: '2026-10-20T10:00:00Z' })
     expect(screen.getByText(/✓ en el vault/)).toBeInTheDocument()
-    expect(screen.getByText(new Date('2026-10-20T10:00:00Z').toLocaleString(), { exact: false })).toBeInTheDocument()
+    expect(screen.getByText(formatDateTime('2026-10-20T10:00:00Z'), { exact: false })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Exportar al vault|Reexportar/ })).toBeNull()
   })
 

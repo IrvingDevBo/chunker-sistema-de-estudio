@@ -52,8 +52,13 @@ public class StatsRepository : IStatsRepository
         var totalNotas = await _context.Notes.CountAsync(ct);
         var totalTarjetas = await _context.Cards.CountAsync(ct);
 
+        // Repasos pendientes = mismo predicado que la cola sin filtro
+        // (CardRepository.CountDueAsync) y que ReviewsDue por materia: solo
+        // tarjetas APROBADAS y vencidas. POR QUÉ: una tarjeta en práctica todavía
+        // no entró a la retención (scoped-review); contarla aquí hacía que el
+        // tablero dijera 5 mientras la cola entregaba 4 (polish-ui-and-ux, D3).
         var repasosPendientes = await _context.ReviewSchedules
-            .CountAsync(s => s.NextReview <= nowUtc, ct);
+            .CountAsync(s => s.NextReview <= nowUtc && s.Card!.ApprovedAt != null, ct);
 
         var repasosHechosHoy = await _context.ReviewLogs
             .CountAsync(l => l.Date.Date == hoy, ct);

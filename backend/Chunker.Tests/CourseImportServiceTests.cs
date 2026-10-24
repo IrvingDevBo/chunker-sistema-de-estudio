@@ -29,10 +29,12 @@ public class CourseImportServiceTests
         public FakeUnitOfWork UnitOfWork { get; } = new();
         public CourseImportService Servicio { get; }
 
-        public Escenario()
+        // Por defecto la zona UTC: los demás casos comparan contra DateTime.UtcNow.Date y
+        // así no dependen de la zona horaria de la máquina que corre la suite.
+        public Escenario(TimeZoneInfo? zonaLocal = null)
         {
             Servicio = new CourseImportService(
-                Subjects, Topics, Notes, Cards, Schedules, UnitOfWork);
+                Subjects, Topics, Notes, Cards, Schedules, UnitOfWork, zonaLocal ?? TimeZoneInfo.Utc);
         }
 
         /// <summary>Verdadero si NO se agregó NADA a ningún repositorio.</summary>
@@ -369,21 +371,25 @@ public class CourseImportServiceTests
     // ---------- Backdating: valor EXACTO del primer repaso ----------
 
     [Fact]
-    public async Task Backdating_Ancla_NextReview_A_Fecha_Estudio_Mas_Un_Dia_A_Medianoche_Utc()
+    public async Task Backdating_Ancla_NextReview_A_Medianoche_Local_Del_Dia_Siguiente_Expresada_En_Utc()
     {
-        var esc = new Escenario();
-        // fecha-estudio = hace 3 días. Primer repaso esperado = fecha-estudio + 1 día,
-        // a medianoche UTC (00:00:00), con Kind = Utc.
+        // Zona fija UTC-4: el test no depende de la zona de la máquina que lo corre.
+        var utcMenos4 = TimeZoneInfo.CreateCustomTimeZone(
+            "[TEST] UTC-4", TimeSpan.FromHours(-4), "[TEST] UTC-4", "[TEST] UTC-4");
+        var esc = new Escenario(utcMenos4);
+        // fecha-estudio D = hace 3 días. Primer repaso esperado = medianoche LOCAL de D+1,
+        // que en UTC-4 son las 04:00 UTC de D+1 (change polish-ui-and-ux, design D2).
         var fechaEstudio = DateTime.UtcNow.Date.AddDays(-3);
         var md = CursoDeUnaTarjeta("[TEST] Exacto", fechaEstudio.ToString("yyyy-MM-dd"));
 
         await esc.Servicio.ImportCourseAsync(md);
 
         var agenda = Assert.Single(esc.Schedules.Items);
-        var esperado = fechaEstudio.AddDays(1); // medianoche del día siguiente al estudio
+        var esperado = DateTime.SpecifyKind(fechaEstudio.AddDays(1).AddHours(4), DateTimeKind.Utc);
         Assert.Equal(esperado, agenda.NextReview);
-        Assert.Equal(new TimeSpan(0, 0, 0), agenda.NextReview.TimeOfDay); // medianoche exacta
         Assert.Equal(DateTimeKind.Utc, agenda.NextReview.Kind);
+        // Vista en la hora local del usuario, cae a la medianoche del día siguiente al estudio.
+        Assert.Equal(fechaEstudio.AddDays(1), TimeZoneInfo.ConvertTimeFromUtc(agenda.NextReview, utcMenos4));
         // Semilla SM-2 sin historial fabricado.
         Assert.Equal(2.5, agenda.EaseFactor, 2);
         Assert.Equal(0, agenda.Interval);
