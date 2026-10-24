@@ -34,6 +34,21 @@ export interface DueCard {
   competenceIllusion: boolean
   /** Fase 7.5: analogía opcional; se revela colapsada tras la respuesta. */
   metaphor: string | null
+  /**
+   * polish-ui-and-ux (D4): tarjeta con menos de 3 repeticiones de repaso. Solo en
+   * ellas el servidor trae `intervalPreview`; en las maduras sería ruido.
+   */
+  isNew: boolean
+  /** Días hasta el próximo repaso con cada calificación (SM-2 real, calculado en el servidor). */
+  intervalPreview: IntervalPreview | null
+}
+
+/** Espejo de IntervalPreviewDto. */
+export interface IntervalPreview {
+  again: number
+  hard: number
+  good: number
+  easy: number
 }
 
 /** Las 4 respuestas de autoevaluación (PRD §5.4). */

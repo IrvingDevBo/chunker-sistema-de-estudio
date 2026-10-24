@@ -149,8 +149,49 @@ public class CardService : ICardService
                 c.Note?.Topic?.Subject?.Name ?? "",
                 c.Note?.Topic?.Subject?.Color,
                 recientes.TryGetValue(c.Id, out var lista) && IllusionDetector.IsIllusion(lista),
-                c.Metaphor))
+                c.Metaphor,
+                IsNewCard(c.Schedule),
+                BuildPreview(c.Schedule)))
             .ToList();
+    }
+
+    /// <summary>
+    /// Umbral de "tarjeta nueva" para el intervalo previsto (design D4): menos de 3
+    /// repeticiones de repaso. Cubre las primeras calificaciones, cuando los
+    /// intervalos son cortos y es donde más se aprende a calibrar.
+    /// </summary>
+    private const int NewCardThreshold = 3;
+
+    private static bool IsNewCard(ReviewSchedule? schedule) =>
+        schedule is not null && schedule.Repetitions < NewCardThreshold;
+
+    /// <summary>
+    /// QUÉ: calcula el intervalo de cada calificación clonando la agenda y aplicando
+    /// Sm2Scheduler.Apply sobre la copia. POR QUÉ: reusar la función pura garantiza que
+    /// lo previsto coincide con lo que pasa al calificar, y la copia evita mutar la
+    /// agenda real. Devuelve null si la tarjeta no es nueva.
+    /// </summary>
+    private static IntervalPreviewDto? BuildPreview(ReviewSchedule? schedule)
+    {
+        if (!IsNewCard(schedule)) return null;
+        var now = DateTime.UtcNow;
+
+        int IntervalFor(Grade grade)
+        {
+            var clone = new ReviewSchedule
+            {
+                Interval = schedule!.Interval,
+                EaseFactor = schedule.EaseFactor,
+                Repetitions = schedule.Repetitions,
+                NextReview = schedule.NextReview
+            };
+            Sm2Scheduler.Apply(clone, grade, now);
+            return clone.Interval;
+        }
+
+        return new IntervalPreviewDto(
+            IntervalFor(Grade.Again), IntervalFor(Grade.Hard),
+            IntervalFor(Grade.Good), IntervalFor(Grade.Easy));
     }
 
     public Task<int> CountDueAsync(CancellationToken ct = default) =>

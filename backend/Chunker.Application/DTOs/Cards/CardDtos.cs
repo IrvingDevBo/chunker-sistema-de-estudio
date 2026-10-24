@@ -45,7 +45,18 @@ public record DueCardDto(
     bool CompetenceIllusion = false,
     // Fase 7.5: la metáfora se muestra SOLO tras revelar la respuesta, y colapsada
     // (verla antes sería una pista gratis que arruina el recuerdo activo).
-    string? Metaphor = null);
+    string? Metaphor = null,
+    // polish-ui-and-ux (D4): parámetros OPCIONALES al final para que StudyService
+    // (intercalar) siga construyendo el DTO sin cambios.
+    // QUÉ: IsNew marca la tarjeta con pocas repeticiones; IntervalPreview trae los
+    // días que tendría el próximo repaso con cada calificación (solo si es nueva).
+    // POR QUÉ: ver el intervalo en las primeras repeticiones ayuda a calibrar la
+    // autoevaluación (LHTL); en las maduras sería ruido.
+    bool IsNew = false,
+    IntervalPreviewDto? IntervalPreview = null);
+
+/// <summary>Días hasta el próximo repaso según cada calificación (calculados con SM-2 real).</summary>
+public record IntervalPreviewDto(int Again, int Hard, int Good, int Easy);
 
 /// <summary>Autoevaluación: "otraVez" | "dificil" | "bien" | "facil".</summary>
 public record ReviewRequestDto(string Grade);
