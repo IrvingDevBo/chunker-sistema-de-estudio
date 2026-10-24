@@ -82,6 +82,19 @@
 
 ## Huecos conocidos
 
+- **Deuda anotada al cerrar polish-ui-and-ux (fuera de su alcance):**
+  - Sin remoto/GitHub configurado en el repo: los commits solo viven en local.
+  - `npm audit` reporta 8 vulnerabilidades altas en el frontend; revisar antes de exponer nada.
+  - `scripts/build-web.ps1` imprime OK aunque falle `npm run build`: no revisa `$LASTEXITCODE` (`$ErrorActionPreference = "Stop"` no atrapa el código de salida de un ejecutable nativo).
+  - `StatsRepository.GetStatsAsync` corta el día a medianoche UTC en hoy/racha/pomodorosHoy/pomodorosSemana/repasosHechosHoy (a las 20:00 en UTC-4 ya cuenta como mañana).
+  - `CourseImportService` (línea ~62) valida "fecha-estudio no futura" con `DateTime.UtcNow`: de noche en UTC-4 acepta la fecha de mañana local.
+  - Tarjetas importadas antes del cambio con medianoche UTC se ven un día antes (cosmético; sin migración).
+  - El menú "Más" de la barra no se cierra con Escape ni con clic fuera.
+  - El aviso de tamaño de ronda en Practicar no deshabilita "Empezar ronda".
+  - Carrera de carga de temas al cambiar de materia en `LibraryPage` y `SetupForm`: una respuesta tardía pisa los temas de la materia actual (documentado con `it.fails` en `LibraryPage.bordes.test.tsx` y `SetupForm.bordes.test.tsx`; al corregirlo, pasarlos a `it`). Además, `updateNote` de `LibraryPage` relee sin ese guard.
+  - `tone.test.ts`: el voseo fuera de la lista cerrada (vení, decime, ponete, dale…) pasa sin aviso.
+  - Sugerencias del tutor de polish-ui-and-ux: microtexto "Intenta recordarla primero" y botón "Ocultar" en Mostrar respuesta de la Biblioteca; decidir (y anotar en `design.md`) si la barra de navegación se ve en Repaso/Practicar/Intercalar; exigir fase conocida en el `hidden` de `StudyPage` (hoy la barra queda oculta sin salida si llega una fase desconocida); ampliar el texto de `ReviewLaunchPage` con "evita repetir en piloto automático"; ignorar `event.repeat` en los atajos de teclado. (Verificado en navegador: los tooltips de dificultad y la etiqueta de minutos siguen en `SetupForm`.)
+  - Hallazgos de la verificación en navegador, anteriores a este change: (1) `.nota-cabecera:hover` pierde contra `button:hover:not(:disabled)` por especificidad, y en la Biblioteca el hover deja texto oscuro sobre teal oscuro (bajo contraste); (2) cancelar la sesión en foco limpia el estado local pero el servidor conserva el pomodoro abierto, y al volver a `/estudiar` aparece "pomodoro en curso en otro dispositivo", luego "pomodoro sin cerrar".
 - No hay UI para **borrar/renombrar temas** (solo crear y fijar dificultad). *(Hueco funcional real; candidato a pulido cuando toque.)*
 - **Re-importar la evaluación de Claude** de una ronda (parsear su feedback de vuelta) — quedó fuera de la Fase 6 a propósito. *Revisado 2026-10-16: pasa a ser el Change 3 de la Prioridad 1 (el lazo con la IA), con formato y riesgos ya definidos. Deja de ser un hueco pasivo.*
 - **Evento de Google Calendar por tarjeta, no por tema** (hallado 2026-10-16). `CalendarSynchronizer` crea **un evento por tarjeta** dentro de la ventana de 14 días, así que 47 vencidas son 47 eventos. Idea de Irving: un evento por **tema o materia** con la fecha más próxima de sus tarjetas, que es cómo ya funcionan las sugerencias del puente (`SuggestionService` arma `"Repasar {N} tarjetas de {tema}"`). Coherente con la regla del contrato de mostrar "un número a triar, nunca una lista de 47 ítems que abrume". Toca la Fase 9; candidato propio.

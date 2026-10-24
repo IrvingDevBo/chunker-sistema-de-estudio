@@ -937,3 +937,42 @@ señalaba métricas/racha/puente) — hay que auditar TODO lector del campo viej
 los que viven en el mismo servicio y no en una capa de reporting. Un `grep` de
 `CompletedAt` sobre `Chunker.Application`/`Chunker.Infrastructure` antes de cerrar la
 fase es más barato que depender de que el tester lo encuentre.
+
+## Novedades — polish-ui-and-ux
+
+**Notas de toda una materia, con el nombre del tema** (`GET /api/subjects/{id}/notes`).
+Alimenta la Biblioteca cuando se filtra solo por materia. Devuelve `NoteDto[]`; cada nota
+trae `topicName` (en las demás rutas de notas ese campo va `null`).
+```bash
+# $TOK = token del login (ver sección 5); $SUBJECT = id de una materia
+curl -s http://localhost:5226/api/subjects/$SUBJECT/notes -H "Authorization: Bearer $TOK"
+# → [{"id":"...","title":"...","topicName":"[TEST] Tema", "createdAt":"2026-10-24T00:30:00Z", ...}]
+# materia inexistente → 404
+```
+
+**Cola de repaso** (`GET /api/reviews/due`): cada tarjeta suma dos campos (camelCase en el JSON).
+- `isNew` (`bool`): tarjeta con pocas repeticiones.
+- `intervalPreview` (`{ again, hard, good, easy }`, días hasta el próximo repaso según cada
+  calificación): solo viene si `isNew` es `true`; en las maduras es `null`.
+```bash
+curl -s http://localhost:5226/api/reviews/due -H "Authorization: Bearer $TOK"
+# → [{"cardId":"...","isNew":true,"intervalPreview":{"again":0,"hard":1,"good":1,"easy":2}, ...}]
+```
+
+**Campos nuevos en DTOs existentes** (aditivos, con valor por defecto; no rompen a quien ya los lee):
+- `HardStartTopicDto` (temas sugeridos para empezar por lo difícil): `cards` (total de tarjetas
+  del tema) y `cardsInPractice` (las que siguen sin aprobar). Practicar los usa para el chip
+  "aprobado" / "N en práctica" y para avisar si la ronda pedida supera lo disponible.
+- `NoteDto.topicName`: solo lo rellena `GET /api/subjects/{id}/notes`.
+
+**Fechas en UTC con `Z`.** Todo `DateTime` que sale de la API se serializa como instante UTC
+(`2026-10-24T00:30:00Z`), gracias a un conversor de EF (`UtcKindDateTimeConverter` en
+`ChunkerDbContext`) que marca el `Kind` al leer. El frontend las convierte a hora local en
+`shared/dates/dates.ts`. Los DTOs del puente (`DateTimeOffset`/`DateOnly`) NO cambian de formato.
+Verificación sin levantar el servidor (usa la fábrica en memoria de los tests):
+```powershell
+cd backend
+dotnet test Chunker.Tests --filter "FullyQualifiedName~UtcDateTime|FullyQualifiedName~SubjectNotesEndpoint|FullyQualifiedName~CardDueIntervalPreview|FullyQualifiedName~TopicCardsInPractice"
+# → Correctas: 14
+```
+La verificación de estos `curl` contra la base aislada `:5226` queda para la tarea 14.2.
