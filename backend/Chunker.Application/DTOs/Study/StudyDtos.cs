@@ -10,7 +10,12 @@ public record HardStartTopicDto(
     Guid SubjectId,
     string SubjectName,
     int? Difficulty,
-    int Notes);
+    int Notes,
+    // polish-ui-and-ux D14 (QUÉ): total de tarjetas del tema y cuántas siguen en práctica.
+    // POR QUÉ: Practicar muestra "aprobado"/"N en práctica" y avisa si la ronda pedida
+    // supera las tarjetas disponibles. Opcionales al final: no rompen a quien ya construía el DTO.
+    int Cards = 0,
+    int CardsInPractice = 0);
 
 /// <summary>
 /// Sesión intercalada (interleaving real, ficha 7): la lista de temas que se

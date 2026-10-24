@@ -64,7 +64,10 @@ public class StudyRepository : IStudyRepository
                 t.SubjectId,
                 SubjectName = t.Subject!.Name,
                 Dificultad = t.Difficulty,
-                Notes = t.Notes.Count
+                Notes = t.Notes.Count,
+                // Conteos en SQL (subconsultas), sin traer tarjetas: EN PRÁCTICA = ApprovedAt nulo.
+                Cards = t.Notes.SelectMany(n => n.Cards).Count(),
+                InPractice = t.Notes.SelectMany(n => n.Cards).Count(c => c.ApprovedAt == null)
             })
             // Dificultad desc con NULLS al final: se ordena primero por "tiene
             // dificultad" y luego por el valor.
@@ -74,7 +77,7 @@ public class StudyRepository : IStudyRepository
             .ToListAsync(ct);
 
         return raw
-            .Select(t => new HardStartTopicDto(t.Id, t.Name, t.SubjectId, t.SubjectName, t.Dificultad, t.Notes))
+            .Select(t => new HardStartTopicDto(t.Id, t.Name, t.SubjectId, t.SubjectName, t.Dificultad, t.Notes, t.Cards, t.InPractice))
             .ToList();
     }
 

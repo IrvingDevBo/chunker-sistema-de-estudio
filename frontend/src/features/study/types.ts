@@ -8,6 +8,10 @@ export interface HardStartTopic {
   subjectName: string
   difficulty: number | null
   notes: number
+  /** polish-ui-and-ux D14: total de tarjetas del tema (opcional: fixtures viejos no lo traen). */
+  cards?: number
+  /** Tarjetas del tema aún EN PRÁCTICA (sin aprobar); 0 con cards > 0 = tema aprobado. */
+  cardsInPractice?: number
 }
 
 /** Espejo de InterleavedSessionDto (5.4c): temas mezclados + tarjetas ya alternadas. */
