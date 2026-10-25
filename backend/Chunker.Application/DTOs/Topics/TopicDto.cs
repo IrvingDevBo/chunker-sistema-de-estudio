@@ -13,4 +13,7 @@ public record TopicDto(
     // change separar-practica-y-repaso-espaciado: cuántas tarjetas del tema están
     // EN PRÁCTICA (sin aprobar). Hace visible que hay material esperando aprobación.
     // Opcional al final para no romper a quien construye el DTO a mano.
-    int CardsInPractice = 0);
+    int CardsInPractice = 0,
+    // A2f (spec connection-questions): el tema "Conexiones y escenarios". La UI muestra un texto
+    // explicativo al abrirlo. Opcional al final por el mismo motivo.
+    bool IsConnections = false);

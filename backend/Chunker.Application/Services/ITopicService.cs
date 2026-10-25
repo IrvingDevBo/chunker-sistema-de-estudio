@@ -15,4 +15,10 @@ public interface ITopicService
 
     /// <summary>Devolver un tema a la práctica: sus tarjetas vuelven a práctica sin perder agenda ni historial.</summary>
     Task ReturnToPracticeAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>
+    /// Devuelve el id del tema "Conexiones y escenarios" de la materia, creándolo si no existe (A2f,
+    /// spec connection-questions). Lo reconoce por la marca interna, no por el nombre; nunca crea dos.
+    /// </summary>
+    Task<Guid> GetOrCreateConnectionsTopicAsync(Guid subjectId, CancellationToken ct = default);
 }

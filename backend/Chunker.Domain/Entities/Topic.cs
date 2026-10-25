@@ -29,6 +29,13 @@ public class Topic : Entity
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// Marca el tema "Conexiones y escenarios" de la materia (A2f, spec connection-questions). Chunker lo
+    /// crea la primera vez que hace falta y lo reconoce por ESTA marca, no por su nombre: si el usuario lo
+    /// renombra, sigue siendo ese tema. Default <c>false</c>; a lo sumo uno por materia.
+    /// </summary>
+    public bool IsConnections { get; set; }
+
     public ICollection<Note> Notes { get; set; } = new List<Note>();
 
     /// <summary>Fase 8.3: pendientes anclados a este tema/tarea (cascada: son sub-ítems suyos).</summary>

@@ -12,7 +12,7 @@ namespace Chunker.Application.Mappings;
 public static class Phase1Mappings
 {
     public static TopicDto ToDto(this Topic t, int cardsInPractice = 0) =>
-        new(t.Id, t.SubjectId, t.Name, t.Difficulty, t.CreatedAt, t.EstimatedTimeMin, cardsInPractice);
+        new(t.Id, t.SubjectId, t.Name, t.Difficulty, t.CreatedAt, t.EstimatedTimeMin, cardsInPractice, t.IsConnections);
 
     public static NoteDto ToDto(this Note n) =>
         new(n.Id, n.TopicId, n.Title, n.Body, n.Metaphor, n.Difficulty, n.CreatedAt, n.UpdatedAt,

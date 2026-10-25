@@ -325,6 +325,17 @@ export function LibraryPage() {
           {error && <p className="error">{error}</p>}
         </section>
 
+        {/* A2f (spec connection-questions): al abrir el tema de conexiones, explicar qué es. */}
+        {topics.find((t) => t.id === topicId)?.isConnections && (
+          <section className="card intro-conexiones" aria-label="Qué es este tema">
+            <p className="muted">
+              <strong>Conexiones y escenarios</strong> reúne preguntas que conectan temas entre sí o los
+              llevan a escenarios reales. Las creas con la IA desde "Crear preguntas de conexión con IA"
+              al armar una práctica.
+            </p>
+          </section>
+        )}
+
         {topicId && notas.length === 0 && !error && (
           <p className="muted centrado-texto">
             Este tema aún no tiene notas. Se crean estudiando: <Link to="/estudiar">🍅 empieza un pomodoro</Link>.

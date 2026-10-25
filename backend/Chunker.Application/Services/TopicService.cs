@@ -82,6 +82,29 @@ public class TopicService : ITopicService
         return topic.ToDto();
     }
 
+    public async Task<Guid> GetOrCreateConnectionsTopicAsync(Guid subjectId, CancellationToken ct = default)
+    {
+        if (!await _subjects.ExistsAsync(subjectId, ct))
+            throw new NotFoundException("Materia", subjectId);
+
+        // Se reconoce por la MARCA, no por el nombre: si el usuario lo renombró, sigue siendo este.
+        var existentes = await _topics.ListAsync(t => t.SubjectId == subjectId && t.IsConnections, ct);
+        if (existentes.Count > 0)
+            return existentes[0].Id;
+
+        var topic = new Topic
+        {
+            Id = Guid.NewGuid(),
+            SubjectId = subjectId,
+            Name = "Conexiones y escenarios",
+            IsConnections = true,
+            CreatedAt = DateTime.UtcNow
+        };
+        await _topics.AddAsync(topic, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return topic.Id;
+    }
+
     public async Task<TopicDto> UpdateAsync(Guid id, UpdateTopicDto dto, CancellationToken ct = default)
     {
         await _updateValidator.ValidateAndThrowAsync(dto, ct);

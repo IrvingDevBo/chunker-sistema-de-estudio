@@ -12,6 +12,8 @@ export interface Topic {
    * EN PRÁCTICA (sin aprobar). Hace visible que hay material esperando aprobación.
    */
   cardsInPractice: number
+  /** A2f (spec connection-questions): el tema "Conexiones y escenarios"; la UI muestra un texto al abrirlo. */
+  isConnections?: boolean
 }
 
 export interface CreateTopic {
