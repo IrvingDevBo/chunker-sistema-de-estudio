@@ -154,5 +154,5 @@ public class ReviewMixEdgeTests : IDisposable
     }
 
     private static IReviewMixService Servicio(FakeRepository<Subject> materias, FakeReviewMixRepository mezclas) =>
-        new ReviewMixService(mezclas, materias, new FakeUnitOfWork(), new CreateReviewMixValidator());
+        new ReviewMixService(mezclas, materias, new FakeRepository<Topic>(), new FakeUnitOfWork(), new CreateReviewMixValidator());
 }

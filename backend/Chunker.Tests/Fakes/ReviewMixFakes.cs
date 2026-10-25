@@ -12,4 +12,9 @@ public class FakeReviewMixRepository : FakeRepository<ReviewMix>, IReviewMixRepo
 {
     public Task<List<ReviewMix>> ListWithSubjectsAsync(CancellationToken ct = default)
         => Task.FromResult(Items.OrderBy(m => m.Name).ToList());
+
+    // En memoria devuelve el objeto tal cual se guardó (sus materias/temas ya están en el objeto; en EF
+    // eso lo resuelve el Include, probado contra la base real en los tests de endpoint de temas).
+    public Task<ReviewMix?> GetWithDetailsAsync(Guid id, CancellationToken ct = default)
+        => Task.FromResult(Items.FirstOrDefault(m => m.Id == id));
 }

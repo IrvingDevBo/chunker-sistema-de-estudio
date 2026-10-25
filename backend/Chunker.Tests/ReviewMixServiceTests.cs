@@ -142,6 +142,7 @@ public class ReviewMixServiceTests
     private sealed class Escenario
     {
         private readonly FakeRepository<Subject> _materias = new();
+        private readonly FakeRepository<Topic> _temas = new();
         private readonly FakeReviewMixRepository _mezclas = new();
         private readonly FakeCardRepositoryParaSugerencias _tarjetas = new();
         private readonly FakeUnitOfWork _uow = new();
@@ -177,6 +178,7 @@ public class ReviewMixServiceTests
         public IReviewMixService Servicio() => new ReviewMixService(
             _mezclas,
             _materias,
+            _temas,
             _uow,
             new CreateReviewMixValidator());
     }

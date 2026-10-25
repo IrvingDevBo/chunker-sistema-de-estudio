@@ -9,6 +9,9 @@ namespace Chunker.Application.Interfaces;
 /// </summary>
 public interface IReviewMixRepository : IRepository<ReviewMix>
 {
-    /// <summary>Todas las mezclas (ordenadas por nombre) con su lista de materias cargada.</summary>
+    /// <summary>Todas las mezclas (ordenadas por nombre) con sus materias y sus temas (con su materia) cargados.</summary>
     Task<List<ReviewMix>> ListWithSubjectsAsync(CancellationToken ct = default);
+
+    /// <summary>Una mezcla con sus materias y sus temas (con su materia) cargados, o null.</summary>
+    Task<ReviewMix?> GetWithDetailsAsync(Guid id, CancellationToken ct = default);
 }

@@ -16,10 +16,15 @@ public class CreateReviewMixValidator : AbstractValidator<CreateReviewMixDto>
             .NotEmpty().WithMessage("El nombre de la mezcla es obligatorio.")
             .MaximumLength(100);
 
-        // CONCEPTO: regla de dominio para evitar un caso peligroso. Una mezcla SIN materias, usada como
-        // filtro, se confundiría con "sin filtro" (null/vacío = todas las materias, design D4). Por eso
-        // una mezcla debe elegir al menos una materia.
-        RuleFor(x => x.SubjectIds)
-            .NotEmpty().WithMessage("Una mezcla necesita al menos una materia.");
+        // A1b (spec scoped-review): una mezcla es de MATERIAS XOR de TEMAS. Exactamente una de las dos
+        // listas debe traer ids. Ni vacía (se confundiría con "sin filtro", design D4) ni ambas a la vez.
+        RuleFor(x => x)
+            .Must(x =>
+            {
+                var tieneMaterias = x.SubjectIds is { Count: > 0 };
+                var tieneTemas = x.TopicIds is { Count: > 0 };
+                return tieneMaterias ^ tieneTemas; // XOR: una u otra, no ambas, no ninguna
+            })
+            .WithMessage("Una mezcla debe tener materias O temas, no ambos ni ninguno.");
     }
 }

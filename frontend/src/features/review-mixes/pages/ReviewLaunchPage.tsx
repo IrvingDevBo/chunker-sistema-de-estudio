@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
+import { topicsService } from '../../topics/services/topicsService'
 import { reviewMixesService } from '../services/reviewMixesService'
 import type { ReviewMix } from '../types'
 import { ReviewIcon, TipIcon } from '../../../shared/icons'
@@ -30,6 +31,27 @@ export function ReviewLaunchPage() {
   const [nombre, setNombre] = useState('')
   const [elegidas, setElegidas] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
+  // A1b (spec scoped-review): una mezcla es de materias O de temas.
+  const [tipoMezcla, setTipoMezcla] = useState<'materias' | 'temas'>('materias')
+  const [temasDisponibles, setTemasDisponibles] = useState<{ id: string; name: string; subjectName: string }[]>([])
+  const [temasElegidos, setTemasElegidos] = useState<string[]>([])
+
+  async function elegirTipo(tipo: 'materias' | 'temas') {
+    setTipoMezcla(tipo)
+    if (tipo === 'temas' && temasDisponibles.length === 0) {
+      // Cargar los temas de todas las materias, cada uno con el nombre de su materia.
+      const porMateria = await Promise.all(
+        materias.map(async (s) => (await topicsService.getBySubject(s.id)).map((t) => ({
+          id: t.id, name: t.name, subjectName: s.name,
+        }))),
+      )
+      setTemasDisponibles(porMateria.flat())
+    }
+  }
+
+  function alternarTema(id: string) {
+    setTemasElegidos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
 
   useEffect(() => {
     reviewMixesService.getAll().then(setMezclas).catch((e) => setError(getApiErrorMessage(e)))
@@ -42,17 +64,23 @@ export function ReviewLaunchPage() {
 
   async function crearMezcla(e: FormEvent) {
     e.preventDefault()
-    if (!nombre.trim() || elegidas.length === 0) {
-      setError('Elige un nombre y al menos una materia para la mezcla.')
+    const esTemas = tipoMezcla === 'temas'
+    if (!nombre.trim() || (esTemas ? temasElegidos.length === 0 : elegidas.length === 0)) {
+      setError(esTemas
+        ? 'Elige un nombre y al menos un tema para la mezcla.'
+        : 'Elige un nombre y al menos una materia para la mezcla.')
       return
     }
     setError(null)
     setGuardando(true)
     try {
-      const creada = await reviewMixesService.create({ name: nombre.trim(), subjectIds: elegidas })
+      const creada = await reviewMixesService.create(esTemas
+        ? { name: nombre.trim(), topicIds: temasElegidos }
+        : { name: nombre.trim(), subjectIds: elegidas })
       setMezclas((prev) => [...prev, creada])
       setNombre('')
       setElegidas([])
+      setTemasElegidos([])
       setCreando(false)
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -105,25 +133,29 @@ export function ReviewLaunchPage() {
             <p className="muted">Todavía no tienes mezclas guardadas.</p>
           ) : (
             <ul className="subjects-grid">
-              {mezclas.map((m) => (
-                <li key={m.id} className="subject-card">
-                  <strong>{m.name}</strong>
-                  <span className="muted">
-                    {m.subjectIds.length} {m.subjectIds.length === 1 ? 'materia' : 'materias'}
-                  </span>
-                  <div className="subject-card-acciones">
-                    <Link
-                      to={`/repaso-espaciado?subjects=${m.subjectIds.join(',')}`}
-                      className="boton-link secundario pequeno"
-                    >
-                      ▶ {m.name}
-                    </Link>
-                    <button className="ghost danger pequeno" onClick={() => borrarMezcla(m.id)}>
-                      Eliminar
-                    </button>
-                  </div>
-                </li>
-              ))}
+              {mezclas.map((m) => {
+                // A1b: una mezcla de temas se lanza con ?topics= (NO ?subjects=), para que la cola filtre
+                // por tema y no por materia entera.
+                const esTemas = (m.topics?.length ?? 0) > 0
+                const destino = esTemas
+                  ? `/repaso-espaciado?topics=${m.topics!.map((t) => t.topicId).join(',')}`
+                  : `/repaso-espaciado?subjects=${m.subjectIds.join(',')}`
+                const cuenta = esTemas
+                  ? `${m.topics!.length} ${m.topics!.length === 1 ? 'tema' : 'temas'}`
+                  : `${m.subjectIds.length} ${m.subjectIds.length === 1 ? 'materia' : 'materias'}`
+                return (
+                  <li key={m.id} className="subject-card">
+                    <strong>{m.name}</strong>
+                    <span className="muted">{cuenta}</span>
+                    <div className="subject-card-acciones">
+                      <Link to={destino} className="boton-link secundario pequeno">▶ {m.name}</Link>
+                      <button className="ghost danger pequeno" onClick={() => borrarMezcla(m.id)}>
+                        Eliminar
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
 
@@ -144,19 +176,36 @@ export function ReviewLaunchPage() {
                 placeholder="Nombre de la mezcla (ej. Programación)"
                 maxLength={100}
               />
-              <fieldset className="mezcla-materias">
-                <legend className="muted">Materias</legend>
-                {materias.map((s) => (
-                  <label key={s.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={elegidas.includes(s.id)}
-                      onChange={() => alternarMateria(s.id)}
-                    />
-                    {s.name}
-                  </label>
-                ))}
-              </fieldset>
+              {/* A1b: elegir si la mezcla es de materias o de temas. */}
+              <div className="tipo-mezcla acciones-nota" role="group" aria-label="Tipo de mezcla">
+                <button type="button" className={tipoMezcla === 'materias' ? '' : 'ghost'} aria-pressed={tipoMezcla === 'materias'} onClick={() => elegirTipo('materias')}>
+                  Materias
+                </button>
+                <button type="button" className={tipoMezcla === 'temas' ? '' : 'ghost'} aria-pressed={tipoMezcla === 'temas'} onClick={() => elegirTipo('temas')}>
+                  Temas
+                </button>
+              </div>
+              {tipoMezcla === 'materias' ? (
+                <fieldset className="mezcla-materias">
+                  <legend className="muted">Materias</legend>
+                  {materias.map((s) => (
+                    <label key={s.id} className="check">
+                      <input type="checkbox" checked={elegidas.includes(s.id)} onChange={() => alternarMateria(s.id)} />
+                      {s.name}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <fieldset className="mezcla-temas">
+                  <legend className="muted">Temas (pueden ser de materias distintas)</legend>
+                  {temasDisponibles.map((t) => (
+                    <label key={t.id} className="check">
+                      <input type="checkbox" checked={temasElegidos.includes(t.id)} onChange={() => alternarTema(t.id)} />
+                      {t.subjectName} · {t.name}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <div className="cta-botones">
                 <button type="submit" disabled={guardando}>
                   {guardando ? 'Guardando…' : 'Guardar mezcla'}

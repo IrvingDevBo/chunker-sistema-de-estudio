@@ -18,6 +18,7 @@ public class ReviewMixService : IReviewMixService
 {
     private readonly IReviewMixRepository _mixes;
     private readonly IRepository<Subject> _subjects;
+    private readonly IRepository<Topic> _topics;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateReviewMixDto> _createValidator;
 
@@ -27,11 +28,13 @@ public class ReviewMixService : IReviewMixService
     public ReviewMixService(
         IReviewMixRepository mixes,
         IRepository<Subject> subjects,
+        IRepository<Topic> topics,
         IUnitOfWork unitOfWork,
         IValidator<CreateReviewMixDto> createValidator)
     {
         _mixes = mixes;
         _subjects = subjects;
+        _topics = topics;
         _unitOfWork = unitOfWork;
         _createValidator = createValidator;
     }
@@ -40,31 +43,38 @@ public class ReviewMixService : IReviewMixService
     {
         await _createValidator.ValidateAndThrowAsync(dto, ct);
 
-        // CONCEPTO: la clave compuesta (ReviewMixId, SubjectId) de la puente no admite repetidos, así que
-        // se deduplican los ids antes de guardar.
-        var ids = dto.SubjectIds.Distinct().ToList();
+        var mezcla = new ReviewMix { Id = Guid.NewGuid(), Name = dto.Name.Trim() };
 
-        // CONCEPTO: integridad a nivel de aplicación: cada materia debe existir ANTES de guardar, para que
-        // una mezcla nunca apunte a una materia fantasma. Si falta alguna, no se guarda nada.
-        var existentes = await _subjects.ListAsync(s => ids.Contains(s.Id), ct);
-        if (existentes.Count != ids.Count)
+        if (dto.TopicIds is { Count: > 0 })
         {
-            throw new ValidationException(
-                "Una o más materias de la mezcla no existen.",
-                new[] { new ValidationFailure(nameof(dto.SubjectIds), "Una o más materias no existen.") });
+            // Mezcla de TEMAS (A1b). Clave compuesta sin repetidos → deduplicar.
+            var ids = dto.TopicIds.Distinct().ToList();
+            var existentes = await _topics.ListAsync(t => ids.Contains(t.Id), ct);
+            if (existentes.Count != ids.Count)
+                throw new ValidationException(
+                    "Uno o más temas de la mezcla no existen.",
+                    new[] { new ValidationFailure(nameof(dto.TopicIds), "Uno o más temas no existen.") });
+
+            mezcla.Topics = ids.Select(id => new ReviewMixTopic { TopicId = id }).ToList();
         }
-
-        var mezcla = new ReviewMix
+        else
         {
-            Id = Guid.NewGuid(),
-            Name = dto.Name.Trim(),
-            Subjects = ids.Select(id => new ReviewMixSubject { SubjectId = id }).ToList(),
-        };
+            // Mezcla de MATERIAS (comportamiento previo).
+            var ids = dto.SubjectIds!.Distinct().ToList();
+            var existentes = await _subjects.ListAsync(s => ids.Contains(s.Id), ct);
+            if (existentes.Count != ids.Count)
+                throw new ValidationException(
+                    "Una o más materias de la mezcla no existen.",
+                    new[] { new ValidationFailure(nameof(dto.SubjectIds), "Una o más materias no existen.") });
+
+            mezcla.Subjects = ids.Select(id => new ReviewMixSubject { SubjectId = id }).ToList();
+        }
 
         await _mixes.AddAsync(mezcla, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        return ToDto(mezcla);
+        // Releer con detalles para devolver los temas con el nombre de su materia.
+        return ToDto((await _mixes.GetWithDetailsAsync(mezcla.Id, ct))!);
     }
 
     public async Task<List<ReviewMixDto>> ListAsync(CancellationToken ct = default)
@@ -84,7 +94,14 @@ public class ReviewMixService : IReviewMixService
         await _unitOfWork.SaveChangesAsync(ct);
     }
 
-    /// <summary>Entidad a DTO: la mezcla expone sus materias como lista de ids.</summary>
+    /// <summary>Entidad a DTO: ids de materias (si es de materias) y temas con su materia (si es de temas).</summary>
     private static ReviewMixDto ToDto(ReviewMix m) =>
-        new(m.Id, m.Name, m.Subjects.Select(s => s.SubjectId).ToList());
+        new(
+            m.Id,
+            m.Name,
+            m.Subjects.Select(s => s.SubjectId).ToList(),
+            m.Topics
+                .Where(mt => mt.Topic is not null)
+                .Select(mt => new ReviewMixTopicDto(mt.TopicId, mt.Topic!.Name, mt.Topic.Subject?.Name ?? ""))
+                .ToList());
 }

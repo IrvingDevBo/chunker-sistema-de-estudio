@@ -18,7 +18,16 @@ public class ReviewMixRepository : Repository<ReviewMix>, IReviewMixRepository
         // AsNoTracking: lectura pura para el listado; no se editan las mezclas desde esta consulta.
         await Context.Set<ReviewMix>()
             .Include(m => m.Subjects)
+            // A1b: los temas con su materia, para listar "cada tema con el nombre de su materia".
+            .Include(m => m.Topics).ThenInclude(mt => mt.Topic!).ThenInclude(t => t.Subject)
             .AsNoTracking()
             .OrderBy(m => m.Name)
             .ToListAsync(ct);
+
+    public async Task<ReviewMix?> GetWithDetailsAsync(Guid id, CancellationToken ct = default) =>
+        await Context.Set<ReviewMix>()
+            .Include(m => m.Subjects)
+            .Include(m => m.Topics).ThenInclude(mt => mt.Topic!).ThenInclude(t => t.Subject)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == id, ct);
 }

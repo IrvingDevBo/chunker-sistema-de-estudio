@@ -20,4 +20,10 @@ public class ReviewMix : Entity
     // CONCEPTO: relación 1:N hacia la tabla puente. "ICollection" y no "List" para no atar el
     // dominio a una implementación concreta (mismo criterio que Subject.Topics).
     public ICollection<ReviewMixSubject> Subjects { get; set; } = new List<ReviewMixSubject>();
+
+    /// <summary>
+    /// A1b (spec scoped-review): los TEMAS de la mezcla, cuando es una mezcla de temas. Una mezcla es de
+    /// materias XOR de temas, nunca de ambos (lo garantiza el validador).
+    /// </summary>
+    public ICollection<ReviewMixTopic> Topics { get; set; } = new List<ReviewMixTopic>();
 }
