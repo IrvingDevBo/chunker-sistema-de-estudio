@@ -46,4 +46,16 @@ export const subjectsService = {
   remove: async (id: string): Promise<void> => {
     await axiosClient.delete(`/subjects/${id}`)
   },
+
+  /** Pausar la materia (B1): motivo y fecha de fin opcionales; no cambia ninguna fecha de repaso. */
+  pause: async (id: string, data: { reason?: string | null; until?: string | null }): Promise<Subject> => {
+    const res = await axiosClient.post<Subject>(`/subjects/${id}/pause`, data)
+    return res.data
+  },
+
+  /** Retomar la materia (B1): activa si las vencidas caben en el tope, o en regreso escalonado si no. */
+  resume: async (id: string): Promise<Subject> => {
+    const res = await axiosClient.post<Subject>(`/subjects/${id}/resume`, {})
+    return res.data
+  },
 }

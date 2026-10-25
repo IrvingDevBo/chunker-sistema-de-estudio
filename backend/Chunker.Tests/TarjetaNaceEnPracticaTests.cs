@@ -25,6 +25,7 @@ public class TarjetaNaceEnPracticaTests
             notes: notes,
             study: new FakeStudyRepositoryParaSugerencias(),
             topics: topics,
+            subjects: new FakeRepository<Subject>(),
             schedules: new FakeRepository<ReviewSchedule>(),
             logs: new FakeRepository<ReviewLog>(),
             unitOfWork: new FakeUnitOfWork(),

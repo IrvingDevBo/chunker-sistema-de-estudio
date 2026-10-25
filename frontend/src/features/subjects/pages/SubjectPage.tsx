@@ -219,6 +219,38 @@ export function SubjectPage() {
 
   const removeLabel = subject?.type === 'Trabajo' ? 'el proyecto' : 'la materia'
 
+  // --- Pausa y regreso (B1, spec subject-pause) ---
+  const [pausando, setPausando] = useState(false)
+  const [pauseReason, setPauseReason] = useState('')
+  const [pauseUntil, setPauseUntil] = useState('')
+
+  async function pausar() {
+    if (!subject) return
+    setError(null)
+    try {
+      const actualizada = await subjectsService.pause(subject.id, {
+        reason: pauseReason.trim() || null,
+        until: pauseUntil ? new Date(pauseUntil).toISOString() : null,
+      })
+      setSubject(actualizada)
+      setPausando(false)
+      setPauseReason('')
+      setPauseUntil('')
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function retomar() {
+    if (!subject) return
+    setError(null)
+    try {
+      setSubject(await subjectsService.resume(subject.id))
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
   useEffect(() => {
     if (!id) return
     let active = true
@@ -287,6 +319,38 @@ export function SubjectPage() {
               <Link to={`/estudiar?subject=${subject.id}`} className="boton-link">
                 🍅 Estudiar esta materia
               </Link>
+            </div>
+
+            {/* Pausa y regreso (B1, spec subject-pause): pausar/retomar desde la página de la materia. */}
+            <div className="materia-pausa">
+              {subject.pausedAt ? (
+                <>
+                  <p className="muted">
+                    En pausa{subject.pauseReason ? <>: <strong>{subject.pauseReason}</strong></> : ''}
+                  </p>
+                  <button type="button" className="ghost pequeno" onClick={retomar}>Retomar</button>
+                </>
+              ) : pausando ? (
+                <div className="pausar-form">
+                  <p className="muted">¿Por qué la pausas? (opcional)</p>
+                  <input
+                    value={pauseReason}
+                    onChange={(e) => setPauseReason(e.target.value)}
+                    placeholder="Motivo (opcional)"
+                    maxLength={500}
+                  />
+                  <label>
+                    Hasta (opcional)
+                    <input type="date" value={pauseUntil} onChange={(e) => setPauseUntil(e.target.value)} />
+                  </label>
+                  <div className="cta-botones">
+                    <button type="button" onClick={pausar}>Pausar</button>
+                    <button type="button" className="ghost" onClick={() => setPausando(false)}>Cancelar</button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" className="ghost pequeno" onClick={() => setPausando(true)}>Pausar materia</button>
+              )}
             </div>
 
             {/* Tarea 3.3: informativo. Sin métricas de producto (ni "temas dominados"

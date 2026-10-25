@@ -56,4 +56,18 @@ public class SubjectsController : ControllerBase
         await _subjects.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    /// <summary>Pausar una materia (B1): motivo y fecha de fin opcionales; no cambia ninguna fecha de repaso.</summary>
+    [HttpPost("{id:guid}/pause")]
+    [ProducesResponseType(typeof(SubjectDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SubjectDto>> Pause(Guid id, PauseSubjectDto dto, CancellationToken ct) =>
+        Ok(await _subjects.PauseAsync(id, dto, ct));
+
+    /// <summary>Retomar una materia (B1): activa si las vencidas caben en el tope, o en regreso escalonado si no.</summary>
+    [HttpPost("{id:guid}/resume")]
+    [ProducesResponseType(typeof(SubjectDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SubjectDto>> Resume(Guid id, CancellationToken ct) =>
+        Ok(await _subjects.ResumeAsync(id, ct));
 }

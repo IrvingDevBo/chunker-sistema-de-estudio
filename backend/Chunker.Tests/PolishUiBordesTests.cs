@@ -154,7 +154,7 @@ public class PolishUiBordesTests : IDisposable
 
     private static CardService Servicio(ChunkerDbContext ctx) => new(
         cards: new CardRepository(ctx), notes: null!,
-        study: new FakeStudyRepositoryParaSugerencias(), topics: null!, schedules: null!,
+        study: new FakeStudyRepositoryParaSugerencias(), topics: null!, subjects: new FakeRepository<Subject>(), schedules: null!,
         logs: null!, unitOfWork: null!, createValidator: null!, updateValidator: null!,
         reviewValidator: null!, loteValidator: null!);
 

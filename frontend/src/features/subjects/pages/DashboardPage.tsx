@@ -13,6 +13,8 @@ import { studyService } from '../../study/services/studyService'
 import type { NotaSinTarjetas, NotasSinTarjetas } from '../../study/types'
 import { SubjectPeekModal } from '../components/SubjectPeekModal'
 import { pickContinueSubject } from '../lib/continueSubject'
+import { ordenarPorUrgencia } from '../dashboardOrder'
+import { avisoPausa } from '../subjectPause'
 import { useSubjects } from '../hooks/useSubjects'
 import type { Subject, SubjectType } from '../types'
 import { SubjectColorPicker } from '../../../shared/subjectColor/SubjectColorPicker'
@@ -43,6 +45,8 @@ function leerPestana(): PestanaHub {
  * zona horaria). Sin agenda (`nextReview` nulo) no muestra nada.
  */
 function lineaRepaso(s: Subject): ReactNode {
+  // B1 (spec subject-pause): una materia en pausa muestra el chip de pausa y NO el estado atrasado.
+  if (s.pausedAt) return <>En pausa desde el {formatDate(s.pausedAt)}</>
   if (s.reviewsDue > 0) return <><ReviewIcon className="icon" aria-hidden="true" /> {s.reviewsDue} para repasar hoy</>
   // Hora LOCAL vía el helper único (date-display, polish-ui-and-ux D2): la API ya
   // marca los instantes en UTC, así que el parche `timeZone: 'UTC'` sobra y hacía
@@ -51,20 +55,9 @@ function lineaRepaso(s: Subject): ReactNode {
   return null
 }
 
-/** Rango de orden por urgencia (D2): vencido primero, luego aTiempo, luego opcional. */
-const RANGO_URGENCIA: Record<string, number> = { vencido: 0, aTiempo: 1, opcional: 2 }
-
-/**
- * Ordena las materias por `reviewUrgency` (D2, ui-hub-repaso-y-mezclas): solo
- * ORDENA, no oculta ni decora. `Array.sort` es estable, así que materias con
- * la misma urgencia conservan su orden relativo de llegada. Una urgencia
- * ausente/desconocida se trata como "aTiempo" (mismo default que el backend,
- * `SuggestionUrgency.OnTime`): no rompe el orden ni empuja la materia al final.
- */
-function ordenarPorUrgencia(items: Subject[]): Subject[] {
-  const rango = (s: Subject) => RANGO_URGENCIA[s.reviewUrgency] ?? RANGO_URGENCIA.aTiempo
-  return [...items].sort((a, b) => rango(a) - rango(b))
-}
+// B3 (spec subject-study-ui): el orden del hub vive en una función pura aparte (dashboardOrder.ts),
+// testeable sola: ordena por urgencia, una "opcional" con repasos hoy va junto a las aTiempo, y una
+// materia en pausa va al final.
 
 /**
  * Lista de materias o de proyectos (Fase 8.1), en tarjetas de grilla (tarea 1.3
@@ -141,6 +134,8 @@ function ListaSubjects({
               {(sinTarjetasPorMateria[s.id] ?? 0) > 0 && (
                 <span className="chip chip-quieto">{sinTarjetasPorMateria[s.id]} sin tarjetas</span>
               )}
+              {/* B1 (spec subject-pause): aviso suave de retomar o de pausa larga; no bloquea. */}
+              {avisoPausa(s, new Date()) && <span className="muted">{avisoPausa(s, new Date())}</span>}
             </div>
             <div className="subject-card-acciones">
               {/* Tarea 1.4: empezar directo, con esta materia ya elegida en el setup. */}

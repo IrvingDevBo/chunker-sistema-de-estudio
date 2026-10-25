@@ -36,6 +36,11 @@ export interface Subject {
    * Null = la materia no tiene URL (en el .md la línea no aparece, nunca un valor vacío).
    */
   courseUrl?: string | null
+  // B1 (spec subject-pause): estado de pausa. pausedAt no nulo = EN PAUSA; con returnPlan = EN REGRESO.
+  pausedAt?: string | null
+  pauseUntil?: string | null
+  pauseReason?: string | null
+  returnPlan?: { days: number; perDay: number } | null
 }
 
 export interface CreateSubject {

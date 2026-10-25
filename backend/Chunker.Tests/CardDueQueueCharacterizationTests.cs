@@ -50,6 +50,7 @@ public class CardDueQueueCharacterizationTests : IDisposable
             notes: null!,
             study: new FakeStudyRepositoryParaSugerencias(),
             topics: null!,
+            subjects: new FakeRepository<Subject>(),
             schedules: null!,
             logs: null!,
             unitOfWork: null!,

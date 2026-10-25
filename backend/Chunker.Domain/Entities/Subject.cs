@@ -50,6 +50,24 @@ public class Subject : Entity
 
     public DateTime CreatedAt { get; set; }
 
+    // --- Pausa y regreso (B1, spec subject-pause). Todas nullables: una materia que nunca se pausó
+    // queda como antes, sin backfill. El ESTADO se deriva de estas fechas (design D1):
+    //   PausedAt no nulo                              → EN PAUSA
+    //   ResumedAt no nulo y aún con regreso en curso  → REGRESO
+    //   las dos nulas                                 → ACTIVA
+
+    /// <summary>Cuándo se pausó la materia (null = no está en pausa). Pausar NO toca ninguna fecha de repaso.</summary>
+    public DateTime? PausedAt { get; set; }
+
+    /// <summary>Motivo opcional de la pausa ("priorizo el examen de SQL"). La pausa nunca se bloquea por faltar.</summary>
+    public string? PauseReason { get; set; }
+
+    /// <summary>Fecha de fin opcional: desde ese día el tablero pregunta "¿Retomas?". Chunker no reanuda solo.</summary>
+    public DateTime? PauseUntil { get; set; }
+
+    /// <summary>Cuándo se retomó. Con un regreso todavía en curso, marca el estado REGRESO.</summary>
+    public DateTime? ResumedAt { get; set; }
+
     // CONCEPTO: Propiedad de navegación (EF Core la materializa, pero para el
     // dominio es solo la relación 1:N Materia→Temas). "ICollection" y no "List"
     // para no atar el dominio a una implementación concreta (DIP de SOLID).

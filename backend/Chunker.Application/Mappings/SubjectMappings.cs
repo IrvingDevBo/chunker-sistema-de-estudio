@@ -30,7 +30,21 @@ public static class SubjectMappings
             urgencia ?? SuggestionUrgency.OnTime.Name(),
             agregado?.LastTopicId,
             agregado?.LastTopicName,
-            s.CourseUrl);
+            s.CourseUrl,
+            s.PausedAt,
+            s.PauseUntil,
+            s.PauseReason,
+            // En REGRESO (ResumedAt no nulo) con más vencidas que el tope: se muestra el plan. Si ya
+            // caben en el tope, no hay plan (la materia está activa aunque conserve ResumedAt).
+            ReturnPlan: PlanDeRegreso(s, agregado?.ReviewsDue ?? 0));
+
+    /// <summary>Plan de regreso para el DTO: solo cuando la materia está en regreso y aún no cabe en el tope.</summary>
+    private static ReturnPlanDto? PlanDeRegreso(Subject s, int reviewsDue)
+    {
+        if (s.ResumedAt is null || Services.ReturnPlan.FitsInCap(reviewsDue)) return null;
+        var (days, perDay) = Services.ReturnPlan.Summarize(reviewsDue);
+        return new ReturnPlanDto(days, perDay);
+    }
 
     public static Subject ToEntity(this CreateSubjectDto dto) => new()
     {

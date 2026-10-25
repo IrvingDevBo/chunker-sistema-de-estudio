@@ -83,83 +83,42 @@ public class SubjectService : ISubjectService
         var agregados = (await _subjectAggregates.GetAggregatesAsync(ahora, ct))
             .ToDictionary(a => a.SubjectId);
 
-        // Cola de vencidas: MISMO criterio que la cola de repaso (ListDueAsync con ahora),
-        // sin duplicar la consulta; cada tarjeta trae nota→tema→materia.
-        var vencidas = await _cards.ListDueAsync(ahora, ct: ct);
+        // Proyección LIVIANA de TODAS las tarjetas aprobadas (B5, design D9): una sola consulta que
+        // reemplaza el par GetCardContextsAsync + ListCardsByTopicsWithScheduleAsync. Trae solo las
+        // columnas de urgencia (CardId/TopicId/SubjectId/NextReview/Interval), vencidas o no.
+        var inputs = await _cards.ListUrgencyInputsAsync(ct);
+        if (inputs.Count == 0) return (agregados, new());
 
         // Señales compartidas con el Puente: dominio (Fase 6) e ilusión (D-41).
         var dominio = await _studyService.GetMasteryAsync(ct);
         var temasDominados = dominio.Mastered.Select(d => d.TopicId).ToHashSet();
 
-        // La ilusión solo se mide sobre las vencidas (son el grupo que puede marcar atraso).
-        // POR QUÉ EL IF: sin vencidas no hay nada que consultar, y evitamos una consulta vacía.
+        // La ilusión solo se mide sobre las VENCIDAS (NextReview ≤ ahora): son las que pueden marcar
+        // atraso. POR QUÉ EL IF: sin vencidas no hay nada que consultar, y evitamos una consulta vacía.
+        var vencidasIds = inputs.Where(i => i.NextReview <= ahora).Select(i => i.CardId).ToList();
         var tarjetasConIlusion = new HashSet<Guid>();
-        if (vencidas.Count > 0)
+        if (vencidasIds.Count > 0)
         {
-            var recientes = await _study.GetRecentGradesAsync(vencidas.Select(c => c.Id).ToList(), ct);
-            tarjetasConIlusion = vencidas
-                .Where(c => recientes.TryGetValue(c.Id, out var lista) && IllusionDetector.IsIllusion(lista))
-                .Select(c => c.Id)
+            var recientes = await _study.GetRecentGradesAsync(vencidasIds, ct);
+            tarjetasConIlusion = vencidasIds
+                .Where(id => recientes.TryGetValue(id, out var lista) && IllusionDetector.IsIllusion(lista))
                 .ToHashSet();
         }
 
-        // COLAPSO SOBRE TODOS LOS TEMAS (spec subject-study-overview): la urgencia de la materia
-        // considera cada tema que tenga tarjetas, estén vencidas o no. POR QUÉ NO SOLO LAS VENCIDAS:
-        // un tema no dominado con tarjetas a tiempo debe seguir pesando como "aTiempo"; si solo
-        // miráramos las vencidas, una materia con un tema dominado atrasado saldría "opcional" aunque
-        // tuviera otro tema pendiente, y el hub la marcaría como saltable sin costo.
-        // Para encontrar esos temas usamos consultas que ya existen (sin tocar interfaces): primero
-        // la proyección liviana de todas las tarjetas, después las tarjetas completas de esos temas.
-        var contextos = await _study.GetCardContextsAsync(ct);
-        var temaIds = contextos.Select(c => c.TopicId).Distinct().ToList();
-        if (temaIds.Count == 0) return (agregados, new());
-        var tarjetasDeTemas = await _study.ListCardsByTopicsWithScheduleAsync(temaIds, ct);
-
-        // Las vencidas se agrupan por tema: es el grupo que mide el calculador (sin cambios).
-        var vencidasPorTema = vencidas
-            .Where(c => c.Note?.Topic is not null)
-            .GroupBy(c => c.Note!.Topic!.Id)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        // CRITERIO POR TEMA + COLAPSO A MATERIA: primero se calcula la urgencia de CADA TEMA
-        // (el grupo de la spec), y después la materia toma el PEOR caso de sus temas.
-        // POR QUÉ NO CALCULAR POR MATERIA DIRECTO: el intervalo mayor de la materia subiría el
-        // umbral para todas sus tarjetas y ocultaría el atraso de un tema chico (un tema con
-        // una tarjeta de intervalo 2 atrasada quedaría tapado por otro con intervalo 60).
-        // Un tema sin ninguna tarjeta no aparece en tarjetasDeTemas, así que se ignora solo.
-        var urgencias = tarjetasDeTemas
-            .Where(c => c.Note?.Topic is not null)
-            .GroupBy(c => c.Note!.Topic!.Id)
-            .Select(g => (SubjectId: g.First().Note!.Topic!.SubjectId,
-                          Urgencia: UrgenciaDelTema(g.Key, vencidasPorTema, temasDominados, tarjetasConIlusion, ahora)))
+        // CRITERIO POR TARJETA + COLAPSO A MATERIA (spec subject-study-overview): se calcula la urgencia
+        // de CADA TEMA (el grupo de la spec, con TODAS sus tarjetas, vencidas o no — el criterio por
+        // tarjeta ignora solo las que no llegaron a su umbral) y la materia toma el PEOR caso de sus temas.
+        // Un tema sin ninguna tarjeta no aparece en inputs, así que se ignora solo.
+        var urgencias = inputs
+            .GroupBy(i => i.TopicId)
+            .Select(g => (g.First().SubjectId,
+                          Urgencia: ReviewUrgencyCalculator.Calculate(g.ToList(), temasDominados, tarjetasConIlusion, ahora)))
             .GroupBy(t => t.SubjectId)
             .ToDictionary(
                 g => g.Key,
                 g => g.Select(t => t.Urgencia).Aggregate(PeorUrgencia).Name());
 
         return (agregados, urgencias);
-    }
-
-    /// <summary>
-    /// Urgencia de UN tema dentro del colapso a materia.
-    /// - Con vencidas: se delega en <see cref="ReviewUrgencyCalculator"/> (mismo criterio del
-    ///   Puente: dominado → opcional, ilusión o atraso ≥ umbral → vencido, si no → aTiempo).
-    /// - Sin vencidas: no hay atraso que medir. POR QUÉ: el calculador exige un grupo con tarjetas
-    ///   vencidas para medir el atraso; aquí la única señal disponible es el dominio. Dominado →
-    ///   opcional (el tema no pide repaso); no dominado → aTiempo (tiene tarjetas que repasar a
-    ///   tiempo, y eso impide que la materia salga "opcional").
-    /// </summary>
-    private static SuggestionUrgency UrgenciaDelTema(
-        Guid temaId,
-        Dictionary<Guid, List<Card>> vencidasPorTema,
-        ISet<Guid> temasDominados,
-        ISet<Guid> tarjetasConIlusion,
-        DateTime ahora)
-    {
-        if (vencidasPorTema.TryGetValue(temaId, out var vencidasDelTema))
-            return ReviewUrgencyCalculator.Calculate(vencidasDelTema, temasDominados, tarjetasConIlusion, ahora);
-
-        return temasDominados.Contains(temaId) ? SuggestionUrgency.Optional : SuggestionUrgency.OnTime;
     }
 
     /// <summary>
@@ -211,5 +170,41 @@ public class SubjectService : ISubjectService
 
         _subjects.Remove(subject);
         await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public async Task<SubjectDto> PauseAsync(Guid id, PauseSubjectDto dto, CancellationToken ct = default)
+    {
+        var subject = await _subjects.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException("Materia", id);
+
+        // Pausar NO toca ninguna fecha de repaso (design D10): solo marca el estado.
+        subject.PausedAt = DateTime.UtcNow;
+        subject.PauseReason = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
+        subject.PauseUntil = dto.Until;
+        subject.ResumedAt = null;
+
+        _subjects.Update(subject);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return await GetByIdAsync(id, ct);
+    }
+
+    public async Task<SubjectDto> ResumeAsync(Guid id, CancellationToken ct = default)
+    {
+        var subject = await _subjects.GetByIdAsync(id, ct)
+            ?? throw new NotFoundException("Materia", id);
+
+        var ahora = DateTime.UtcNow;
+        // Vencidas aprobadas de ESTA materia (mismo criterio que la cola): deciden activa vs. regreso.
+        var vencidas = await _cards.CountDueAsync(ahora, new[] { id }, ct);
+
+        subject.PausedAt = null;
+        subject.PauseReason = null;
+        subject.PauseUntil = null;
+        // Si caben en el tope, vuelve directo a ACTIVA (ResumedAt nulo). Si no, entra en REGRESO.
+        subject.ResumedAt = ReturnPlan.FitsInCap(vencidas) ? null : ahora;
+
+        _subjects.Update(subject);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return await GetByIdAsync(id, ct);
     }
 }

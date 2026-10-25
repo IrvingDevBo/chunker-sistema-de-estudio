@@ -30,4 +30,14 @@ public record SubjectDto(
     string? LastTopicName = null,
     // Puente al vault (change add-vault-export): URL del curso de la materia. Va al final y opcional
     // para no romper a quien construye el DTO sin ella. Null = la materia no tiene URL de curso.
-    string? CourseUrl = null);
+    string? CourseUrl = null,
+    // Pausa y regreso (B1, spec subject-pause). PausedAt no nulo = EN PAUSA. ReturnPlan no nulo = EN
+    // REGRESO (días × por-día). El aviso "¿Retomas?" y el de 30 días los decide el frontend con estas
+    // fechas. Opcionales al final para no romper a quien construye el DTO a mano.
+    DateTime? PausedAt = null,
+    DateTime? PauseUntil = null,
+    string? PauseReason = null,
+    ReturnPlanDto? ReturnPlan = null);
+
+/// <summary>Plan de regreso que ve el usuario: "N días, ~M por día" (B1). Null = la materia no está en regreso.</summary>
+public record ReturnPlanDto(int Days, int PerDay);
