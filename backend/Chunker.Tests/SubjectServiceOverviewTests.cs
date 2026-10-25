@@ -343,14 +343,14 @@ public class SubjectServiceOverviewTests
     }
 
     [Fact]
-    public async Task Limitacion_Por_Grupo_Tema_Con_Tarjeta_Chica_Atrasada_Reporta_ATiempo()
+    public async Task Criterio_Por_Tarjeta_Tema_Con_Tarjeta_Chica_Atrasada_Reporta_Vencido()
     {
         // Escenario de la spec "Tarjeta de intervalo chico atrasada dentro de un grupo con intervalo
-        // grande": en UN tema, la tarjeta de intervalo 2 está 2 días atrasada (sobre su propio
-        // umbral), pero el atraso máximo del grupo (5 días) no llega al umbral del intervalo mayor
-        // (60 → 18). El grupo reporta "aTiempo", no "vencido". Limitación documentada, no se corrige.
+        // grande" (B4): en UN tema, la tarjeta de intervalo 2 está 2 días atrasada (sobre su propio
+        // umbral de 1), junto a otra de intervalo 60 con 5 días (umbral 18). Con el criterio POR TARJETA
+        // la chica ya NO queda tapada: el tema —y la materia— reportan "vencido".
         var escenario = new Escenario();
-        var materia = escenario.Materia("[TEST] Materia limitación por grupo");
+        var materia = escenario.Materia("[TEST] Materia criterio por tarjeta");
         var tema = escenario.Tema("[TEST] Tema mixto", materia);
         escenario.Vencida(tema, intervalo: 2, proximoRepaso: _ahora.AddDays(-2));
         escenario.Vencida(tema, intervalo: 60, proximoRepaso: _ahora.AddDays(-5));
@@ -358,7 +358,7 @@ public class SubjectServiceOverviewTests
 
         var dto = await escenario.Servicio().GetByIdAsync(materia.Id);
 
-        Assert.Equal("aTiempo", dto.ReviewUrgency);
+        Assert.Equal("vencido", dto.ReviewUrgency);
     }
 
     // ------------------------------ ayudas ------------------------------
@@ -400,9 +400,15 @@ public class SubjectServiceOverviewTests
             _study.TodasLasTarjetas.Add(tarjeta);
         }
 
-        /// <summary>Siembra una tarjeta NO vencida: existe en el tema pero no está en la cola due.</summary>
-        public void SinVencer(Topic tema, int intervalo, DateTime proximoRepaso) =>
-            _study.TodasLasTarjetas.Add(Tarjeta(tema, intervalo, proximoRepaso));
+        /// <summary>Siembra una tarjeta NO vencida: existe en el tema pero no está vencida (NextReview futuro).</summary>
+        public void SinVencer(Topic tema, int intervalo, DateTime proximoRepaso)
+        {
+            var tarjeta = Tarjeta(tema, intervalo, proximoRepaso);
+            // B5 (design D9): el tablero ahora lee la proyección de urgencia (ListUrgencyInputsAsync),
+            // que incluye TODAS las tarjetas (vencidas o no); la no-vencida igual debe estar ahí.
+            _tarjetas.Items.Add(tarjeta);
+            _study.TodasLasTarjetas.Add(tarjeta);
+        }
 
         private static Card Tarjeta(Topic tema, int intervalo, DateTime proximoRepaso)
         {

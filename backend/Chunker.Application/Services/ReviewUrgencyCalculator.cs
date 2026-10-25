@@ -1,3 +1,4 @@
+using Chunker.Application.Interfaces;
 using Chunker.Domain.Entities;
 
 namespace Chunker.Application.Services;
@@ -12,6 +13,9 @@ namespace Chunker.Application.Services;
 /// Puente (sugerencias por tema) y en el hub (datos por materia). Si cada uno tuviera
 /// su propio cálculo, con el tiempo divergirían y el planificador vería dos verdades.
 /// Una sola definición, invocada desde los dos lados.
+///
+/// B4/B5 (design D9): el criterio es POR TARJETA, sobre una proyección liviana
+/// (<see cref="CardUrgencyInput"/>), no sobre la entidad Card con navegaciones.
 /// </summary>
 public static class ReviewUrgencyCalculator
 {
@@ -27,12 +31,10 @@ public static class ReviewUrgencyCalculator
     /// evitar. Además el olvido es gradual: no hay un día en que la memoria se
     /// rompa de golpe.
     ///
-    /// CRITERIO VIGENTE: POR GRUPO (ver spec subject-study-overview). El atraso es el
-    /// de la tarjeta más atrasada del grupo y el umbral el del intervalo mayor. La
-    /// versión por tarjeta del razonamiento de arriba queda como limitación conocida
-    /// (una tarjeta de intervalo chico atrasada no marca el grupo si otra de intervalo
-    /// grande no llega a su umbral). Cambiarla afecta el Puente: requiere negociarlo
-    /// en CONTRATO-PUENTE.md.
+    /// CRITERIO VIGENTE (B4, spec subject-study-overview): POR TARJETA. Cada tarjeta se
+    /// compara con SU propio umbral (30% de su intervalo, piso de 1 día); el grupo es
+    /// vencido si ALGUNA tarjeta supera su umbral o si hay señal de ilusión. Así una
+    /// tarjeta de intervalo chico atrasada ya no queda tapada por otra de intervalo grande.
     /// </summary>
     public const double FraccionAtrasoUrgente = 0.30;
 
@@ -43,46 +45,45 @@ public static class ReviewUrgencyCalculator
     /// Urgencia del grupo. Orden de decisión (el primero que aplica gana):
     /// 1. Dominado → Optional. POR QUÉ PISA AL ATRASO: si ya lo dominás, repasarlo
     ///    hoy es un costo sin beneficio; el atraso ya no debe presionarte.
-    /// 2. Señal de ilusión (alguna tarjeta) o atraso ≥ umbral → Overdue. POR QUÉ LA
-    ///    ILUSIÓN CUENTA AUNQUE NO HAYA ATRASO: 3 "fácil" seguidos pueden ser
-    ///    ilusión de competencia (LHTL ficha 6); el sistema debe pedirte repaso igual.
+    /// 2. Señal de ilusión (alguna tarjeta) o alguna tarjeta con atraso ≥ SU umbral → Overdue.
     /// 3. Resto → OnTime.
     /// </summary>
-    /// <param name="tarjetasVencidas">Tarjetas del grupo, con su agenda y su tema (Note.Topic).</param>
+    /// <param name="cards">Tarjetas del grupo (proyección liviana), vencidas o no.</param>
     /// <param name="temasDominados">Ids de temas dominados (señal de dominio, Fase 6).</param>
     /// <param name="tarjetasConIlusion">Ids de tarjetas con señal anti-ilusión (D-41).</param>
     /// <param name="referencia">Fin del día pedido en UTC; el atraso se mide contra esta fecha.</param>
     public static SuggestionUrgency Calculate(
-        IReadOnlyCollection<Card> tarjetasVencidas,
+        IReadOnlyCollection<CardUrgencyInput> cards,
         ISet<Guid> temasDominados,
         ISet<Guid> tarjetasConIlusion,
         DateTime referencia)
     {
-        if (tarjetasVencidas.Count == 0)
-            throw new ArgumentException("Un grupo de repaso no puede estar vacío.", nameof(tarjetasVencidas));
+        if (cards.Count == 0)
+            throw new ArgumentException("Un grupo de repaso no puede estar vacío.", nameof(cards));
 
         // Dominado solo si TODO el grupo pertenece a temas dominados. Hoy el grupo
         // es un tema, así que equivale a "el tema está dominado".
-        var dominado = tarjetasVencidas.All(c => temasDominados.Contains(c.Note!.Topic!.Id));
+        var dominado = cards.All(c => temasDominados.Contains(c.TopicId));
         if (dominado) return SuggestionUrgency.Optional;
 
-        var hayIlusion = tarjetasVencidas.Any(c => tarjetasConIlusion.Contains(c.Id));
+        var hayIlusion = cards.Any(c => tarjetasConIlusion.Contains(c.CardId));
+        var algunaUrgente = cards.Any(c => EsUrgente(c, referencia));
 
-        // Umbral del grupo = el del intervalo más largo, con piso de 1 día.
-        // Mismo criterio que SuggestionService tenía antes de la extracción.
-        var intervaloTipico = tarjetasVencidas.Max(c => c.Schedule!.Interval);
-        var umbral = Math.Max(PisoAtrasoDias, (int)Math.Round(intervaloTipico * FraccionAtrasoUrgente));
+        return (hayIlusion || algunaUrgente) ? SuggestionUrgency.Overdue : SuggestionUrgency.OnTime;
+    }
 
-        var vencido = hayIlusion || DiasDeAtraso(tarjetasVencidas, referencia) >= umbral;
-        return vencido ? SuggestionUrgency.Overdue : SuggestionUrgency.OnTime;
+    /// <summary>Una tarjeta es urgente si su atraso (en días enteros) alcanza SU propio umbral.</summary>
+    private static bool EsUrgente(CardUrgencyInput c, DateTime referencia)
+    {
+        var umbral = Math.Max(PisoAtrasoDias, (int)Math.Round(c.Interval * FraccionAtrasoUrgente));
+        var atraso = (int)Math.Floor((referencia - c.NextReview).TotalDays);
+        return atraso >= umbral;
     }
 
     /// <summary>
-    /// Atraso del grupo en días enteros = el de la tarjeta más atrasada.
-    /// POR QUÉ FLOOR Y NO REDONDEO: un repaso con 2,9 días de atraso aún no
-    /// cumple 3 días completos; contar días enteros evita urgencias "fantasma"
-    /// por fracciones de día.
+    /// Atraso del grupo en días enteros = el de la tarjeta más atrasada (solo para el TEXTO del motivo).
+    /// POR QUÉ FLOOR Y NO REDONDEO: un repaso con 2,9 días de atraso aún no cumple 3 días completos.
     /// </summary>
-    public static int DiasDeAtraso(IReadOnlyCollection<Card> tarjetas, DateTime referencia)
-        => tarjetas.Max(c => (int)Math.Floor((referencia - c.Schedule!.NextReview).TotalDays));
+    public static int DiasDeAtraso(IReadOnlyCollection<CardUrgencyInput> cards, DateTime referencia)
+        => cards.Max(c => (int)Math.Floor((referencia - c.NextReview).TotalDays));
 }

@@ -124,17 +124,21 @@ public class SuggestionService : ISuggestionService
             {
                 var tema = g.First().Note!.Topic!;
                 var tarjetas = g.Count();
-                var tarjetasDelGrupo = g.ToList();
+                // Proyección liviana del grupo para el calculador (B5, design D9): el criterio por
+                // tarjeta solo necesita tema/materia, próximo repaso e intervalo.
+                var inputsDelGrupo = g
+                    .Select(c => new CardUrgencyInput(c.Id, tema.Id, tema.SubjectId, c.Schedule!.NextReview, c.Schedule.Interval))
+                    .ToList();
 
                 // Atraso del grupo (el de la tarjeta más atrasada) solo para el texto del motivo.
-                var diasAtraso = ReviewUrgencyCalculator.DiasDeAtraso(tarjetasDelGrupo, referencia);
+                var diasAtraso = ReviewUrgencyCalculator.DiasDeAtraso(inputsDelGrupo, referencia);
                 var hayIlusion = g.Any(c => tarjetasConIlusion.Contains(c.Id));
 
                 var dominado = temasDominados.Contains(tema.Id);
 
                 // Decisión de urgencia: pieza reutilizable compartida con el hub por materia.
                 var urgencia = ReviewUrgencyCalculator.Calculate(
-                    tarjetasDelGrupo, temasDominados, tarjetasConIlusion, referencia);
+                    inputsDelGrupo, temasDominados, tarjetasConIlusion, referencia);
 
                 var minutos = (int)Math.Ceiling(tarjetas * segundosPorTarjeta / 60.0);
 
