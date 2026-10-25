@@ -8,6 +8,21 @@
 
 ---
 
+## ⏸️ Pendiente inmediato — sesión cortada por rescate de disco (2026-10-25)
+
+> Esta sesión se fue en **rescatar el proyecto del disco `D:` (HDD en riesgo, CrystalDiskInfo) a `C:\SistemaParaEstudiar`**. El repo quedó sano en C: (`git fsck` limpio, 192 commits, suites verdes: backend 666, frontend 732, `node_modules` del frontend reinstalado). **Trabajar desde `C:` de aquí en adelante, NO desde `D:`.** Quedó a medias el cierre del change activo; retomar en sesión nueva abierta en C:. Borrar este bloque cuando se cierre el grupo 12.
+
+- **Change activo `study-core-ai-tutor-loop-and-pause` — GRUPO 12 (cierre) a medias.** Grupos 1–11 aplicados y commiteados; el 12 pendiente. Detalle en `openspec/changes/study-core-ai-tutor-loop-and-pause/tasks.md`:
+  - **12.1 tester:** suites verdes ✅; falta la pasada de **casos borde** sobre los grupos 1–11. Flake conocido (NO es bug): `SubjectPauseTests...Continuar_Da_Las_Siguientes`, paralelismo SQLite en el seed, pasa aislado.
+  - **6.4** (autoreporte `FailedThreeTimes`) está implementado y commiteado; **solo falta marcar su casilla** en tasks.md al confirmar su test en verde.
+  - **12.2** tutor (LHTL) · **12.3** verificación API + navegador ÚNICA (:5226, datos `[TEST]`/`*@test.local`) · **12.4** docs (snapshot de `ESTADO-DEL-SISTEMA.md`; podar la sección "Analizado en explore (2026-10-24)" de este BACKLOG salvo G7/A5/B2+puente; aviso de B4 al planificador; `openspec validate ... --strict`) · **12.5** limpiar los datos `[TEST]`.
+  - Modo acordado: **TDD inline (C)**. Cadencia: **todo junto** (una sola parada al final; sugerir commits, NO ejecutarlos).
+- **Respaldo offsite a GitHub = el G7 de abajo, ahora URGENTE.** Con el HDD fallando, los 192 commits solo viven en local. Falta `gh auth login -h github.com`; luego crear repo privado y empujar.
+- **Disco `D:`:** `chkdsk D: /F` (como admin) para borrar la carpeta huérfana `frontend\node_modules_ROTO_cuarentena` (cosmético, no urgente); evaluar reemplazar el HDD. No dejar la única copia de nada en D:.
+- **Cosmético:** `COMANDOS.md`, `INSTALACION.md` y `README.md` tienen rutas de ejemplo `D:\SistemaParaEstudiar`; actualizarlas a `C:\...` cuando se toquen.
+
+---
+
 ## Analizado en explore (2026-10-24) — listo para propose
 
 > **YA ANALIZADO: no volver a evaluar.** Decisiones cerradas con Irving en el explore secuencial G → F → A → B. Irving quiere, en principio, todo en UN solo change; la agrupación final se decide al cerrar el explore.
