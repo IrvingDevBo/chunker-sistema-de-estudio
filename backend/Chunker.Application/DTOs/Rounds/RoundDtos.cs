@@ -7,8 +7,12 @@ namespace Chunker.Application.DTOs.Rounds;
 /// - <paramref name="Size"/>: 10 o 15 (por defecto 15). Se ignora en Turbo.
 /// El Modo NO lo manda el cliente: lo deriva el servicio (turbo → Turbo; si no,
 /// 1 tema → PorTema, 2–3 → Intercalada).
+///
+/// A1a/A2g (spec practice-card-selection): con <paramref name="CardIds"/> el modo es Selection
+/// (EXACTAMENTE esas tarjetas, barajadas, aprobadas o no); los temas se derivan de las tarjetas, así
+/// que <paramref name="TopicIds"/> puede ir vacío.
 /// </summary>
-public record CreateRoundDto(List<Guid> TopicIds, bool Turbo = false, int Size = 15);
+public record CreateRoundDto(List<Guid> TopicIds, bool Turbo = false, int Size = 15, List<Guid>? CardIds = null);
 
 /// <summary>
 /// Guardar mi respuesta a una tarjeta de la ronda. Resultado opcional ("Saque"/"Falle").

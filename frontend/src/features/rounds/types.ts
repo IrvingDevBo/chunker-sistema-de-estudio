@@ -57,6 +57,8 @@ export interface CreateRound {
   topicIds: string[]
   turbo: boolean
   size: number
+  /** A1a (spec practice-card-selection): con tarjetas elegidas, el backend arma una ronda Selection. */
+  cardIds?: string[]
 }
 
 export interface SaveAnswer {

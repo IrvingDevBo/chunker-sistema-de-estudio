@@ -14,8 +14,17 @@ public class CreateRoundValidator : AbstractValidator<CreateRoundDto>
 {
     public CreateRoundValidator()
     {
+        // Modo Selection (CardIds): los temas se derivan de las tarjetas, así que TopicIds va vacío.
+        // En ese caso se exige al menos una tarjeta; si no, al menos un tema (1–3).
+        RuleFor(x => x.CardIds)
+            .NotEmpty().WithMessage("Elige al menos una tarjeta.")
+            .When(x => x.TopicIds.Count == 0);
+
         RuleFor(x => x.TopicIds)
             .NotEmpty().WithMessage("Elige al menos 1 tema.")
+            .When(x => x.CardIds is null || x.CardIds.Count == 0);
+
+        RuleFor(x => x.TopicIds)
             .Must(t => t.Count <= 3)
             .WithMessage("Máximo 3 temas por ronda.");
 

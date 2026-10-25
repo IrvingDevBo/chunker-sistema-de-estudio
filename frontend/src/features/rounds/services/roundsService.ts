@@ -45,6 +45,12 @@ export const roundsService = {
     return res.data
   },
 
+  /** "Practicar de nuevo" (A2g): nueva ronda Selection barajada con las tarjetas vivas de esta. */
+  repeat: async (id: string): Promise<RoundDetail> => {
+    const res = await axiosClient.post<RoundDetail>(`/rondas/${id}/repetir`, {})
+    return res.data
+  },
+
   /**
    * Markdown de la ronda para pegar a Claude. Con withPrompt (Fase 11.4) el
    * texto viene precedido por el prompt de evaluación: un solo pegado lleva

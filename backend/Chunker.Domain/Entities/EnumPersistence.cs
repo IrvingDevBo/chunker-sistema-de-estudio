@@ -78,12 +78,13 @@ public static class EnumPersistence
     public static ReminderType ParseReminderType(string s) =>
         TryParseReminderType(s, false, out var v) ? v : throw new ArgumentException($"ReminderType inválido: '{s}'");
 
-    // ---------------- RoundMode ("PorTema"/"Intercalada"/"Turbo") ----------------
+    // ---------------- RoundMode ("PorTema"/"Intercalada"/"Turbo"/"Seleccion") ----------------
     public static string ToDb(this RoundMode v) => v switch
     {
         RoundMode.ByTopic => "PorTema",
         RoundMode.Interleaved => "Intercalada",
         RoundMode.Turbo => "Turbo",
+        RoundMode.Selection => "Seleccion",
         _ => throw new ArgumentOutOfRangeException(nameof(v))
     };
 
@@ -94,6 +95,7 @@ public static class EnumPersistence
         if (Eq("PorTema")) { v = RoundMode.ByTopic; return true; }
         if (Eq("Intercalada")) { v = RoundMode.Interleaved; return true; }
         if (Eq("Turbo")) { v = RoundMode.Turbo; return true; }
+        if (Eq("Seleccion")) { v = RoundMode.Selection; return true; }
         v = default; return false;
     }
 

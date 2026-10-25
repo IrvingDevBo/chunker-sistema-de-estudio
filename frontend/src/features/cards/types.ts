@@ -19,6 +19,9 @@ export interface Card {
    * están en práctica.
    */
   approvedAt: string | null
+  /** A2e (spec ai-tutor-review): la marca "revisar" está abierta (derivada: pedida y no editada después). */
+  reviewRequested?: boolean
+  reviewRequestedAt?: string | null
 }
 
 /** Espejo de DueCardDto: tarjeta de la cola con su contexto (chunk de origen). */
@@ -53,3 +56,13 @@ export interface IntervalPreview {
 
 /** Las 4 respuestas de autoevaluación (PRD §5.4). */
 export type Grade = 'otraVez' | 'dificil' | 'bien' | 'facil'
+
+/** Espejo de PracticeCardStateDto (spec practice-card-selection): estado para ELEGIR, sin la respuesta. */
+export interface PracticeCardState {
+  cardId: string
+  question: string
+  approved: boolean
+  failsSinceEdit: number
+  reviewRequested: boolean
+  reported: boolean
+}

@@ -21,6 +21,7 @@ public class RoundService : IRoundService
     private readonly IRoundRepository _rondas;
     private readonly IStudyRepository _study;
     private readonly IRepository<Topic> _topics;
+    private readonly ICardRepository _cards;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateRoundDto> _crearValidator;
     private readonly IValidator<SaveAnswerDto> _guardarValidator;
@@ -29,6 +30,7 @@ public class RoundService : IRoundService
         IRoundRepository rondas,
         IStudyRepository study,
         IRepository<Topic> topics,
+        ICardRepository cards,
         IUnitOfWork unitOfWork,
         IValidator<CreateRoundDto> crearValidator,
         IValidator<SaveAnswerDto> guardarValidator)
@@ -36,6 +38,7 @@ public class RoundService : IRoundService
         _rondas = rondas;
         _study = study;
         _topics = topics;
+        _cards = cards;
         _unitOfWork = unitOfWork;
         _crearValidator = crearValidator;
         _guardarValidator = guardarValidator;
@@ -44,6 +47,10 @@ public class RoundService : IRoundService
     public async Task<RoundDetailDto> CrearAsync(CreateRoundDto dto, CancellationToken ct = default)
     {
         await _crearValidator.ValidateAndThrowAsync(dto, ct);
+
+        // A1a/A2g: con CardIds es una ronda de SELECCIÓN (exactamente esas tarjetas, barajadas).
+        if (dto.CardIds is { Count: > 0 })
+            return await CrearSeleccionAsync(dto.CardIds, ct);
 
         // Las anclas deben existir (integridad en la capa de negocio → 404 claro).
         foreach (var temaId in dto.TopicIds.Distinct())
@@ -91,6 +98,67 @@ public class RoundService : IRoundService
         await _unitOfWork.SaveChangesAsync(ct);
 
         return ToDetail((await _rondas.GetDetailAsync(ronda.Id, ct))!);
+    }
+
+    /// <summary>
+    /// Ronda de SELECCIÓN (A1a/A2g): exactamente las tarjetas indicadas, barajadas. Los temas ancla se
+    /// derivan de las tarjetas (RoundTopic). Como toda práctica, NO toca la agenda SM-2. Las tarjetas
+    /// borradas (ids que ya no existen) simplemente se omiten.
+    /// </summary>
+    private async Task<RoundDetailDto> CrearSeleccionAsync(IReadOnlyList<Guid> cardIds, CancellationToken ct)
+    {
+        var cards = await _cards.ListByIdsWithNoteAsync(cardIds, ct);
+        if (cards.Count == 0)
+            throw new ConflictException("Ninguna de esas tarjetas existe ya.");
+
+        var ahora = DateTime.UtcNow;
+        var rng = new Random();
+        var barajadas = cards.OrderBy(_ => rng.Next()).ToList();
+
+        var ronda = new PracticeRound
+        {
+            Id = Guid.NewGuid(),
+            Date = DateOnly.FromDateTime(DateTime.Now),
+            Mode = RoundMode.Selection,
+            CreatedAt = ahora
+        };
+        // Temas derivados de las tarjetas elegidas (una ancla por tema distinto).
+        foreach (var temaId in barajadas.Select(c => c.Note!.TopicId).Distinct())
+            ronda.Topics.Add(new RoundTopic { Id = Guid.NewGuid(), PracticeRoundId = ronda.Id, TopicId = temaId });
+
+        var orden = 0;
+        foreach (var card in barajadas)
+            ronda.Answers.Add(new RoundAnswer
+            {
+                Id = Guid.NewGuid(),
+                PracticeRoundId = ronda.Id,
+                CardId = card.Id,
+                Order = orden++,
+                CreatedAt = ahora
+            });
+
+        await _rondas.AddAsync(ronda, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ToDetail((await _rondas.GetDetailAsync(ronda.Id, ct))!);
+    }
+
+    public async Task<RoundDetailDto> RepetirAsync(Guid id, CancellationToken ct = default)
+    {
+        // "Practicar de nuevo" (A2g): toma las tarjetas que SIGUEN vivas de esa ronda y arma una
+        // ronda Selection barajada. Las borradas desde entonces se omiten (sus RoundAnswer tienen
+        // CardId null por SetNull).
+        var original = await _rondas.GetDetailAsync(id, ct)
+            ?? throw new NotFoundException("Ronda", id);
+
+        var cardIds = original.Answers
+            .Where(a => a.CardId.HasValue)
+            .OrderBy(a => a.Order)
+            .Select(a => a.CardId!.Value)
+            .ToList();
+        if (cardIds.Count == 0)
+            throw new ConflictException("Esta ronda ya no tiene tarjetas vivas para repetir.");
+
+        return await CrearSeleccionAsync(cardIds, ct);
     }
 
     public async Task<List<RoundSummaryDto>> ListAsync(CancellationToken ct = default)

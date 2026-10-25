@@ -73,6 +73,17 @@ public class RoundsController : ControllerBase
     public async Task<ActionResult<RoundDetailDto>> Cerrar(Guid id, CancellationToken ct) =>
         Ok(await _rondas.CerrarAsync(id, ct));
 
+    /// <summary>"Practicar de nuevo" (A2g): nueva ronda Selection barajada con las tarjetas vivas de esta.</summary>
+    [HttpPost("{id:guid}/repetir")]
+    [ProducesResponseType(typeof(RoundDetailDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RoundDetailDto>> Repetir(Guid id, CancellationToken ct)
+    {
+        var ronda = await _rondas.RepetirAsync(id, ct);
+        return CreatedAtAction(nameof(Get), new { id = ronda.Id }, ronda);
+    }
+
     /// <summary>
     /// Markdown de la ronda para pegar a Claude (Fase 6.3). Con <c>?withPrompt=true</c>
     /// (Fase 11.4) el texto viene precedido por el prompt de evaluación.

@@ -11,6 +11,9 @@ import { useSpeechToText } from '../../notes/hooks/useSpeechToText'
 import { studyService } from '../../study/services/studyService'
 import type { HardStartTopic } from '../../study/types'
 import { roundsService } from '../services/roundsService'
+import { RoundReviewWithAi } from '../components/RoundReviewWithAi'
+import { CardPicker } from '../components/CardPicker'
+import { ConnectionPrompt } from '../components/ConnectionPrompt'
 import type { RoundDetail, RoundSummary, RoundResult } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 import { BanksIcon, ClosureIcon, CopyIcon, DictateIcon, DoneIcon, FocusIcon, HistoryIcon, HitIcon, MissIcon, PauseIcon, RoundIcon, StopIcon, TurboIcon, WriteIcon } from '../../../shared/icons'
@@ -35,6 +38,8 @@ export function RoundsPage() {
   const [seleccion, setSeleccion] = useState<string[]>([])
   const [size, setSize] = useState<10 | 15>(15)
   const [turbo, setTurbo] = useState(false)
+  // A1a (spec practice-card-selection): además de armar por temas, elegir tarjeta por tarjeta.
+  const [modoRonda, setModoRonda] = useState<'temas' | 'tarjetas'>('temas')
   // D14 (QUÉ): tarjetas disponibles en los temas elegidos. POR QUÉ: si pides 15 y hay 3,
   // la ronda tendrá 3; avisarlo antes evita la sorpresa de una ronda más corta de lo esperado.
   // Turbo toma todas las tarjetas, así que ahí el tamaño no aplica y no se avisa.
@@ -96,6 +101,21 @@ export function RoundsPage() {
     setCargando(true)
     try {
       const r = await roundsService.create({ topicIds: seleccion, turbo, size })
+      setRonda(r)
+      abrirItem(r, 0)
+      setVista('activa')
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  async function empezarConTarjetas(cardIds: string[]) {
+    setError(null)
+    setCargando(true)
+    try {
+      const r = await roundsService.create({ topicIds: [], turbo: false, size, cardIds })
       setRonda(r)
       abrirItem(r, 0)
       setVista('activa')
@@ -413,6 +433,19 @@ export function RoundsPage() {
               </ol>
             </section>
           )}
+          {/* Revisar con IA al cerrar (spec ai-tutor-review): selección sembrada con falladas y
+              marcadas, copia el prompt de selección y monta el importador para pegar el resultado. */}
+          {ronda.closedAt && (
+            <RoundReviewWithAi
+              roundId={ronda.id}
+              items={ronda.items}
+              onPracticarDeNuevo={(nueva) => {
+                setRonda(nueva)
+                abrirItem(nueva, 0)
+                setVista('activa')
+              }}
+            />
+          )}
           <section className="card">
             <h2><RoundIcon className="icon" aria-hidden="true" /> Ronda del {ronda.date}</h2>
             <p className="muted">{ronda.mode} · {ronda.topics.join(' · ')} · {respondidas}/{ronda.items.length} respondidas</p>
@@ -463,6 +496,22 @@ export function RoundsPage() {
 
         <section className="card">
           <h2><RoundIcon className="icon" aria-hidden="true" /> Nueva ronda</h2>
+
+          {/* A1a: cómo armar la ronda — por temas (como siempre) o eligiendo tarjetas a dedo. */}
+          <div className="modo-ronda acciones-nota" role="group" aria-label="Cómo armar la ronda">
+            <button type="button" className={modoRonda === 'temas' ? '' : 'ghost'} aria-pressed={modoRonda === 'temas'} onClick={() => setModoRonda('temas')}>
+              Por temas
+            </button>
+            <button type="button" className={modoRonda === 'tarjetas' ? '' : 'ghost'} aria-pressed={modoRonda === 'tarjetas'} onClick={() => setModoRonda('tarjetas')}>
+              Elegir tarjetas
+            </button>
+          </div>
+
+          {modoRonda === 'tarjetas' && (
+            <CardPicker onConfirm={empezarConTarjetas} cargando={cargando} />
+          )}
+
+          {modoRonda === 'temas' && (<>
           <p className="microtexto-pedagogico">
             Elige 1 tema (o 2–3 para mezclar) y responde de memoria antes de ver la oficial.{' '}
             <WhyBox>
@@ -555,6 +604,16 @@ export function RoundsPage() {
                       : `Empezar ronda (${seleccion.length} ${seleccion.length === 1 ? 'tema' : 'temas'})`
                   }</>}
           </button>
+
+          {/* A2f (spec connection-questions): crear preguntas de conexión con la IA según la selección. */}
+          {(() => {
+            const temaSel = temas.find((t) => seleccion.includes(t.topicId))
+            const conexionSubjectId = temaSel?.subjectId ?? materiaId ?? null
+            return conexionSubjectId
+              ? <ConnectionPrompt subjectId={conexionSubjectId} topicIds={seleccion} />
+              : null
+          })()}
+          </>)}
         </section>
 
         {historial.length > 0 && (

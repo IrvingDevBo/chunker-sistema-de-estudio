@@ -21,7 +21,14 @@ public enum RoundMode
     /// ProximoRepaso. NUNCA califica SM-2 (ver RoundService): un maratón de
     /// aciertos con todo fresco inflaría los intervalos = ilusión de competencia.
     /// </summary>
-    Turbo
+    Turbo,
+
+    /// <summary>
+    /// Selección a dedo (A1a/A2g, spec practice-card-selection): EXACTAMENTE las tarjetas que el
+    /// usuario eligió (materia→nota→tarjeta) o las de una ronda que se repite, barajadas. Como toda
+    /// práctica, NO toca la agenda SM-2. Se persiste como "Seleccion".
+    /// </summary>
+    Selection
 }
 
 /// <summary>

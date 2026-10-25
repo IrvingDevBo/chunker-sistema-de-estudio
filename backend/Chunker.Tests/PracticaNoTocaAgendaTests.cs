@@ -98,6 +98,7 @@ public class PracticaNoTocaAgendaTests : IDisposable
         rondas: new RoundRepository(_contexto),
         study: new StudyRepository(_contexto),
         topics: new Repository<Topic>(_contexto),
+        cards: new CardRepository(_contexto),
         unitOfWork: _contexto,
         crearValidator: new CreateRoundValidator(),
         guardarValidator: new SaveAnswerValidator());

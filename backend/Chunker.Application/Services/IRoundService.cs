@@ -24,6 +24,12 @@ public interface IRoundService
     Task<RoundDetailDto> CerrarAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>
+    /// "Practicar de nuevo" (A2g): arma una ronda Selection barajada con las tarjetas que siguen vivas
+    /// de la ronda dada (omite las borradas).
+    /// </summary>
+    Task<RoundDetailDto> RepetirAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>
     /// Markdown de la ronda para pegar a Claude (Fase 6.3). Con conPrompt=true
     /// (Fase 11.4) antepone el prompt de evaluación: un solo pegado lleva
     /// instrucciones + ronda.
