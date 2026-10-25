@@ -40,6 +40,26 @@ public class FakeCardRepositoryParaSugerencias : FakeRepository<Card>, ICardRepo
 
     public Task<List<Card>> ListForCalendarAsync(DateTime desde, DateTime hasta, CancellationToken ct = default)
         => throw new NotSupportedException();
+
+    public Task<List<Card>> ListAllWithNoteAndScheduleTrackedAsync(CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<List<Card>> ListByIdsWithNoteAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    /// <summary>
+    /// Proyección de urgencia del tablero: todas las tarjetas sembradas que tengan agenda y tema,
+    /// mapeadas a <see cref="CardUrgencyInput"/> (igual que la consulta real, pero en memoria).
+    /// </summary>
+    public Task<int> CountReviewedBySubjectAsync(Guid subjectId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<List<CardUrgencyInput>> ListUrgencyInputsAsync(CancellationToken ct = default)
+        => Task.FromResult(Items
+            .Where(c => c.Schedule is not null && c.Note?.Topic is not null)
+            .Select(c => new CardUrgencyInput(
+                c.Id, c.Note!.TopicId, c.Note.Topic!.SubjectId, c.Schedule!.NextReview, c.Schedule.Interval))
+            .ToList());
 }
 
 /// <summary>Consultas de estudio: solo GetRecentGradesAsync (señal de ilusión) tiene datos.</summary>
@@ -83,6 +103,9 @@ public class FakeStudyRepositoryParaSugerencias : IStudyRepository
         => throw new NotSupportedException();
 
     public Task<List<ProblemFlag>> GetProblemFlagsAsync(CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default)
         => throw new NotSupportedException();
 }
 

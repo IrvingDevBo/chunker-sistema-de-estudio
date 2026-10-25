@@ -29,6 +29,11 @@ public static class DependencyInjection
         services.AddScoped<ICardService, CardService>();
         services.AddScoped<IVideoService, VideoService>();
         services.AddScoped<IImportService, ImportService>();
+        // Importador "Actualizar preguntas" (spec card-update-import): crea y actualiza tarjetas por
+        // marcador desde el texto de la revisión con la IA, con vista previa y guardado todo-o-nada.
+        services.AddScoped<ICardUpdateImportService, CardUpdateImportService>();
+        // "Revisar con IA" (spec ai-tutor-review): arma el texto de tutor para una nota o una selección.
+        services.AddScoped<ITutorReviewService, TutorReviewService>();
         // Carga en bloque de un curso (carga-en-bloque-de-curso): vía separada del
         // round-trip que crea la jerarquía materia→tema→nota→tarjeta de un .md.
         services.AddScoped<ICourseImportService, CourseImportService>();

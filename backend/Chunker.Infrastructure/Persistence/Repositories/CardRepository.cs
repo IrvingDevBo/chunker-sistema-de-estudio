@@ -89,6 +89,47 @@ public class CardRepository : Repository<Card>, ICardRepository
             .ToListAsync(ct);
     }
 
+    public async Task<List<Card>> ListAllWithNoteAndScheduleTrackedAsync(CancellationToken ct = default) =>
+        // RASTREADA (sin AsNoTracking): el importador muta las tarjetas que resuelve por marcador.
+        // La búsqueda del marcador (8 hex del Id) es en memoria: el Marker es una propiedad calculada,
+        // no una columna. La base es chica (local-first), así que traer todas es aceptable (design D4).
+        await Context.Cards
+            .Include(c => c.Schedule)
+            .Include(c => c.Note)
+            .ToListAsync(ct);
+
+    public async Task<List<CardUrgencyInput>> ListUrgencyInputsAsync(CancellationToken ct = default) =>
+        // Solo las APROBADAS (el tablero y el puente miden retención) y solo las columnas de urgencia.
+        // Proyectar en SQL evita traer pregunta/respuesta y las navegaciones completas (B5, design D9).
+        await Context.Cards
+            .AsNoTracking()
+            .Where(c => c.ApprovedAt != null && c.Schedule != null)
+            .Select(c => new CardUrgencyInput(
+                c.Id,
+                c.Note!.TopicId,
+                c.Note.Topic!.SubjectId,
+                c.Schedule!.NextReview,
+                c.Schedule.Interval))
+            .ToListAsync(ct);
+
+    public async Task<int> CountReviewedBySubjectAsync(Guid subjectId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        await Context.ReviewLogs
+            .Where(l => l.Date >= fromUtc && l.Date < toUtc)
+            .Where(l => l.Card!.Note!.Topic!.SubjectId == subjectId)
+            .CountAsync(ct);
+
+    public async Task<List<Card>> ListByIdsWithNoteAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        var lista = ids.ToList();
+        if (lista.Count == 0) return new();
+        return await Context.Cards
+            .AsNoTracking()
+            .Include(c => c.Schedule)
+            .Include(c => c.Note)
+            .Where(c => lista.Contains(c.Id))
+            .ToListAsync(ct);
+    }
+
     public async Task<List<Card>> ListForCalendarAsync(
         DateTime desde, DateTime hasta, CancellationToken ct = default) =>
         // Incluye las YA vencidas (NextReview < desde) porque siguen

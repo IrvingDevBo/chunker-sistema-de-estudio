@@ -158,6 +158,10 @@ public class FakeCardService : ICardService
 
     public Task<List<CardDto>> GetByNoteAsync(Guid noteId, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
+    public Task<CardDto> SetReviewRequestAsync(Guid id, bool requested, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
+    public Task<List<PracticeCardStateDto>> GetPracticeStateByNoteAsync(Guid noteId, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
     public Task DeleteAsync(Guid id, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<List<DueCardDto>> GetDueAsync(CancellationToken ct = default)
@@ -167,6 +171,8 @@ public class FakeCardService : ICardService
     public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, CancellationToken ct = default)
+        => throw new NotSupportedException("No usado por ImportService.");
+    public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, bool continueReturn, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");
     public Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
         => throw new NotSupportedException("No usado por ImportService.");

@@ -3,6 +3,12 @@ using Chunker.Domain.Entities;
 namespace Chunker.Application.Interfaces;
 
 /// <summary>
+/// Proyección LIVIANA de una tarjeta para el cálculo de urgencia (B5, design D9): solo lo que la
+/// urgencia por tarjeta necesita, sin cargar pregunta/respuesta ni navegaciones completas.
+/// </summary>
+public record CardUrgencyInput(Guid CardId, Guid TopicId, Guid SubjectId, DateTime NextReview, int Interval);
+
+/// <summary>
 /// Repositorio específico de tarjetas: consultas con relaciones (agenda,
 /// nota→tema→materia) que el repositorio genérico no puede expresar.
 /// </summary>
@@ -47,6 +53,34 @@ public interface ICardRepository : IRepository<Card>
     /// </summary>
     Task<int> CountDueAsync(
         DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// Importador "Actualizar preguntas" (spec card-update-import, design D4): TODAS las tarjetas
+    /// con su nota y su agenda, RASTREADAS para poder mutarlas al aplicar. La búsqueda por marcador
+    /// (los 8 hex del Id) es GLOBAL y se resuelve en memoria, porque la base es chica y el marcador
+    /// no es una columna. Sin AsNoTracking a propósito.
+    /// </summary>
+    Task<List<Card>> ListAllWithNoteAndScheduleTrackedAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Tarjetas con ids concretos, cada una con su nota (para armar el prompt de selección y el estado
+    /// por tarjeta). Solo lectura.
+    /// </summary>
+    Task<List<Card>> ListByIdsWithNoteAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    /// <summary>
+    /// Proyección liviana de TODAS las tarjetas APROBADAS para el cálculo de urgencia del tablero
+    /// (B5, design D9): CardId, TopicId, SubjectId, NextReview e Interval. Reemplaza el par
+    /// GetCardContextsAsync + ListCardsByTopicsWithScheduleAsync, trayendo solo esas columnas.
+    /// </summary>
+    Task<List<CardUrgencyInput>> ListUrgencyInputsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Cuántas tarjetas de una materia se repasaron en la ventana [desde, hasta) (B1, regreso escalonado):
+    /// cuenta los <c>ReviewLog</c> de ese rango cuyas tarjetas pertenecen a la materia. Alimenta la cuota
+    /// del día (<c>20 − repasadas hoy</c>).
+    /// </summary>
+    Task<int> CountReviewedBySubjectAsync(Guid subjectId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
 
     /// <summary>
     /// Fase 9: tarjetas cuyo próximo repaso cae dentro de la ventana
