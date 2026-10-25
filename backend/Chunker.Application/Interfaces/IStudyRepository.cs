@@ -50,7 +50,23 @@ public interface IStudyRepository
     /// cuáles siguen abiertas es política y vive en el servicio.
     /// </summary>
     Task<List<ProblemFlag>> GetProblemFlagsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Autoreporte (A2h, spec ai-tutor-review): tarjetas con <paramref name="threshold"/> o más
+    /// resultados "fallé" en rondas contados DESDE SU ÚLTIMA EDICIÓN (o su creación si nunca se editó).
+    ///
+    /// Qué fecha de la respuesta se usa (design D6, pregunta abierta resuelta en el apply):
+    /// <c>RoundAnswer.CreatedAt</c>, que es el único timestamp por respuesta y coincide con la fecha de
+    /// la ronda (las filas nacen al armarla, D-32). No hay un "respondida_en" aparte, así que esa es la
+    /// "fecha de la ronda" que menciona el diseño.
+    /// </summary>
+    Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default);
 }
+
+/// <summary>Tarjeta que acumuló fallas desde su última edición, con su contexto (A2h).</summary>
+public record CardFailCount(
+    Guid CardId, string Question, Guid NoteId, Guid TopicId, string TopicName,
+    Guid SubjectId, string SubjectName, int MissedSinceEdit, DateTime LastFailAt);
 
 /// <summary>Proyección de una nota huérfana de tarjetas (Fase 11.1).</summary>
 public record NoteWithoutCards(

@@ -175,4 +175,40 @@ public class StudyRepository : IStudyRepository
                 x.SubjectId, x.SubjectName, x.CardUpdatedAt,
                 x.QuestionFlagged, x.MetaphorFlagged, x.Remark, x.FlaggedAt))
             .ToList();
+
+    public async Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default)
+    {
+        // Respuestas "fallé" posteriores a la última edición de SU tarjeta (o a su creación si nunca
+        // se editó). Se usa RoundAnswer.CreatedAt como fecha de la respuesta (= fecha de la ronda).
+        // La base es chica: se traen las filas y se agrupan en memoria (mismo criterio que las marcas).
+        var fallas = await _context.RoundAnswers
+            .AsNoTracking()
+            .Where(r => r.Result == RoundResult.Missed)
+            .Where(r => r.CardId != null && r.Card!.Note != null)
+            .Where(r => r.CreatedAt > (r.Card!.UpdatedAt ?? r.Card.CreatedAt))
+            .Select(r => new
+            {
+                CardId = r.CardId!.Value,
+                Question = r.Card!.Question,
+                r.Card.NoteId,
+                r.Card.Note!.TopicId,
+                TopicName = r.Card.Note.Topic!.Name,
+                r.Card.Note.Topic.SubjectId,
+                SubjectName = r.Card.Note.Topic.Subject!.Name,
+                r.CreatedAt,
+            })
+            .ToListAsync(ct);
+
+        return fallas
+            .GroupBy(x => x.CardId)
+            .Where(g => g.Count() >= threshold)
+            .Select(g =>
+            {
+                var uno = g.First();
+                return new CardFailCount(
+                    g.Key, uno.Question, uno.NoteId, uno.TopicId, uno.TopicName,
+                    uno.SubjectId, uno.SubjectName, g.Count(), g.Max(x => x.CreatedAt));
+            })
+            .ToList();
+    }
 }

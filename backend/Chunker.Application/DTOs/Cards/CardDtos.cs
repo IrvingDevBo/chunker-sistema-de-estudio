@@ -19,9 +19,30 @@ public record CardDto(
     DateTime NextReview,
     string? LastResult,
     string? Metaphor = null,
-    DateTime? ApprovedAt = null);
+    DateTime? ApprovedAt = null,
+    // A2e (spec ai-tutor-review): la marca "revisar". ReviewRequested es la señal DERIVADA (abierta)
+    // que usa la UI; ReviewRequestedAt es la fecha cruda. Opcionales al final para no romper a quien
+    // construye el DTO a mano.
+    bool ReviewRequested = false,
+    DateTime? ReviewRequestedAt = null);
 
 public record CreateCardDto(string Question, string Answer, string? Metaphor = null);
+
+/// <summary>Cuerpo de <c>PUT /api/cards/{id}/review-request</c>: pone (true) o quita (false) la marca "revisar".</summary>
+public record ReviewRequestFlagDto(bool Requested);
+
+/// <summary>
+/// Estado de una tarjeta para ELEGIRLA en una práctica (spec practice-card-selection, 7.2): su pregunta
+/// y sus estados, SIN la respuesta (elegir no es repasar). <paramref name="FailsSinceEdit"/> cuenta los
+/// "fallé" desde su última edición.
+/// </summary>
+public record PracticeCardStateDto(
+    Guid CardId,
+    string Question,
+    bool Approved,
+    int FailsSinceEdit,
+    bool ReviewRequested,
+    bool Reported);
 
 public record UpdateCardDto(string Question, string Answer, string? Metaphor = null);
 

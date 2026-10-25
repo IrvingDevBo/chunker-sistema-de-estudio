@@ -9,6 +9,7 @@ import { topicsService } from '../../topics/services/topicsService'
 import type { Topic } from '../../topics/types'
 import { studyService } from '../../study/services/studyService'
 import type { TarjetaReportada } from '../../study/types'
+import { tutorReviewService } from '../../import/services/tutorReviewService'
 import { banksService, parseBatch, PROMPT_BATCH } from '../services/banksService'
 import type { CardBatchItem, MasterySignals } from '../types'
 import { BanksIcon, CopyIcon, DoneIcon, GrowthIcon, MasteredIcon, MetaphorIcon, PendingIcon, PreviewIcon, QuestionIcon, StuckIcon, WarningIcon } from '../../../shared/icons'
@@ -38,6 +39,24 @@ export function BanksPage() {
   const [senales, setSenales] = useState<MasterySignals | null>(null)
   // Fase 11.3: lo que marqué como malo durante una ronda y aún no he arreglado.
   const [reportadas, setReportadas] = useState<TarjetaReportada[]>([])
+  // A2c (spec ai-tutor-review): "Revisar con IA" sobre las reportadas, con el prompt de selección.
+  const [reportadasCopiado, setReportadasCopiado] = useState(false)
+
+  async function revisarReportadasConIa() {
+    setError(null)
+    try {
+      const { prompt } = await tutorReviewService.forSelection(reportadas.map((t) => t.cardId))
+      const copiadoOk = await copiarAlPortapapeles(prompt)
+      if (!copiadoOk) {
+        setError('No se pudo copiar al portapapeles.')
+        return
+      }
+      setReportadasCopiado(true)
+      setTimeout(() => setReportadasCopiado(false), 2000)
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    }
+  }
 
   useEffect(() => {
     subjectsService.getAll().then(setSubjects).catch((e) => setError(getApiErrorMessage(e)))
@@ -202,6 +221,13 @@ export function BanksPage() {
                 edición: si editaste después, el reporte se cierra solo.
               </WhyBox>
             </p>
+            {/* A2c: revisar las reportadas con la IA (prompt de selección). Ya no hace falta una
+                pantalla propia para partir una tarjeta: se parte con ^nueva-de desde el importador. */}
+            <div className="acciones-nota">
+              <button type="button" className="ghost pequeno" onClick={revisarReportadasConIa}>
+                {reportadasCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Revisar con IA</>}
+              </button>
+            </div>
             <ul className="senal-lista">
               {reportadas.map((t) => (
                 <li key={t.cardId}>
@@ -214,7 +240,8 @@ export function BanksPage() {
                   <span className="muted"> · {t.subjectName} / {t.topicName}</span>
                   <div>
                     {t.questionProblem && <span className="chip"><QuestionIcon className="icon" aria-hidden="true" /> pregunta</span>}{' '}
-                    {t.metaphorProblem && <span className="chip"><MetaphorIcon className="icon" aria-hidden="true" /> metáfora</span>}
+                    {t.metaphorProblem && <span className="chip"><MetaphorIcon className="icon" aria-hidden="true" /> metáfora</span>}{' '}
+                    {t.failedThreeTimes && <span className="chip"><WarningIcon className="icon" aria-hidden="true" /> falló 3 veces</span>}
                   </div>
                   {t.remarks.map((o, i) => (
                     <p key={i} className="muted"><PendingIcon className="icon" aria-hidden="true" /> {o}</p>

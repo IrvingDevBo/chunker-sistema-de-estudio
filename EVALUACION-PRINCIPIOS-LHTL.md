@@ -248,10 +248,10 @@ Chunker está **sólidamente alineado con el núcleo del curso**. Los tres pilar
 
 **Qué es la herramienta.** "No has aprendido algo de verdad hasta que puedes **enseñarlo**." Explicar con tus propias palabras consolida y profundiza los chunks (elaboración).
 
-**Cómo se aplica en Chunker.** ⛔ **Pendiente.** No hay mecánica de "explícalo". El recall de flashcards se acerca, pero enseñar es más que responder Q/A: es reformular libremente.
+**Cómo se aplica en Chunker.** 🟡 **Parcial** (change study-core-ai-tutor-loop-and-pause, A2). Además del prompt Feynman de la fase de notas, ahora existe el **lazo de tutor** ("Revisar con IA", spec `ai-tutor-review`): Chunker arma un prompt que pone a la IA externa como **tutor, no como autora**. La IA valida cada tarjeta contra el Recurso de la nota, explica qué falta y **pide al usuario que la reformule** hasta que quede bien, sin reescribir la respuesta por su cuenta. Las palabras siguen siendo del usuario (elaboración real, no copiar una respuesta ajena). El resultado vuelve por el importador "Actualizar preguntas". El prompt de nota, además, sugiere las **preguntas que faltan** de una en una, con "¿estás de acuerdo?", lo que empuja a elaborar más allá de lo ya escrito.
 
-**Corrección / refuerzo recomendado.** (candidato de bajo costo)
-- Prompt tipo Feynman en la nota o al cerrar un tema: "explica este chunk como si se lo enseñaras a alguien que no sabe nada". Podría guardarse como campo o como una tarjeta especial. La fase de notas por voz es el lugar natural para esto.
+**Corrección / refuerzo recomendado.**
+- Ya cubierto en parte por el lazo de tutor. Pendiente de pulir: una mecánica de "explícalo libremente" (sin Q/A) dentro de la app, no solo contra la IA externa. El recall de flashcards sigue siendo "responder", y enseñar es reformular libremente.
 
 ---
 

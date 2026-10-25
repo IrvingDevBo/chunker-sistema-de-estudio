@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { Grade, Card, DueCard } from '../types'
+import type { Grade, Card, DueCard, PracticeCardState } from '../types'
 
 export const cardsService = {
   getByNote: async (noteId: string): Promise<Card[]> => {
@@ -51,11 +51,14 @@ export const cardsService = {
    * (D4/D7 de ui-hub-repaso-y-mezclas: lanzar una mezcla o "Repasar esta
    * materia" es el mismo filtro, solo cambia cuántas materias entran).
    */
-  getDue: async (subjectIds?: string[], topicIds?: string[]): Promise<DueCard[]> => {
+  getDue: async (subjectIds?: string[], topicIds?: string[], continueReturn?: boolean): Promise<DueCard[]> => {
     const subjects = subjectIds && subjectIds.length > 0 ? subjectIds.join(',') : undefined
     // Cierre guiado de ronda: `topics` acota además por tema (intersección con materias en el backend).
     const topics = topicIds && topicIds.length > 0 ? topicIds.join(',') : undefined
-    const res = await axiosClient.get<DueCard[]>('/reviews/due', { params: { subjects, topics } })
+    // B1 (regreso escalonado): continueReturn pide la tanda SIGUIENTE de las materias en regreso.
+    const res = await axiosClient.get<DueCard[]>('/reviews/due', {
+      params: { subjects, topics, continueReturn: continueReturn || undefined },
+    })
     return res.data
   },
 
@@ -73,6 +76,21 @@ export const cardsService = {
   /** Autoevaluación: el backend aplica SM-2 y devuelve la agenda nueva. */
   review: async (cardId: string, grade: Grade): Promise<Card> => {
     const res = await axiosClient.post<Card>(`/cards/${cardId}/review`, { grade })
+    return res.data
+  },
+
+  /**
+   * Marca "revisar" (A2e, spec ai-tutor-review): pone o quita la marca. NO toca la agenda ni la
+   * calificación; el backend tampoco toca UpdatedAt (marcar no es editar).
+   */
+  setReviewRequest: async (cardId: string, requested: boolean): Promise<Card> => {
+    const res = await axiosClient.put<Card>(`/cards/${cardId}/review-request`, { requested })
+    return res.data
+  },
+
+  /** Estado por tarjeta de una nota para elegirlas en una práctica (SIN la respuesta). */
+  getPracticeState: async (noteId: string): Promise<PracticeCardState[]> => {
+    const res = await axiosClient.get<PracticeCardState[]>(`/notes/${noteId}/cards/practice-state`)
     return res.data
   },
 }

@@ -1,3 +1,4 @@
+using Chunker.Application.Common;
 using Chunker.Application.Common.Exceptions;
 using Chunker.Application.DTOs.Cards;
 using Chunker.Application.Interfaces;
@@ -18,6 +19,7 @@ public class CardService : ICardService
     private readonly INoteRepository _notes;
     private readonly IStudyRepository _study;
     private readonly IRepository<Topic> _topics;
+    private readonly IRepository<Subject> _subjects;
     private readonly IRepository<ReviewSchedule> _schedules;
     private readonly IRepository<ReviewLog> _logs;
     private readonly IUnitOfWork _unitOfWork;
@@ -31,6 +33,7 @@ public class CardService : ICardService
         INoteRepository notes,
         IStudyRepository study,
         IRepository<Topic> topics,
+        IRepository<Subject> subjects,
         IRepository<ReviewSchedule> schedules,
         IRepository<ReviewLog> logs,
         IUnitOfWork unitOfWork,
@@ -43,6 +46,7 @@ public class CardService : ICardService
         _notes = notes;
         _study = study;
         _topics = topics;
+        _subjects = subjects;
         _schedules = schedules;
         _logs = logs;
         _unitOfWork = unitOfWork;
@@ -123,10 +127,22 @@ public class CardService : ICardService
     public Task<List<DueCardDto>> GetDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default) =>
         GetDueAsync(subjectIds, null, ct);
 
+    public Task<List<DueCardDto>> GetDueAsync(
+        IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, CancellationToken ct = default) =>
+        GetDueAsync(subjectIds, topicIds, continueReturn: false, ct);
+
     public async Task<List<DueCardDto>> GetDueAsync(
-        IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, CancellationToken ct = default)
+        IReadOnlyCollection<Guid>? subjectIds, IReadOnlyCollection<Guid>? topicIds, bool continueReturn, CancellationToken ct = default)
     {
         var due = await _cards.ListDueAsync(DateTime.UtcNow, subjectIds, topicIds, ct);
+
+        // B1 (spec subject-pause): SIN filtros explícitos, la cola global excluye las materias en pausa y
+        // aplica la cuota del regreso a las que están retomando. Con ?subjects=/?topics= explícitos NO se
+        // filtra por pausa (pedir una materia a propósito entrega sus tarjetas igual).
+        var sinFiltro = subjectIds is not { Count: > 0 } && topicIds is not { Count: > 0 };
+        if (sinFiltro)
+            due = await AplicarPausaYRegresoAsync(due, continueReturn, ct);
+
         if (due.Count == 0) return new();
 
         // Señal anti-ilusión (Fase 5.4d): se calcula por tarjeta desde su
@@ -194,11 +210,67 @@ public class CardService : ICardService
             IntervalFor(Grade.Good), IntervalFor(Grade.Easy));
     }
 
+    /// <summary>
+    /// Aplica pausa y regreso a la cola global (B1, design D10). Excluye las materias en pausa; para las
+    /// que están en REGRESO entrega solo su cuota del día (o la tanda siguiente con <paramref name="continueReturn"/>),
+    /// ordenada por riesgo; y si una materia en regreso ya tiene sus vencidas dentro del tope, cierra el
+    /// regreso (borra ResumedAt). Las materias activas pasan sin cambios.
+    /// </summary>
+    private async Task<List<Card>> AplicarPausaYRegresoAsync(List<Card> due, bool continueReturn, CancellationToken ct)
+    {
+        // Estados de pausa/regreso de las materias implicadas (las activas no están en este diccionario).
+        var estados = (await _subjects.ListAsync(s => s.PausedAt != null || s.ResumedAt != null, ct))
+            .ToDictionary(s => s.Id);
+        if (estados.Count == 0) return due; // todas activas: nada que filtrar
+
+        var ahora = DateTime.UtcNow;
+        var (hoyDesde, hoyHasta) = LocalDay.UtcRange(DateOnly.FromDateTime(DateTime.Now));
+
+        var resultado = new List<Card>();
+        foreach (var grupo in due.GroupBy(c => c.Note!.Topic!.SubjectId))
+        {
+            if (!estados.TryGetValue(grupo.Key, out var materia))
+            {
+                resultado.AddRange(grupo); // materia activa
+                continue;
+            }
+            if (materia.PausedAt is not null)
+                continue; // EN PAUSA: fuera de la cola global
+
+            // EN REGRESO. Fin del regreso: si sus vencidas caben en el tope, vuelve a activa y entran todas.
+            var cards = grupo.ToList();
+            if (ReturnPlan.FitsInCap(cards.Count))
+            {
+                materia.ResumedAt = null;
+                _subjects.Update(materia);
+                resultado.AddRange(cards);
+                continue;
+            }
+
+            // Cuota del día: 20 − repasadas hoy en esa materia, las de más riesgo primero.
+            var repasadasHoy = await _cards.CountReviewedBySubjectAsync(grupo.Key, hoyDesde, hoyHasta, ct);
+            var inputs = cards.Select(c => new CardUrgencyInput(
+                c.Id, c.Note!.Topic!.Id, grupo.Key, c.Schedule!.NextReview, c.Schedule.Interval)).ToList();
+            var ordenados = ReturnPlan.OrderByRisk(inputs, ahora);
+            var tanda = ReturnPlan.TakeForToday(ordenados, repasadasHoy, continueReturn).Select(i => i.CardId).ToHashSet();
+            resultado.AddRange(cards.Where(c => tanda.Contains(c.Id)));
+        }
+
+        await _unitOfWork.SaveChangesAsync(ct); // persiste el fin de regreso, si alguna materia lo cumplió
+        return resultado;
+    }
+
     public Task<int> CountDueAsync(CancellationToken ct = default) =>
         CountDueAsync(null, ct);
 
-    public Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default) =>
-        _cards.CountDueAsync(DateTime.UtcNow, subjectIds, ct);
+    public async Task<int> CountDueAsync(IReadOnlyCollection<Guid>? subjectIds, CancellationToken ct = default)
+    {
+        // Con filtro explícito: conteo directo (sin tocar la pausa). Sin filtro: el badge debe coincidir
+        // con la cola global, que excluye las pausadas y aplica el regreso, así que se cuenta sobre ella.
+        if (subjectIds is { Count: > 0 })
+            return await _cards.CountDueAsync(DateTime.UtcNow, subjectIds, ct);
+        return (await GetDueAsync((IReadOnlyCollection<Guid>?)null, null, ct)).Count;
+    }
 
     public async Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default)
     {
@@ -227,6 +299,46 @@ public class CardService : ICardService
 
         await _unitOfWork.SaveChangesAsync(ct);
         return ToDto(card);
+    }
+
+    public async Task<CardDto> SetReviewRequestAsync(Guid id, bool requested, CancellationToken ct = default)
+    {
+        var card = await _cards.GetWithScheduleAsync(id, ct)
+            ?? throw new NotFoundException("Tarjeta", id);
+
+        // Marcar/desmarcar NO es editar: NO se toca UpdatedAt (si lo tocáramos, la marca se cerraría
+        // sola al ponerla, D6). Poner la fecha abre la marca; null la quita.
+        card.ReviewRequestedAt = requested ? DateTime.UtcNow : null;
+
+        _cards.Update(card);
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ToDto(card);
+    }
+
+    public async Task<List<PracticeCardStateDto>> GetPracticeStateByNoteAsync(Guid noteId, CancellationToken ct = default)
+    {
+        if (!await _notes.ExistsAsync(noteId, ct))
+            throw new NotFoundException("Nota", noteId);
+
+        var cards = await _cards.ListByNoteAsync(noteId, ct);
+
+        // Fallas desde la edición (umbral 1 = todas las que tienen al menos una falla) y marcas de
+        // problema abiertas: se traen una vez y se cruzan por id (la base es chica).
+        var fallas = (await _study.GetCardsFailedSinceEditAsync(1, ct))
+            .ToDictionary(f => f.CardId, f => f.MissedSinceEdit);
+        var problemasAbiertos = (await _study.GetProblemFlagsAsync(ct))
+            .Where(m => m.CardUpdatedAt is null || m.CardUpdatedAt <= m.FlaggedAt)
+            .Select(m => m.CardId)
+            .ToHashSet();
+
+        return cards.Select(c =>
+        {
+            var fallasDesdeEdicion = fallas.GetValueOrDefault(c.Id, 0);
+            // "Reportada" = aparece en el panel: marca de problema abierta O 3+ fallas desde la edición.
+            var reportada = problemasAbiertos.Contains(c.Id) || fallasDesdeEdicion >= 3;
+            return new PracticeCardStateDto(
+                c.Id, c.Question, c.ApprovedAt is not null, fallasDesdeEdicion, c.IsReviewRequestOpen, reportada);
+        }).ToList();
     }
 
     public async Task<CardBatchResultDto> CreateLoteAsync(Guid topicId, CreateCardBatchDto dto, CancellationToken ct = default)
@@ -299,5 +411,7 @@ public class CardService : ICardService
         c.Schedule?.NextReview ?? DateTime.UtcNow,
         c.Schedule?.LastResult,
         c.Metaphor,
-        c.ApprovedAt);
+        c.ApprovedAt,
+        c.IsReviewRequestOpen,
+        c.ReviewRequestedAt);
 }

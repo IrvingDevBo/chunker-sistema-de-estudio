@@ -85,4 +85,7 @@ public record ReportedCardDto(
     bool QuestionProblem,
     bool MetaphorProblem,
     List<string> Remarks,
-    DateTime LastFlaggedAt);
+    DateTime LastFlaggedAt,
+    // A2h (spec ai-tutor-review): la tarjeta falló 3+ veces desde su última edición. Opcional al final
+    // para no romper a quien construye el DTO a mano; motivo "falló 3 veces" en la UI.
+    bool FailedThreeTimes = false);

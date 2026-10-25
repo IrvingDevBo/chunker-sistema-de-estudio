@@ -82,6 +82,8 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             // Puente al vault: URL del curso, nullable. Sin HasDefaultValue: una materia
             // sin URL simplemente guarda NULL y el exportador omite la línea course_url.
             subject.Property(s => s.CourseUrl).HasMaxLength(500);
+            // Pausa (B1): el motivo es una nota breve, no un informe. Las fechas son nullables sin config.
+            subject.Property(s => s.PauseReason).HasMaxLength(500);
             // Fase 8.1: enum como TEXTO (misma técnica que SessionMode). Las
             // materias creadas antes de esta fase quedan en "Estudio" — que es
             // lo que realmente eran (ver el default de la migración).
@@ -96,6 +98,9 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             topic.Property(t => t.Name).HasColumnName("Nombre").IsRequired().HasMaxLength(100);
             topic.Property(t => t.Difficulty).HasColumnName("Dificultad");
             topic.Property(t => t.EstimatedTimeMin).HasColumnName("TiempoEstimadoMin");
+            // A2f: marca del tema "Conexiones y escenarios". DEFAULT false fija la columna para las
+            // filas existentes (igual que Note.IsReference), sin backfill.
+            topic.Property(t => t.IsConnections).HasDefaultValue(false);
             // Relación 1:N con borrado en cascada: si se elimina la materia,
             // caen sus temas (y por cascada, las notas de esos temas).
             topic.HasOne(t => t.Subject)
@@ -258,6 +263,8 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             // Marker es propiedad CALCULADA (derivada del Id): se excluye del
             // esquema — no se guarda lo que se puede derivar.
             card.Ignore(c => c.Marker);
+            // IsReviewRequestOpen también es derivada (de ReviewRequestedAt vs UpdatedAt, D6): no se guarda.
+            card.Ignore(c => c.IsReviewRequestOpen);
             card.HasOne(c => c.Note)
                 .WithMany(n => n.Cards)
                 .HasForeignKey(c => c.NoteId)
@@ -448,6 +455,24 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
             mezcla.HasMany(m => m.Subjects)
                   .WithOne(ms => ms.ReviewMix)
                   .HasForeignKey(ms => ms.ReviewMixId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // A1b: temas de la mezcla, misma cascada hacia la puente al borrar la mezcla.
+            mezcla.HasMany(m => m.Topics)
+                  .WithOne(mt => mt.ReviewMix)
+                  .HasForeignKey(mt => mt.ReviewMixId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReviewMixTopic>(puente =>
+        {
+            puente.ToTable("ReviewMixTopics");
+            // Clave compuesta: el mismo tema no se repite dentro de una mezcla.
+            puente.HasKey(mt => new { mt.ReviewMixId, mt.TopicId });
+            // Cascada HACIA LA PUENTE desde Topic: al borrar un tema se borra su fila de la puente; la
+            // mezcla sobrevive con un tema menos (spec scoped-review, "Tema borrado de una mezcla").
+            puente.HasOne(mt => mt.Topic)
+                  .WithMany()
+                  .HasForeignKey(mt => mt.TopicId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
 

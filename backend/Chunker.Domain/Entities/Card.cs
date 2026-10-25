@@ -49,6 +49,24 @@ public class Card : Entity
     /// </summary>
     public DateTime? ApprovedAt { get; set; }
 
+    /// <summary>
+    /// Marca "revisar" (A2e, spec ai-tutor-review, design D6). Fecha en que el usuario pidió revisar
+    /// la tarjeta, o null si no está marcada. NO hay botón de "resolver": la marca se CIERRA por
+    /// derivación cuando la tarjeta se edita después de marcarla (ver <see cref="IsReviewRequestOpen"/>).
+    ///
+    /// POR QUÉ una fecha y no un booleano: así se puede comparar con <see cref="UpdatedAt"/> y saber si
+    /// la edición es posterior a la marca, sin una columna de estado extra ni un flujo de "cerrar".
+    /// </summary>
+    public DateTime? ReviewRequestedAt { get; set; }
+
+    /// <summary>
+    /// La marca "revisar" está ABIERTA si se pidió y la tarjeta no se editó después (D6). Derivada:
+    /// no se persiste. Editar la tarjeta (a mano o por el importador) pone <c>UpdatedAt</c> posterior
+    /// y la cierra.
+    /// </summary>
+    public bool IsReviewRequestOpen =>
+        ReviewRequestedAt is not null && (UpdatedAt is null || UpdatedAt <= ReviewRequestedAt);
+
     // 1:1 — cada tarjeta tiene exactamente una agenda de repaso.
     public ReviewSchedule? Schedule { get; set; }
 

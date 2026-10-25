@@ -57,6 +57,9 @@ export function ReviewPage() {
   // Nota: no admite filtro por materia (el endpoint /reviews/deliberate es
   // global); fuera de alcance de este change, queda igual que antes.
   const [deliberada, setDeliberada] = useState(false)
+  // A2e (spec ai-tutor-review): tarjetas marcadas "revisar" en esta sesión. Marcar NO cambia la
+  // calificación ni la agenda; solo deja la marca para el lazo de tutor.
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     setCargando(true)
@@ -98,6 +101,30 @@ export function ReviewPage() {
       setError(getApiErrorMessage(err))
     } finally {
       setEnviando(false)
+    }
+  }
+
+  // B1 (spec subject-pause): en una sesión GLOBAL (sin filtros), al terminar la cuota del regreso se
+  // ofrece seguir con las de mañana (la tanda siguiente de las materias en regreso).
+  const esGlobal = !subjectIds && !topicIds
+  async function seguirConManana() {
+    setError(null)
+    try {
+      const siguientes = await cardsService.getDue(undefined, undefined, true)
+      setCola(siguientes)
+      setRevelada(false)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
+    }
+  }
+
+  async function marcarRevisar() {
+    if (!actual) return
+    try {
+      await cardsService.setReviewRequest(actual.cardId, true)
+      setMarcadas((prev) => new Set(prev).add(actual.cardId))
+    } catch (err) {
+      setError(getApiErrorMessage(err))
     }
   }
 
@@ -151,6 +178,14 @@ export function ReviewPage() {
                 ? `Repasaste ${hechas} ${hechas === 1 ? 'tarjeta' : 'tarjetas'}. El espaciado hará el resto.`
                 : 'Las tarjetas nuevas y las que toque repasar hoy aparecerán aquí. Crea tarjetas desde la Biblioteca.'}
             </p>
+            {/* B1: si hay materias en regreso, seguir con su tanda de mañana (no bloquea; es opcional). */}
+            {esGlobal && hechas > 0 && (
+              <p className="muted centrado-texto">
+                <button type="button" className="boton-link secundario pequeno" onClick={seguirConManana}>
+                  Seguir con las de mañana
+                </button>
+              </p>
+            )}
             <div className="acciones-nota" style={{ justifyContent: 'center' }}>
               <Link to="/" className="boton-link">Volver al tablero</Link>
               <Link to="/biblioteca" className="boton-link secundario"><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca</Link>
@@ -194,6 +229,17 @@ export function ReviewPage() {
                     colapsada — verla antes sería una pista gratis. */}
                 <Metaphor texto={actual.metaphor} />
                 <p className="muted centrado-texto">¿Qué tal lo recordaste? Sé honesto: el algoritmo trabaja con tu respuesta.</p>
+                {/* A2e (spec ai-tutor-review): marcar para revisar aparece TRAS revelar y NO cambia la
+                    calificación ni la agenda; solo deja la marca para revisarla luego con la IA. */}
+                <div className="marcar-revisar centrado-texto">
+                  {marcadas.has(actual.cardId) ? (
+                    <span className="muted"><DoneIcon className="icon" aria-hidden="true" /> Marcada para revisar</span>
+                  ) : (
+                    <button type="button" className="ghost pequeno" onClick={marcarRevisar}>
+                      Marcar para revisar
+                    </button>
+                  )}
+                </div>
                 <div className="botones-calificacion">
                   <button className="calif otra-vez" disabled={enviando} onClick={() => rate('otraVez')}>
                     Otra vez

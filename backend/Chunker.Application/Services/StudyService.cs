@@ -174,11 +174,16 @@ public class StudyService : IStudyService
 
     // ---------------------------- Fase 11.3 ----------------------------
 
+    /// <summary>A2h: una tarjeta entra al panel por fallas con 3 o más "fallé" desde su última edición.</summary>
+    private const int FailThreshold = 3;
+
     public async Task<List<ReportedCardDto>> GetReportedCardsAsync(CancellationToken ct = default)
     {
         var marcas = await _study.GetProblemFlagsAsync(ct);
+        var porFallas = (await _study.GetCardsFailedSinceEditAsync(FailThreshold, ct))
+            .ToDictionary(f => f.CardId);
 
-        return marcas
+        var reportadas = marcas
             // AQUÍ está la política: una marca sigue ABIERTA mientras la tarjeta
             // no se haya editado DESPUÉS de marcarla. No hay botón de "resolver"
             // ni columna de estado — arreglar la tarjeta ES resolver el reporte,
@@ -204,8 +209,23 @@ public class StudyService : IStudyService
                         .OrderByDescending(m => m.FlaggedAt)
                         .Select(m => m.Remark!)
                         .ToList(),
-                    ultima.FlaggedAt);
+                    ultima.FlaggedAt,
+                    // Si además acumuló 3 fallas desde la edición, se marca el motivo "falló 3 veces".
+                    porFallas.ContainsKey(g.Key));
             })
+            .ToList();
+
+        // Tarjetas que SOLO llegan por fallas (no tienen marca de problema abierta): una fila nueva
+        // con el motivo "falló 3 veces", sin avisos ni observaciones.
+        var yaListadas = reportadas.Select(r => r.CardId).ToHashSet();
+        var soloFallas = porFallas.Values
+            .Where(f => !yaListadas.Contains(f.CardId))
+            .Select(f => new ReportedCardDto(
+                f.CardId, f.Question, f.NoteId, f.TopicName, f.SubjectName, f.SubjectId, f.TopicId,
+                false, false, new List<string>(), f.LastFailAt, FailedThreeTimes: true));
+
+        return reportadas
+            .Concat(soloFallas)
             .OrderByDescending(t => t.LastFlaggedAt)
             .ToList();
     }

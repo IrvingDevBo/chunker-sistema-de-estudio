@@ -25,6 +25,16 @@ public class CardsController : ControllerBase
     public async Task<ActionResult<List<CardDto>>> GetByNote(Guid noteId, CancellationToken ct) =>
         Ok(await _cards.GetByNoteAsync(noteId, ct));
 
+    /// <summary>
+    /// Estado por tarjeta para elegirlas en una práctica (spec practice-card-selection, 7.2):
+    /// pregunta y estados (aprobada, fallas desde la edición, marcada, reportada), SIN la respuesta.
+    /// </summary>
+    [HttpGet("notes/{noteId:guid}/cards/practice-state")]
+    [ProducesResponseType(typeof(List<PracticeCardStateDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<PracticeCardStateDto>>> GetPracticeState(Guid noteId, CancellationToken ct) =>
+        Ok(await _cards.GetPracticeStateByNoteAsync(noteId, ct));
+
     [HttpPost("notes/{noteId:guid}/cards")]
     [ProducesResponseType(typeof(CardDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -72,7 +82,7 @@ public class CardsController : ControllerBase
     [HttpGet("reviews/due")]
     [ProducesResponseType(typeof(List<DueCardDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DueCardDto>>> GetDue(
-        [FromQuery] string? subjects, [FromQuery] string? topics, CancellationToken ct)
+        [FromQuery] string? subjects, [FromQuery] string? topics, [FromQuery] bool continueReturn, CancellationToken ct)
     {
         var ids = ParseSubjectIds(subjects);
         // `topics=A,B` (ids de tema): acota además por tema; con `subjects` es la intersección.
@@ -86,7 +96,7 @@ public class CardsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(subjects) && ids!.Count == 0)
             return Ok(new List<DueCardDto>());
 
-        return Ok(await _cards.GetDueAsync(ids, topicIds, ct));
+        return Ok(await _cards.GetDueAsync(ids, topicIds, continueReturn, ct));
     }
 
     /// <summary>Cuántas tocan hoy (badge del tablero). Acepta el mismo filtro `subjects` que la cola.</summary>
@@ -122,6 +132,16 @@ public class CardsController : ControllerBase
             .Select(g => g!.Value)
             .ToList();
     }
+
+    /// <summary>
+    /// Marca "revisar" (A2e, spec ai-tutor-review): pone o quita la marca sin tocar la fecha de edición.
+    /// Editar la tarjeta la cierra por derivación (no hay botón de "resolver").
+    /// </summary>
+    [HttpPut("cards/{id:guid}/review-request")]
+    [ProducesResponseType(typeof(CardDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CardDto>> SetReviewRequest(Guid id, ReviewRequestFlagDto dto, CancellationToken ct) =>
+        Ok(await _cards.SetReviewRequestAsync(id, dto.Requested, ct));
 
     /// <summary>Autoevaluación (otraVez/dificil/bien/facil): recalcula con SM-2.</summary>
     [HttpPost("cards/{id:guid}/review")]
