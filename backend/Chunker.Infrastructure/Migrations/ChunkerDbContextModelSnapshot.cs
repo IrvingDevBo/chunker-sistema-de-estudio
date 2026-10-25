@@ -114,6 +114,9 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Pregunta");
 
+                    b.Property<DateTime?>("ReviewRequestedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -513,6 +516,21 @@ namespace Chunker.Infrastructure.Migrations
                     b.ToTable("ReviewMixSubjects", (string)null);
                 });
 
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMixTopic", b =>
+                {
+                    b.Property<Guid>("ReviewMixId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ReviewMixId", "TopicId");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("ReviewMixTopics", (string)null);
+                });
+
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewSchedule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -656,6 +674,19 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Nombre");
 
+                    b.Property<string>("PauseReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PauseUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ResumedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -703,6 +734,11 @@ namespace Chunker.Infrastructure.Migrations
                     b.Property<int?>("EstimatedTimeMin")
                         .HasColumnType("INTEGER")
                         .HasColumnName("TiempoEstimadoMin");
+
+                    b.Property<bool>("IsConnections")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1015,6 +1051,25 @@ namespace Chunker.Infrastructure.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("Chunker.Domain.Entities.ReviewMixTopic", b =>
+                {
+                    b.HasOne("Chunker.Domain.Entities.ReviewMix", "ReviewMix")
+                        .WithMany("Topics")
+                        .HasForeignKey("ReviewMixId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Chunker.Domain.Entities.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReviewMix");
+
+                    b.Navigation("Topic");
+                });
+
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewSchedule", b =>
                 {
                     b.HasOne("Chunker.Domain.Entities.Card", "Card")
@@ -1139,6 +1194,8 @@ namespace Chunker.Infrastructure.Migrations
             modelBuilder.Entity("Chunker.Domain.Entities.ReviewMix", b =>
                 {
                     b.Navigation("Subjects");
+
+                    b.Navigation("Topics");
                 });
 
             modelBuilder.Entity("Chunker.Domain.Entities.Subject", b =>

@@ -51,4 +51,6 @@ export interface TarjetaReportada {
   metaphorProblem: boolean
   remarks: string[]
   lastFlaggedAt: string
+  /** A2h (spec ai-tutor-review): la tarjeta falló 3+ veces desde su última edición ("falló 3 veces"). */
+  failedThreeTimes?: boolean
 }

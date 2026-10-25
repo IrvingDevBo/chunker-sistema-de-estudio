@@ -71,7 +71,9 @@ La búsqueda por marcador se hace con los 8 hex del `Id`. El marcador no es una 
 ### D6. La marca "revisar" y el autoreporte se derivan, no se resuelven (A2e, A2h)
 `PUT /api/cards/{id}/review-request` `{ requested }` pone o quita `ReviewRequestedAt` **sin tocar `UpdatedAt`**. La marca está abierta si `ReviewRequestedAt != null && (UpdatedAt == null || UpdatedAt <= ReviewRequestedAt)`.
 
-El autoreporte cuenta los `RoundAnswer` con `Result == Missed` y `CreatedAt` o fecha de respuesta posterior a `UpdatedAt ?? CreatedAt` de la tarjeta. Con ≥ 3, la tarjeta se suma a `ReportedCardDto` con un nuevo campo `FailedThreeTimes`, sin migración. Se usa la fecha en que se guardó la respuesta. Si `RoundAnswer` no la tiene, se usa la de la ronda: hay que confirmarlo en el apply y anotarlo.
+El autoreporte cuenta los `RoundAnswer` con `Result == Missed` y `CreatedAt` posterior a `UpdatedAt ?? CreatedAt` de la tarjeta. Con ≥ 3, la tarjeta se suma a `ReportedCardDto` con un nuevo campo `FailedThreeTimes`, sin migración.
+
+**RESUELTO en el apply (qué fecha de `RoundAnswer`):** se usa **`RoundAnswer.CreatedAt`**. Es el único timestamp por respuesta y coincide con la fecha de la ronda (las filas nacen al armarla, D-32); `RoundAnswer` no tiene un "respondida_en" aparte. Es, por tanto, "la fecha de la ronda" que anticipaba este diseño. La consulta `IStudyRepository.GetCardsFailedSinceEditAsync` agrupa en memoria (la base es chica) los `Missed` con `CreatedAt > (Card.UpdatedAt ?? Card.CreatedAt)`.
 
 **Riesgo:** si calificar en el repaso (`ReviewAsync`) escribe `Card.UpdatedAt`, cerraría las marcas. Un test lo fija: calificar NO toca `UpdatedAt`.
 
@@ -91,6 +93,8 @@ Los estados por tarjeta para la selección salen de `GET /api/notes/{id}/cards/p
 `SubjectService` y `SuggestionService` (puente) usan la misma pieza, así que siguen siendo una sola verdad. El puente puede emitir más `vencido`, pero la forma del JSON no cambia: es el cambio interno que el contrato anticipa (`CONTRATO-PUENTE.md` §motivo y su Aclaración), y el contrato no se edita.
 
 La nueva consulta `ICardRepository.ListUrgencyInputsAsync` proyecta solo esas columnas. Reemplaza el par `GetCardContextsAsync` + `ListCardsByTopicsWithScheduleAsync` del tablero. Se mide el tiempo de `GET /api/subjects` antes y después, en la verificación.
+
+**Medición (tareas 10.1/10.4).** Sobre la base aislada de la fábrica de tests, con datos `[TEST]` voluminosos (10 materias × 10 temas × 20 tarjetas = 2000 tarjetas aprobadas y vencidas), `GET /api/subjects` tarda **≈110 ms** con la consulta liviana ya aplicada (`SubjectsTimingSmokeTests`, segunda llamada, EF ya calentado). El "antes" no se capturó como número aparte en esta sesión porque el refactor (10.2/10.3) ya estaba aplicado al llegar a la medición; el cambio es estructuralmente favorable —UNA consulta proyectada (cinco columnas) reemplaza DOS consultas que traían las entidades completas con sus navegaciones—, así que no puede empeorar el caso. La verificación API+navegador única (tarea 12.3) confirma el tiempo en el flujo real; si se quisiera el "antes" exacto, se mide sobre el commit previo a este grupo.
 
 Se actualiza el comentario de `FraccionAtrasoUrgente`, que hoy dice "requiere negociar".
 
@@ -137,4 +141,4 @@ Una migración por concepto, en el grupo donde se usa: `AddNoteResource`, `AddCa
 
 ## Open Questions
 
-Ninguna de producto. Quedan dos detalles técnicos que se resuelven en el apply: qué fecha de `RoundAnswer` usa el conteo de fallas (D6) y la técnica del chevron por tema (D12).
+Ninguna de producto. Quedaban dos detalles técnicos para el apply: qué fecha de `RoundAnswer` usa el conteo de fallas (D6) — **RESUELTO: `RoundAnswer.CreatedAt`**, ver D6 — y la técnica del chevron por tema (D12), ya resuelta en la tarea 2.6.

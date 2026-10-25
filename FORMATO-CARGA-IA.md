@@ -7,6 +7,10 @@
 > Alineado con el parser real del sistema: las tarjetas usan `pregunta :: respuesta`
 > (misma convención que el round-trip de Obsidian). Lo nuevo es la jerarquía
 > completa (materia/tema) y la **fecha de estudio** para el repaso espaciado.
+>
+> ¿Buscas actualizar o crear tarjetas sueltas desde "Revisar con IA" (formato `---`/`===`
+> con `^marcador`)? Eso es otra feature: ver
+> [FORMATO-ACTUALIZAR-PREGUNTAS.md](FORMATO-ACTUALIZAR-PREGUNTAS.md).
 
 ---
 
