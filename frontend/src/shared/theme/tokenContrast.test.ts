@@ -382,6 +382,41 @@ describe('bloque de código (11.1, design D11)', () => {
 })
 
 // Sanidad del propio resolutor (si falla, los tests de arriba no significan nada).
+// unify-design-system-across-app (grupos 4 y 5): controles nativos y header con estilo propio.
+// QUÉ: contraste de la marca del checkbox, del indicador activo del nav y del texto del "Más".
+// NOTA: la marca blanca sobre --accent-fill YA cumplía al redactar el change (5,5:1); la aserción
+// nace en verde y queda como guardia contra un retoque de la paleta.
+describe('controles nativos y header (unify-design-system-across-app)', () => {
+  for (const theme of themeNames) {
+    it(`${theme}: la marca blanca del checkbox marcado sobre --accent-fill cumple 3:1`, () => {
+      const ratio = contrastRatio(resolveColor('#fff', themes[theme]), tokenColor(theme, '--accent-fill'))
+      expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(3)
+    })
+
+    it(`${theme}: el indicador activo del nav (--nav-indicator sobre --nav-bg) alcanza 3:1`, () => {
+      const ratio = contrastRatio(tokenColor(theme, '--nav-indicator'), tokenColor(theme, '--nav-bg'))
+      expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(3)
+    })
+
+    it(`${theme}: el texto del desplegable "Más" (--text sobre --surface) cumple AA`, () => {
+      const ratio = contrastRatio(tokenColor(theme, '--text'), tokenColor(theme, '--surface'))
+      expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  it('la marca del checkbox se centra por porcentajes y ninguna regla le cambia el tamaño', () => {
+    const mark = /input\[type='checkbox'\]:checked::after\s*\{([^}]*)\}/.exec(cssNoComments)![1]
+    expect(mark).toMatch(/left:\s*50%/)
+    expect(mark).toMatch(/translate\(-50%,\s*-50%\)/)
+    // Una regla `.check input { width }` ganaba por orden y dejaba la marca descentrada.
+    expect(cssNoComments).not.toMatch(/\.check input\s*\{[^}]*width/)
+  })
+
+  it('checkbox y radio quitan la apariencia nativa con un bloque propio', () => {
+    expect(cssNoComments).toMatch(/input\[type='checkbox'\],\s*input\[type='radio'\]\s*\{[^}]*appearance:\s*none;/)
+  })
+})
+
 describe('resolutor de tokens', () => {
   it('resuelve color-mix anidado con var() y white/black', () => {
     expect(resolveColor('color-mix(in srgb, #000000 50%, white)', {})).toEqual([127.5, 127.5, 127.5])

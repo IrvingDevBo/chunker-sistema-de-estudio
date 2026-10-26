@@ -74,6 +74,9 @@
   --nav-muted: #b9cbc8;
   --nav-control-border: #7a9a95;
   --nav-active: #5eead4;
+  /* Color de la columna de luz de la sección activa. En oscuro es el acento (cumple 3:1 sobre la
+     barra); en claro el acento oscuro no llega a 3:1 sobre la barra oscura, así que sube a --nav-active. */
+  --nav-indicator: var(--accent);
 
   /* Tipografía: 6 tamaños + 3 pesos */
   --text-xs: 0.75rem;
@@ -130,6 +133,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     --accent: #0f766e;
+    --nav-indicator: var(--nav-active);
     /* En claro el hover OSCURECE (mezcla con negro) para no perder contraste con texto blanco. */
     --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
     /* Escalera de luz en claro: página (más oscura) -> tarjeta -> caja (más clara).
@@ -174,6 +178,7 @@
 
 :root[data-theme='light'] {
   --accent: #0f766e;
+  --nav-indicator: var(--nav-active);
   --accent-hover: color-mix(in srgb, var(--accent) 80%, black);
   /* Misma escalera que el bloque de prefers-color-scheme (ver comentario arriba). */
   --bg: color-mix(in srgb, var(--accent) 7%, #d2dddc);
@@ -296,6 +301,68 @@ input[type='color'] {
   cursor: pointer;
 }
 
+/* Casilla y opción con estilo propio (unify-design-system-across-app, D4): sin apariencia nativa,
+   redondeadas y en teal al marcar. Su especificidad (atributo + elemento) gana a la regla
+   global input{} de arriba. El foco lo da la regla global :focus-visible. */
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  margin: 0 var(--space-1) 0 0;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  cursor: pointer;
+  position: relative;
+}
+
+input[type='checkbox'] {
+  border-radius: 5px;
+}
+
+input[type='radio'] {
+  border-radius: 50%;
+}
+
+input[type='checkbox']:hover,
+input[type='radio']:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--control-border));
+}
+
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+}
+
+input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+input[type='radio']:checked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
 button {
   background: var(--accent-fill);
   border: none;
@@ -388,9 +455,11 @@ button.ghost.danger:hover:not(:disabled) {
 
 .topbar {
   display: flex;
-  align-items: center;
+  /* Unify D5: alto generoso y los ítems se estiran a la barra; marca y acciones se centran aparte. */
+  align-items: stretch;
   justify-content: space-between;
-  padding: var(--space-4) var(--space-6);
+  padding: 0 var(--space-6);
+  min-height: 72px;
   background: var(--nav-bg);
   color: var(--nav-text);
   /* Sombra bajo la barra: la separa del contenido sin depender de un borde de la escalera. */
@@ -454,6 +523,20 @@ button.ghost.danger:hover:not(:disabled) {
   color: var(--nav-text);
 }
 
+/* Marca con icono (unify D6): hereda currentColor, así que se ve blanca sobre la barra. */
+.brand-icon {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.topbar > .brand {
+  align-self: center;
+  font-size: var(--text-xl);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .topbar .muted {
   color: var(--nav-muted);
 }
@@ -470,13 +553,10 @@ button.ghost.danger:hover:not(:disabled) {
   color: var(--nav-text);
 }
 
-.app-nav > a:hover {
-  background: color-mix(in srgb, var(--nav-text) 14%, var(--nav-bg));
-}
-
 .topbar-right {
   display: flex;
   align-items: center;
+  align-self: center;
   gap: var(--space-4);
 }
 
@@ -516,30 +596,61 @@ button.ghost.danger:hover:not(:disabled) {
 
 .app-nav {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: stretch;
+  gap: 2px;
   margin-left: var(--space-4);
   margin-right: auto;
   flex-wrap: wrap;
 }
 
-.app-nav a,
-.app-nav .ghost {
-  padding: var(--space-2) var(--space-3);
-  border-radius: 6px;
+/* Unify D5: "> a" (y no "a") para que los enlaces del desplegable "Más" no hereden estos estilos. */
+.app-nav > a,
+.app-nav .app-nav-mas > .ghost {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
   text-decoration: none;
-  color: inherit;
+  color: var(--nav-text);
 }
 
-/* Sección activa: subrayado grueso + negrita, no solo color (el estado no depende del tono). */
-.app-nav a.activa,
-.app-nav .ghost.activa {
+/* Centrado óptico: el texto queda ~4px bajo el centro geométrico de la barra. */
+.app-nav > a {
+  padding: 14px 16px 6px;
+}
+
+/* Baseline de "Más" (un <button>, con línea más baja que un <a>): +2px arriba para igualarlo. */
+.app-nav .app-nav-mas > .ghost {
+  padding: 16px 16px 4px;
+}
+
+.app-nav > a:hover,
+.app-nav .app-nav-mas > .ghost:hover {
+  background: color-mix(in srgb, var(--nav-text) 8%, transparent);
+  color: #fff;
+}
+
+/* Sección activa = COLUMNA DE LUZ (unify D5): degradado que se funde hacia arriba + barras
+   verticales a toda la altura, sin subrayado. Forma y peso del texto, no solo el tono. */
+.app-nav > a.activa,
+.app-nav .app-nav-mas > .ghost.activa {
   font-weight: 700;
-  box-shadow: inset 0 -3px 0 var(--nav-active);
+  color: #fff;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--nav-indicator) 58%, transparent), transparent 68%),
+    linear-gradient(to top, color-mix(in srgb, var(--nav-indicator) 95%, transparent), transparent 80%) left / 2px 100% no-repeat,
+    linear-gradient(to top, color-mix(in srgb, var(--nav-indicator) 95%, transparent), transparent 80%) right / 2px 100% no-repeat;
 }
 
 .app-nav-mas {
   position: relative;
+  display: flex;
+  align-items: stretch;
 }
 
 .app-nav-menu {
@@ -547,13 +658,14 @@ button.ghost.danger:hover:not(:disabled) {
   top: 100%;
   left: 0;
   z-index: 20;
-  min-width: 11rem;
-  margin: var(--space-1) 0 0;
-  padding: var(--space-2);
+  min-width: 166px;
+  margin: 4px 0 0;
+  padding: 5px;
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
 }
@@ -563,12 +675,18 @@ button.ghost.danger:hover:not(:disabled) {
    --surface; sin esto el texto claro quedaría ilegible en tema claro (design D2). */
 .app-nav-menu a {
   color: var(--text);
+  text-decoration: none;
   /* QUÉ/POR QUÉ (D11): padding vertical para que cada opción del desplegable tenga aire y
      un área de clic cómoda; antes las filas quedaban apretadas. */
   padding-block: var(--space-2);
   /* QUÉ/POR QUÉ: de bloque, no inline. En inline el padding vertical no empuja a las filas
      vecinas y el aire pedido no se notaba. */
   display: block;
+}
+
+.app-nav-menu a:hover {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .app-nav-menu a.activa {
@@ -869,11 +987,6 @@ textarea {
   color: var(--text);
 }
 
-.check input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--accent);
-}
 
 /* --- Fase foco --- */
 
@@ -1220,10 +1333,10 @@ button.mic.activo {
    "Acento teal racionado": acento SÓLIDO solo en la acción principal). Valores validados en
    vivo con Irving en ambos temas. */
 
-/* Primario */
-.cta-botones > .boton-link:not(.secundario),
-.subject-card-acciones button:not(.ghost),
-.subject-card-acciones .boton-link:not(.secundario) {
+/* Primario en TODA la app (unify-design-system-across-app, D1): la regla ya no depende del hub
+   (.cta-botones / .subject-card-acciones). Exclusiones: lo que NO es botón de acción sólido. */
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo),
+.boton-link:not(.ghost):not(.secundario) {
   border-bottom: 3px solid color-mix(in srgb, var(--accent-fill) 65%, black);
   box-shadow:
     0 2px 4px rgba(0, 0, 0, 0.18),
@@ -1231,18 +1344,16 @@ button.mic.activo {
   transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s;
 }
 
-.cta-botones > .boton-link:not(.secundario):hover,
-.subject-card-acciones button:not(.ghost):hover:not(:disabled),
-.subject-card-acciones .boton-link:not(.secundario):hover {
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
+.boton-link:not(.ghost):not(.secundario):hover {
   transform: translateY(-1px);
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.2),
     0 10px 20px color-mix(in srgb, var(--accent-fill) 30%, transparent);
 }
 
-.cta-botones > .boton-link:not(.secundario):active,
-.subject-card-acciones button:not(.ghost):active:not(:disabled),
-.subject-card-acciones .boton-link:not(.secundario):active {
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
+.boton-link:not(.ghost):not(.secundario):active {
   transform: translateY(1px);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
@@ -1315,12 +1426,10 @@ button.secundario:active:not(:disabled) {
 /* QUÉ: sin desplazamiento con movimiento reducido; queda solo el cambio de color y sombra.
    POR QUÉ: respeta prefers-reduced-motion (accesibilidad vestibular). */
 @media (prefers-reduced-motion: reduce) {
-  .cta-botones > .boton-link:not(.secundario):hover,
-  .cta-botones > .boton-link:not(.secundario):active,
-  .subject-card-acciones button:not(.ghost):hover:not(:disabled),
-  .subject-card-acciones button:not(.ghost):active:not(:disabled),
-  .subject-card-acciones .boton-link:not(.secundario):hover,
-  .subject-card-acciones .boton-link:not(.secundario):active,
+  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
+  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
+  .boton-link:not(.ghost):not(.secundario):hover,
+  .boton-link:not(.ghost):not(.secundario):active,
   .boton-link.secundario:hover,
   .boton-link.secundario:active,
   button.secundario:hover:not(:disabled),
@@ -1328,6 +1437,27 @@ button.secundario:active:not(:disabled) {
   .subject-card-abrible:hover {
     transform: none;
   }
+}
+
+/* Selector de archivos propio (FilePicker, unify-design-system-across-app D3): botón secundario +
+   nombre del archivo elegido. El bloque .campo-archivo da a la etiqueta el mismo aire que un <label>. */
+.campo-archivo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.file-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.file-picker-nombre {
+  overflow-wrap: anywhere;
 }
 
 .filtros-biblioteca {
@@ -2799,6 +2929,14 @@ button.calif .calif-intervalo {
 }
 .boton-destructivo:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 80%, black);
+}
+/* Relieve propio en rojo (unify-design-system-across-app): el primario de base usa el teal y
+   aquí se excluye con :not(.boton-destructivo) para que el borde inferior y el halo sean rojos. */
+button.boton-destructivo {
+  border-bottom: 3px solid color-mix(in srgb, var(--danger) 65%, black);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.18),
+    0 6px 14px color-mix(in srgb, var(--danger) 25%, transparent);
 }
 .peek-temas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 /* QUÉ: margen izquierdo solo para el chip "N sin cerrar" dentro de la lista de temas.
