@@ -160,7 +160,7 @@ export function InterleavePage() {
             <button onClick={() => empezar(false)} disabled={cargando || seleccion.length < 2}>
               {cargando ? 'Cargando…' : `Intercalar ${seleccion.length} temas`}
             </button>
-            <button className="ghost" onClick={() => empezar(true)} disabled={cargando}>
+            <button className="secundario" onClick={() => empezar(true)} disabled={cargando}>
               <SuggestRandomIcon className="icon" aria-hidden="true" /> Sugerir automáticamente
             </button>
           </div>

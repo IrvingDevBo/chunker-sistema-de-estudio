@@ -39,7 +39,7 @@ export function ConnectionPrompt({ subjectId, topicIds }: Props) {
 
   return (
     <section className="crear-conexiones">
-      <button type="button" className="ghost" onClick={copiar}>
+      <button type="button" className="secundario" onClick={copiar}>
         {copiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Crear preguntas de conexión con IA</>}
       </button>
       <p className="muted">

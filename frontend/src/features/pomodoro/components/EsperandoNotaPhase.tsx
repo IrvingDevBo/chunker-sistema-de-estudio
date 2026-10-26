@@ -72,7 +72,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
             <NoteIcon className="icon" aria-hidden="true" /> Crear nota
             <span className="muted">Aprendí algo, lo recuerdo de memoria</span>
           </button>
-          <button className="ghost" onClick={() => setEscribiendoBitacora(true)}>
+          <button className="secundario" onClick={() => setEscribiendoBitacora(true)}>
             <JournalIcon className="icon" aria-hidden="true" /> Guardar en el registro
             <span className="muted">No fue estudio, registro lo que hice</span>
           </button>
@@ -101,7 +101,7 @@ export function EsperandoNotaPhase({ estado, onCrearNota, onGuardarBitacora }: P
             <button onClick={() => onGuardarBitacora(journal)} disabled={!journal.trim()}>
               <JournalIcon className="icon" aria-hidden="true" /> Guardar y descansar
             </button>
-            <button className="ghost pequeno" onClick={() => setEscribiendoBitacora(false)}>
+            <button className="secundario pequeno" onClick={() => setEscribiendoBitacora(false)}>
               Volver
             </button>
           </div>

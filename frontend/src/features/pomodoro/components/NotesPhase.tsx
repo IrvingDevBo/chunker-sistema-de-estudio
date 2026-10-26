@@ -203,7 +203,7 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
                 ? <>Guardar nota y descansar <OffScreenIcon className="icon" aria-hidden="true" /></>
                 : 'Escribe la nota para guardar'}
           </button>
-          <button type="button" className="ghost" onClick={descansarSinNota}>
+          <button type="button" className="secundario" onClick={descansarSinNota}>
             Descansar sin nota
           </button>
         </div>

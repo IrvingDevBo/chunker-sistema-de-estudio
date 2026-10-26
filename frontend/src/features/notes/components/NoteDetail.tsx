@@ -232,7 +232,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
           </label>
           <div className="acciones-nota">
             <button type="submit">Guardar cambios</button>
-            <button type="button" className="ghost" onClick={() => setEditando(false)}>
+            <button type="button" className="secundario" onClick={() => setEditando(false)}>
               Cancelar
             </button>
           </div>
@@ -309,7 +309,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
                 </option>
               ))}
           </select>
-          <button type="button" className="ghost" onClick={agregarEnlace} disabled={!notaDestino}>
+          <button type="button" className="secundario" onClick={agregarEnlace} disabled={!notaDestino}>
             Enlazar
           </button>
         </div>
@@ -326,7 +326,7 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
       {/* ---- Revisar con IA (spec ai-tutor-review): copia el Recurso, las tarjetas con su marcador
           y el prompt de tutor de nota. Sin Recurso avisa pero copia igual. ---- */}
       <div className="acciones-nota">
-        <button type="button" className="ghost pequeno" onClick={revisarConIa}>
+        <button type="button" className="secundario pequeno" onClick={revisarConIa}>
           {revisarCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Revisar con IA</>}
         </button>
       </div>
@@ -354,13 +354,13 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
       {error && <p className="error">{error}</p>}
 
       <div className="acciones-nota">
-        <button type="button" className="ghost pequeno" onClick={copiarMarkdown}>
+        <button type="button" className="secundario pequeno" onClick={copiarMarkdown}>
           {copiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar markdown</>}
         </button>
         {/* Puente al vault: exportar es manual y NO cuenta como estudio (no toca rachas ni pomodoros). */}
         <VaultExportButton nota={nota} onCambio={onCambio} />
         {!editando && (
-          <button type="button" className="ghost" onClick={() => setEditando(true)}>
+          <button type="button" className="secundario" onClick={() => setEditando(true)}>
             Editar
           </button>
         )}

@@ -158,7 +158,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
               }
             }}
           />
-          <button type="button" className="ghost" onClick={agregarPendiente} disabled={!nuevo.trim()}>
+          <button type="button" className="secundario" onClick={agregarPendiente} disabled={!nuevo.trim()}>
             + agregar pendiente
           </button>
         </div>

@@ -65,8 +65,8 @@ describe('SubjectPage: fila del tema (F2)', () => {
     expect(borrar.parentElement).toHaveClass('tema-fila__peligro')
   })
 
-  it('"Renombrar" se ve en reposo con el mismo estilo de botón pequeño fantasma', async () => {
+  it('"Renombrar" se ve en reposo con el mismo estilo de botón pequeño secundario', async () => {
     const fila = await filaDelTema()
-    expect(within(fila).getByRole('button', { name: 'Renombrar' })).toHaveClass('ghost', 'pequeno')
+    expect(within(fila).getByRole('button', { name: 'Renombrar' })).toHaveClass('secundario', 'pequeno')
   })
 })

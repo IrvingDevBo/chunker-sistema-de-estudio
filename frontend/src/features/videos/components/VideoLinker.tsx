@@ -68,7 +68,7 @@ export function VideoLinker({ noteId, vinculados, onCambio }: Props) {
             <option key={v.id} value={v.id}>{v.title}</option>
           ))}
         </select>
-        <button type="button" className="ghost" onClick={vincular} disabled={!seleccion}>
+        <button type="button" className="secundario" onClick={vincular} disabled={!seleccion}>
           Asociar
         </button>
       </div>

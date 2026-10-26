@@ -158,7 +158,7 @@ export function BanksPage() {
           <p className="muted formato-ayuda">
             Formato: <code>pregunta</code> · <code>---</code> · <code>respuesta</code> ·
             <code>---</code> · <code>metáfora (opcional)</code> · <code>===</code> · siguiente…
-            <button type="button" className="ghost pequeno" onClick={copiarPrompt}>
+            <button type="button" className="secundario pequeno" onClick={copiarPrompt}>
               {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar prompt para Claude</>}
             </button>
           </p>
@@ -197,7 +197,7 @@ export function BanksPage() {
           {ok && <p className="ok"><DoneIcon className="icon" aria-hidden="true" /> {ok}</p>}
 
           <div className="acciones-nota">
-            <button type="button" className="ghost" onClick={previsualizar} disabled={!texto.trim()}>
+            <button type="button" className="secundario" onClick={previsualizar} disabled={!texto.trim()}>
               <PreviewIcon className="icon" aria-hidden="true" /> Previsualizar
             </button>
             <button type="button" onClick={crear} disabled={guardando || !texto.trim()}>
@@ -224,7 +224,7 @@ export function BanksPage() {
             {/* A2c: revisar las reportadas con la IA (prompt de selección). Ya no hace falta una
                 pantalla propia para partir una tarjeta: se parte con ^nueva-de desde el importador. */}
             <div className="acciones-nota">
-              <button type="button" className="ghost pequeno" onClick={revisarReportadasConIa}>
+              <button type="button" className="secundario pequeno" onClick={revisarReportadasConIa}>
                 {reportadasCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Revisar con IA</>}
               </button>
             </div>

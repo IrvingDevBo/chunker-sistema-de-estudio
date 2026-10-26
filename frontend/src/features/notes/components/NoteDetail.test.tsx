@@ -52,10 +52,10 @@ describe('NoteDetail — nota protagonista (8.1)', () => {
     expect(crear).not.toHaveClass('ghost')
   })
 
-  it('copiar markdown está subordinado (botón ghost pequeño)', async () => {
+  it('copiar markdown está subordinado (botón secundario pequeño)', async () => {
     await renderDetail()
     const copiar = screen.getByRole('button', { name: /Copiar markdown/ })
-    expect(copiar).toHaveClass('ghost')
+    expect(copiar).toHaveClass('secundario')
     expect(copiar).toHaveClass('pequeno')
   })
 

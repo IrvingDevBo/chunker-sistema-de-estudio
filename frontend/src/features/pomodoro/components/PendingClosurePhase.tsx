@@ -164,7 +164,7 @@ export function PendingClosurePhase({ pendiente, onResuelto }: Props) {
                 <span className="muted">Aprendí algo, lo recuerdo de memoria</span>
               </button>
             )}
-            <button className="ghost" onClick={cerrarSinNota} disabled={cerrandoSinNota}>
+            <button className="secundario" onClick={cerrarSinNota} disabled={cerrandoSinNota}>
               <JournalIcon className="icon" aria-hidden="true" /> Cerrar sin nota
               <span className="muted">Queda incompleto</span>
             </button>

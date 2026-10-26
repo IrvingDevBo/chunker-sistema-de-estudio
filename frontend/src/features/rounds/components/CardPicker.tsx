@@ -104,9 +104,9 @@ export function CardPicker({ onConfirm, cargando }: Props) {
 
       {noteId && (
         <div className="atajos acciones-nota">
-          <button type="button" className="ghost pequeno" onClick={soloFalladas}>Solo falladas</button>
-          <button type="button" className="ghost pequeno" onClick={todaLaNota}>Toda la nota</button>
-          <button type="button" className="ghost pequeno" onClick={limpiar}>Limpiar</button>
+          <button type="button" className="secundario pequeno" onClick={soloFalladas}>Solo falladas</button>
+          <button type="button" className="secundario pequeno" onClick={todaLaNota}>Toda la nota</button>
+          <button type="button" className="secundario pequeno" onClick={limpiar}>Limpiar</button>
         </div>
       )}
 

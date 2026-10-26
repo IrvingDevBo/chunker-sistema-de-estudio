@@ -102,7 +102,7 @@ export function ActionItemTask({ topicId, subject = 'este tema' }: Props) {
             }
           }}
         />
-        <button type="button" className="ghost" onClick={agregar} disabled={!nuevo.trim()}>
+        <button type="button" className="secundario" onClick={agregar} disabled={!nuevo.trim()}>
           + pendiente
         </button>
       </div>

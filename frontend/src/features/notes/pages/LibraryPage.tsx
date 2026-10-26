@@ -418,7 +418,7 @@ export function LibraryPage() {
 
               {topicId && notas.length > 0 && (
                 // Singular con 1 nota (note-library, concordancia de número): "Copiar las 1 notas" suena roto.
-                <button type="button" className="ghost" onClick={copiarTodas}>
+                <button type="button" className="secundario" onClick={copiarTodas}>
                   {copiadoTodo ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> {notas.length === 1 ? 'Copiar la nota' : `Copiar las ${notas.length} notas`}</>}
                 </button>
               )}
@@ -426,18 +426,18 @@ export function LibraryPage() {
               {/* A2b: los recursos de las notas del tema. Nombre distinto al de la materia para que
                   se distingan en pantalla y en los lectores de pantalla. */}
               {topicId && (
-                <button type="button" className="ghost" onClick={() => recolectarRecursos('tema')}>
+                <button type="button" className="secundario" onClick={() => recolectarRecursos('tema')}>
                   <CopyIcon className="icon" aria-hidden="true" /> Recolectar recursos del tema
                 </button>
               )}
 
               {/* Fase 12.2: no depende del tema — exporta la materia entera. */}
-              <button type="button" className="ghost" onClick={copiarMateriaCompleta}>
+              <button type="button" className="secundario" onClick={copiarMateriaCompleta}>
                 {copiadoMateria ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><ExportIcon className="icon" aria-hidden="true" /> Exportar todas las notas</>}
               </button>
 
               {/* A2b: los recursos de todas las notas de la materia (todos sus temas). */}
-              <button type="button" className="ghost" onClick={() => recolectarRecursos('materia')}>
+              <button type="button" className="secundario" onClick={() => recolectarRecursos('materia')}>
                 <CopyIcon className="icon" aria-hidden="true" /> Recolectar recursos de la materia
               </button>
               {avisoRecursos && <p className="muted" role="status">{avisoRecursos}</p>}
@@ -477,7 +477,7 @@ export function LibraryPage() {
           <section className="card bitacora-card">
             <div className="bitacora-cabecera">
               <h2><JournalIcon className="icon" aria-hidden="true" /> Registro de sesiones <span className="chip">{journal.length}</span></h2>
-              <button type="button" className="ghost pequeno" onClick={copiarBitacora}>
+              <button type="button" className="secundario pequeno" onClick={copiarBitacora}>
                 {copiadaBitacora ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiada!</> : <><CopyIcon className="icon" aria-hidden="true" /> Exportar registro</>}
               </button>
             </div>

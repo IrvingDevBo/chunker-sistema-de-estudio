@@ -317,7 +317,7 @@ export function DashboardPage() {
           {saving ? 'Guardando…' : 'Agregar'}
         </button>
       </form>
-      <button type="button" className="ghost pequeno" onClick={() => setMostrarAlta(false)}>
+      <button type="button" className="secundario pequeno" onClick={() => setMostrarAlta(false)}>
         Cancelar
       </button>
       </>

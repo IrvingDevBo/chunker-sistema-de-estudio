@@ -77,7 +77,7 @@ export function CardUpdateImport({ context, initialText = '', onApplied }: Props
       </label>
 
       <div className="acciones-nota">
-        <button type="button" className="ghost" onClick={verVistaPrevia} disabled={trabajando || text.trim().length === 0}>
+        <button type="button" className="secundario" onClick={verVistaPrevia} disabled={trabajando || text.trim().length === 0}>
           Vista previa
         </button>
         <button

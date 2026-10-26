@@ -102,7 +102,7 @@ export function SettingsPage() {
                   <NotificationsOffIcon className="icon" aria-hidden="true" /> Sin permiso de notificaciones. Verás un aviso dentro de la app; para
                   notificaciones del sistema, actívalas:
                 </span>
-                <button type="button" className="ghost" onClick={pedirPermiso}>
+                <button type="button" className="secundario" onClick={pedirPermiso}>
                   Activar notificaciones
                 </button>
               </>
@@ -356,7 +356,7 @@ function ReminderRow({
         <input type="checkbox" checked={isActive} onChange={(e) => setActivo(e.target.checked)} />
         Activo
       </label>
-      <button type="button" className="ghost" onClick={guardar} disabled={guardando}>
+      <button type="button" className="secundario" onClick={guardar} disabled={guardando}>
         {ok ? <><DoneIcon className="icon" aria-hidden="true" /> Guardado</> : guardando ? '…' : 'Guardar'}
       </button>
     </div>

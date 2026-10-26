@@ -86,7 +86,7 @@ export function FocusPhase({
           placeholder="Anota el pensamiento intruso y suéltalo…"
           maxLength={300}
         />
-        <button type="submit" className="ghost" disabled={!text.trim()}>
+        <button type="submit" className="secundario" disabled={!text.trim()}>
           Soltar
         </button>
       </form>
@@ -104,7 +104,7 @@ export function FocusPhase({
 
       {/* Tarea 3.9: pausa SUAVE — no destructiva, sin confirmación. */}
       <div className="acciones-nota">
-        <button className="ghost" onClick={onPausar}>
+        <button className="secundario" onClick={onPausar}>
           <PauseIcon className="icon" aria-hidden="true" /> Pausar
         </button>
         <button className="ghost danger" onClick={() => setConfirmandoTerminar(true)}>

@@ -160,7 +160,7 @@ export function ReviewLaunchPage() {
           )}
 
           {!creando ? (
-            <button type="button" className="ghost pequeno" onClick={() => setCreando(true)}>
+            <button type="button" className="secundario pequeno" onClick={() => setCreando(true)}>
               + Crear mezcla
             </button>
           ) : (
@@ -210,7 +210,7 @@ export function ReviewLaunchPage() {
                 <button type="submit" disabled={guardando}>
                   {guardando ? 'Guardando…' : 'Guardar mezcla'}
                 </button>
-                <button type="button" className="ghost" onClick={() => setCreando(false)}>
+                <button type="button" className="secundario" onClick={() => setCreando(false)}>
                   Cancelar
                 </button>
               </div>

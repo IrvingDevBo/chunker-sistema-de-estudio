@@ -63,7 +63,7 @@ export function VaultExportButton({ nota, onCambio }: Props) {
       )}
 
       {estado === 'NuncaExportada' && (
-        <button type="button" className="ghost pequeno" onClick={exportar} disabled={exportando}>
+        <button type="button" className="secundario pequeno" onClick={exportar} disabled={exportando}>
           Exportar al vault
         </button>
       )}
@@ -71,7 +71,7 @@ export function VaultExportButton({ nota, onCambio }: Props) {
       {estado === 'ConCambios' && (
         <>
           <span className="muted">Cambios sin exportar · </span>
-          <button type="button" className="ghost pequeno" onClick={exportar} disabled={exportando}>
+          <button type="button" className="secundario pequeno" onClick={exportar} disabled={exportando}>
             Reexportar
           </button>
         </>

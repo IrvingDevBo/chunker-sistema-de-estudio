@@ -417,7 +417,7 @@ export function StudyPage() {
               <button onClick={otroPomodoro}>
                 {estado.isWork ? <><ProjectIcon className="icon" aria-hidden="true" /> Otro bloque</> : <>🍅 Otro pomodoro</>}
               </button>
-              <button className="ghost" onClick={terminarSesion}>
+              <button className="secundario" onClick={terminarSesion}>
                 Terminar por hoy
               </button>
             </div>

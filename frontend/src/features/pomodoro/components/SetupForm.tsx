@@ -312,7 +312,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
           disabled={!subjectId}
           maxLength={100}
         />
-        <button type="button" className="ghost" onClick={crearTema} disabled={!subjectId || !nuevoTema.trim()}>
+        <button type="button" className="secundario" onClick={crearTema} disabled={!subjectId || !nuevoTema.trim()}>
           {/* Patrón de CierrePhase: el texto deshabilitado dice QUÉ falta, en vez de un
               "Crear" fijo que no explica por qué no se puede apretar. */}
           {!subjectId

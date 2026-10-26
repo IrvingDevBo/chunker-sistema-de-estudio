@@ -306,7 +306,7 @@ export function RoundsPage() {
                   placeholder="Escribe lo que recuerdes antes de ver la respuesta oficial…"
                 />
                 {dictado.soportado && (
-                  <button type="button" className="ghost pequeno" onClick={dictado.escuchando ? dictado.detener : dictado.iniciar}>
+                  <button type="button" className="secundario pequeno" onClick={dictado.escuchando ? dictado.detener : dictado.iniciar}>
                     {dictado.escuchando ? <><StopIcon className="icon" aria-hidden="true" /> Detener dictado</> : <><DictateIcon className="icon" aria-hidden="true" /> Dictar</>}
                   </button>
                 )}
@@ -386,7 +386,7 @@ export function RoundsPage() {
             )}
           </div>
           {error && <p className="error">{error}</p>}
-          <button className="ghost pequeno" onClick={terminar} disabled={cargando}>Terminar y cerrar ahora</button>
+          <button className="secundario pequeno" onClick={terminar} disabled={cargando}>Terminar y cerrar ahora</button>
         </main>
       </div>
     )
@@ -413,7 +413,7 @@ export function RoundsPage() {
                     <button onClick={() => copiar(true)}>
                       {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar para evaluar</>}
                     </button>
-                    <button className="ghost pequeno" onClick={() => copiar(false)}>
+                    <button className="secundario pequeno" onClick={() => copiar(false)}>
                       {mdCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar solo la ronda</>}
                     </button>
                   </div>
@@ -463,7 +463,7 @@ export function RoundsPage() {
               ))}
             </ol>
             {error && <p className="error">{error}</p>}
-            <button className="ghost" onClick={() => setVista('config')}>← Volver a rondas</button>
+            <button className="secundario" onClick={() => setVista('config')}>← Volver a rondas</button>
           </section>
         </main>
       </div>

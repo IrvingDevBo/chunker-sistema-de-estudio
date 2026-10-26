@@ -52,7 +52,7 @@ export function CourseUrlEditor({ materia, onCambio }: Props) {
           maxLength={500}
         />
       </label>{' '}
-      <button type="submit" className="ghost pequeno" disabled={guardando}>
+      <button type="submit" className="secundario pequeno" disabled={guardando}>
         Guardar URL del curso
       </button>
       {error && <p className="error">{error}</p>}

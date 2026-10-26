@@ -34,7 +34,7 @@ export function NewNoteForm({ topicId, onCreada }: { topicId: string; onCreada: 
 
   if (!abierto) {
     return (
-      <button type="button" className="ghost" onClick={() => setAbierto(true)}>
+      <button type="button" className="secundario" onClick={() => setAbierto(true)}>
         + Nueva nota
       </button>
     )
@@ -51,7 +51,7 @@ export function NewNoteForm({ topicId, onCreada }: { topicId: string; onCreada: 
       </label>
       <div className="acciones-nota">
         <button type="submit" disabled={guardando || !title.trim() || !body.trim()}>Crear nota</button>
-        <button type="button" className="ghost" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="secundario" onClick={() => setAbierto(false)}>Cancelar</button>
       </div>
       {error && <p className="error">{error}</p>}
     </form>

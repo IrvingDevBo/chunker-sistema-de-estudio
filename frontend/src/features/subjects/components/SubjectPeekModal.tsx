@@ -115,7 +115,7 @@ export function SubjectPeekModal({ subject, notesWithoutCards, onClose }: Props)
           <Link to={`/materia/${subject.id}`} className="boton-link peek-entrar">
             Entrar a la materia →
           </Link>
-          <button type="button" className="ghost pequeno" onClick={onClose}>
+          <button type="button" className="secundario pequeno" onClick={onClose}>
             Cerrar
           </button>
         </div>

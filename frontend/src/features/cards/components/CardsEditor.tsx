@@ -230,7 +230,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
       </form>
 
       {/* Lote: secundario respecto del formulario. Flujo pegar -> revisar -> guardar. */}
-      <button type="button" className="ghost pequeno" onClick={() => setLoteAbierto(!loteAbierto)}>
+      <button type="button" className="secundario pequeno" onClick={() => setLoteAbierto(!loteAbierto)}>
         <ImportIcon className="icon" aria-hidden="true" /> Importar tarjetas
       </button>
       {loteAbierto && (
@@ -249,7 +249,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
           </label>
           <button
             type="button"
-            className="ghost"
+            className="secundario"
             disabled={!loteTexto.trim()}
             onClick={() => setLoteRevision(parseCardLines(loteTexto))}
           >
@@ -321,7 +321,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
                   <button type="button" onClick={() => guardarEdicion(c)} disabled={guardando}>
                     {guardando ? 'Guardando…' : <><SaveIcon className="icon" aria-hidden="true" /> Guardar</>}
                   </button>
-                  <button type="button" className="ghost pequeno" onClick={() => setEditandoId(null)}>
+                  <button type="button" className="secundario pequeno" onClick={() => setEditandoId(null)}>
                     Cancelar
                   </button>
                 </div>
@@ -335,7 +335,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
                     <>
                       <button
                         type="button"
-                        className="ghost pequeno"
+                        className="secundario pequeno"
                         onClick={() => setReveladas((prev) => new Set(prev).add(c.id))}
                       >
                         Mostrar respuesta
@@ -352,7 +352,7 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
                       {hideAnswersByDefault && (
                         <button
                           type="button"
-                          className="ghost pequeno"
+                          className="secundario pequeno"
                           onClick={() =>
                             setReveladas((prev) => {
                               const sig = new Set(prev)

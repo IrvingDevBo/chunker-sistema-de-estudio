@@ -328,7 +328,7 @@ export function SubjectPage() {
                   <p className="muted">
                     En pausa{subject.pauseReason ? <>: <strong>{subject.pauseReason}</strong></> : ''}
                   </p>
-                  <button type="button" className="ghost pequeno" onClick={retomar}>Retomar</button>
+                  <button type="button" className="secundario pequeno" onClick={retomar}>Retomar</button>
                 </>
               ) : pausando ? (
                 <div className="pausar-form">
@@ -345,11 +345,11 @@ export function SubjectPage() {
                   </label>
                   <div className="cta-botones">
                     <button type="button" onClick={pausar}>Pausar</button>
-                    <button type="button" className="ghost" onClick={() => setPausando(false)}>Cancelar</button>
+                    <button type="button" className="secundario" onClick={() => setPausando(false)}>Cancelar</button>
                   </div>
                 </div>
               ) : (
-                <button type="button" className="ghost pequeno" onClick={() => setPausando(true)}>Pausar materia</button>
+                <button type="button" className="secundario pequeno" onClick={() => setPausando(true)}>Pausar materia</button>
               )}
             </div>
 
@@ -435,7 +435,7 @@ export function SubjectPage() {
                             }}
                           />{' '}
                           <button type="button" className="pequeno" onClick={() => saveRename(t.id)}>Guardar</button>{' '}
-                          <button type="button" className="ghost pequeno" onClick={() => { setRenamingId(null); setTopicError(null) }}>Cancelar</button>
+                          <button type="button" className="secundario pequeno" onClick={() => { setRenamingId(null); setTopicError(null) }}>Cancelar</button>
                         </span>
                       ) : (
                         <Link to={`/biblioteca?subject=${subjectId}&topic=${t.id}`}>{t.name}</Link>
@@ -450,21 +450,21 @@ export function SubjectPage() {
                           <span className="chip">
                             {t.cardsInPractice} en práctica
                           </span>
-                          <button className="ghost pequeno" onClick={() => aprobarTema(t.id)}>
+                          <button className="secundario pequeno" onClick={() => aprobarTema(t.id)}>
                             <DoneIcon className="icon" aria-hidden="true" /> Aprobar tema
                           </button>
                         </span>
                       ) : (
                         <span className="tema-aprobacion">
                           <span className="chip">aprobado</span>
-                          <button className="ghost pequeno" onClick={() => devolverTemaAPractica(t.id)}>
+                          <button className="secundario pequeno" onClick={() => devolverTemaAPractica(t.id)}>
                             ↩ Devolver a la práctica
                           </button>
                         </span>
                       )}
                       {/* D10: "Renombrar" es habitual; "Borrar" va aparte y con estilo de peligro. */}
                       {renamingId !== t.id && (
-                        <button type="button" className="ghost pequeno" onClick={() => startRename(t)}>Renombrar</button>
+                        <button type="button" className="secundario pequeno" onClick={() => startRename(t)}>Renombrar</button>
                       )}{' '}
                       {/* F2: "Borrar" va apartado a la derecha de la fila (.tema-fila__peligro). */}
                       <span className="tema-fila__peligro">

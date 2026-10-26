@@ -235,7 +235,7 @@ export function ReviewPage() {
                   {marcadas.has(actual.cardId) ? (
                     <span className="muted"><DoneIcon className="icon" aria-hidden="true" /> Marcada para revisar</span>
                   ) : (
-                    <button type="button" className="ghost pequeno" onClick={marcarRevisar}>
+                    <button type="button" className="secundario pequeno" onClick={marcarRevisar}>
                       Marcar para revisar
                     </button>
                   )}
