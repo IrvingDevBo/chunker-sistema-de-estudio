@@ -40,7 +40,8 @@ una función de texto a estructura y NO escribe en la base.
 El sistema SHALL exigir `materia`, `tipo` (`Estudio` o `Trabajo`) y, para
 `Estudio`, `fecha-estudio` en formato `YYYY-MM-DD`. Un archivo que carezca de un
 campo obligatorio, o cuyo `tipo` o `fecha-estudio` sea inválido, SHALL rechazarse
-sin escribir nada y reportar el motivo.
+sin escribir nada y reportar el motivo. "Hoy", para decidir si `fecha-estudio` es
+futura, SHALL ser el día LOCAL del usuario, no el día UTC.
 
 #### Scenario: Falta un campo obligatorio
 
@@ -61,6 +62,18 @@ sin escribir nada y reportar el motivo.
 - **THEN** el archivo se rechaza con un motivo (no se puede retrodatar desde el
   futuro)
 - **AND** no se crea nada
+
+#### Scenario: `fecha-estudio` de hoy local cuando en UTC ya es mañana
+
+- **WHEN** el usuario, en UTC-4, carga a las 21:00 locales un curso con
+  `fecha-estudio` igual a la fecha local de hoy
+- **THEN** la fecha se acepta (no es futura en el día local)
+
+#### Scenario: `fecha-estudio` de mañana local cuando en UTC ya es mañana
+
+- **WHEN** el usuario, en UTC-4, carga a las 21:00 locales un curso con
+  `fecha-estudio` igual a la fecha local de mañana
+- **THEN** el archivo se rechaza por fecha futura
 
 ### Requirement: Crear o reutilizar la jerarquía
 
