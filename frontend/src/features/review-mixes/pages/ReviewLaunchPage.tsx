@@ -178,10 +178,10 @@ export function ReviewLaunchPage() {
               />
               {/* A1b: elegir si la mezcla es de materias o de temas. */}
               <div className="tipo-mezcla acciones-nota" role="group" aria-label="Tipo de mezcla">
-                <button type="button" className={tipoMezcla === 'materias' ? '' : 'ghost'} aria-pressed={tipoMezcla === 'materias'} onClick={() => elegirTipo('materias')}>
+                <button type="button" className={tipoMezcla === 'materias' ? '' : 'secundario'} aria-pressed={tipoMezcla === 'materias'} onClick={() => elegirTipo('materias')}>
                   Materias
                 </button>
-                <button type="button" className={tipoMezcla === 'temas' ? '' : 'ghost'} aria-pressed={tipoMezcla === 'temas'} onClick={() => elegirTipo('temas')}>
+                <button type="button" className={tipoMezcla === 'temas' ? '' : 'secundario'} aria-pressed={tipoMezcla === 'temas'} onClick={() => elegirTipo('temas')}>
                   Temas
                 </button>
               </div>

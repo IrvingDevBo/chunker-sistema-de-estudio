@@ -322,14 +322,6 @@ describe('componentes reconocibles (9.1)', () => {
     expect(ruleBody('.chip')).toMatch(/margin-inline-start:\s*var\(--space-2\)/)
   })
 
-  it('el tipo de materia actual se marca en la página de la materia', () => {
-    // El estilo "activo" vivía bajo .tipo-materia (Biblioteca); al mudar el control a
-    // SubjectPage (.configuracion-materia) ningún botón se veía como el elegido.
-    const body = ruleBody('.configuracion-materia button.activo')
-    expect(body).toContain('var(--accent)')
-    expect(body).toContain('var(--text)')
-  })
-
   it('existe la variante .danger visible de entrada para Eliminar y el ✕ de tarjeta', () => {
     expect(ruleBody('button.ghost.danger')).toContain('var(--danger-text)')
     expect(ruleBody('button.chip-x.danger')).toContain('var(--danger-text)')
@@ -369,13 +361,10 @@ describe('bloque de código (11.1, design D11)', () => {
         expect(ratio, ratio.toFixed(2)).toBeGreaterThanOrEqual(4.5)
       })
 
-      it('el botón Copiar tiene texto AA y borde >= 3:1 sobre el fondo del bloque', () => {
+      it('el botón Copiar es secundario: no fija color ni borde propios sobre el bloque', () => {
         const body = ruleBody('.bloque-codigo-copiar')
-        expect(body).toContain('var(--control-border)')
-        expect(body).toContain('var(--accent-text)')
-        const bg = tokenColor(theme, '--code-bg')
-        expect(contrastRatio(tokenColor(theme, '--accent-text'), bg)).toBeGreaterThanOrEqual(4.5)
-        expect(contrastRatio(tokenColor(theme, '--control-border'), bg)).toBeGreaterThanOrEqual(3)
+        expect(body).not.toMatch(/(^|[;\s])color\s*:/)
+        expect(body).not.toMatch(/border-color\s*:/)
       })
     })
   }

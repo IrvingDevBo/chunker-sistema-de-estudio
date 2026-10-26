@@ -205,7 +205,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       <div className="modo-sesion">
         <button
           type="button"
-          className={`modo-opcion ${mode === 'Temporizador' ? 'activo' : ''}`}
+          className={`modo-opcion ${mode === 'Temporizador' ? '' : 'secundario'}`}
           aria-pressed={mode === 'Temporizador'}
           onClick={() => setMode('Temporizador')}
         >
@@ -214,7 +214,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
         </button>
         <button
           type="button"
-          className={`modo-opcion ${mode === 'Cronometro' ? 'activo' : ''}`}
+          className={`modo-opcion ${mode === 'Cronometro' ? '' : 'secundario'}`}
           aria-pressed={mode === 'Cronometro'}
           onClick={() => setMode('Cronometro')}
         >
@@ -248,7 +248,7 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
               <button
                 key={t.topicId}
                 type="button"
-                className={`ghost ${topicId === t.topicId ? 'activo' : ''}`}
+                className={topicId === t.topicId ? '' : 'secundario'}
                 aria-pressed={topicId === t.topicId}
                 onClick={() => elegirHardStart(t)}
                 title={`${t.subjectName} · dificultad ${t.difficulty}`}

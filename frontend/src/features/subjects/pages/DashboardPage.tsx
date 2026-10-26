@@ -280,7 +280,7 @@ export function DashboardPage() {
       <div className="modo-sesion">
         <button
           type="button"
-          className={`modo-opcion ${type === 'Estudio' ? 'activo' : ''}`}
+          className={`modo-opcion ${type === 'Estudio' ? '' : 'secundario'}`}
           aria-pressed={type === 'Estudio'}
           onClick={() => setType('Estudio')}
         >
@@ -289,7 +289,7 @@ export function DashboardPage() {
         </button>
         <button
           type="button"
-          className={`modo-opcion ${type === 'Trabajo' ? 'activo' : ''}`}
+          className={`modo-opcion ${type === 'Trabajo' ? '' : 'secundario'}`}
           aria-pressed={type === 'Trabajo'}
           onClick={() => setType('Trabajo')}
         >

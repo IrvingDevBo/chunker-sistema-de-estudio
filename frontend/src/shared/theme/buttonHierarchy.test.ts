@@ -79,7 +79,7 @@ describe('hover legible de cabeceras de nota y nombre de tarjeta (D11)', () => {
 
 describe('botón primario (D12, D1 de unify-design-system-across-app)', () => {
   // Primario base: cualquier <button> de acción sólida (sin .ghost/.secundario/.calif/…), y el .boton-link.
-  const sel = 'button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo)'
+  const sel = 'button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo)'
   const link = '.boton-link:not(.ghost):not(.secundario)'
   it('lleva relieve: borde inferior de 3px y sombra con halo del acento', () => {
     expect(prop(sel, 'border-bottom')).toBe('3px solid color-mix(in srgb, var(--accent-fill) 65%, black)')
@@ -95,7 +95,7 @@ describe('botón primario (D12, D1 de unify-design-system-across-app)', () => {
     expect(hubSelectors).toEqual([])
   })
   it('excluye lo que no es un botón de acción sólida: enlaces, "¿por qué?", opciones y colores', () => {
-    for (const c of ['.link-boton', '.link-como-boton', '.porque-trigger', '.metafora-trigger', '.color-preset', '.modo-opcion', '.boton-destructivo']) {
+    for (const c of ['.link-boton', '.link-como-boton', '.porque-trigger', '.metafora-trigger', '.color-preset', '.boton-destructivo']) {
       expect(sel, c).toContain(`:not(${c})`)
     }
   })
@@ -209,7 +209,7 @@ describe('movimiento reducido y tarjeta elevable (D12, D13)', () => {
     expect(m, 'falta la media query').not.toBeNull()
     const block = m![1]
     expect(block).toContain('.boton-link.secundario:hover')
-    expect(block).toContain('button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled)')
+    expect(block).toContain('button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled)')
     expect(block).toContain('.boton-link:not(.ghost):not(.secundario):hover')
     expect(block).toContain('.subject-card-abrible:hover')
     expect(block).toMatch(/transform:\s*none/)

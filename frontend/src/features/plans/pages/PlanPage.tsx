@@ -180,7 +180,7 @@ export function PlanPage() {
 
           <button
             type="button"
-            className="secundario"
+            className="secundario plan-agregar"
             onClick={agregarFila}
             disabled={filas.length >= MAX_ITEMS}
           >

@@ -62,7 +62,7 @@ export function ConfirmDialog({
       <div className="peek-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <p>{message}</p>
         <div className="acciones-nota">
-          <button type="button" ref={cancelRef} className="ghost" onClick={onClose}>
+          <button type="button" ref={cancelRef} className="secundario" onClick={onClose}>
             {cancelLabel}
           </button>
           {/* Rojo PERSISTENTE (no solo en :hover) cuando la acción borra datos:

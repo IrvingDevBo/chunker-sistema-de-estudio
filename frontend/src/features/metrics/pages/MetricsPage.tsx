@@ -182,7 +182,7 @@ export function MetricsPage() {
             <div className="vista-toggle">
               <button
                 type="button"
-                className={`ghost pequeno ${vista === 'progreso' ? 'activo' : ''}`}
+                className={`pequeno ${vista === 'progreso' ? '' : 'secundario'}`}
                 aria-pressed={vista === 'progreso'}
                 onClick={() => setVista('progreso')}
               >
@@ -190,7 +190,7 @@ export function MetricsPage() {
               </button>
               <button
                 type="button"
-                className={`ghost pequeno ${vista === 'comparar' ? 'activo' : ''}`}
+                className={`pequeno ${vista === 'comparar' ? '' : 'secundario'}`}
                 aria-pressed={vista === 'comparar'}
                 onClick={() => setVista('comparar')}
               >

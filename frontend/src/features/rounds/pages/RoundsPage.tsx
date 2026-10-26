@@ -329,8 +329,8 @@ export function RoundsPage() {
                 <Metaphor texto={item.metaphor} />
                 <div className="ronda-automarcado">
                   <span className="muted">¿Cómo te fue? (opcional)</span>
-                  <button className={`ghost pequeno ${item.result === 'Saque' ? 'activo' : ''}`} onClick={() => marcar('Saque')}><HitIcon className="icon" aria-hidden="true" /> La saqué</button>
-                  <button className={`ghost pequeno ${item.result === 'Falle' ? 'activo' : ''}`} onClick={() => marcar('Falle')}><MissIcon className="icon" aria-hidden="true" /> La fallé</button>
+                  <button className={`pequeno ${item.result === 'Saque' ? '' : 'secundario'}`} onClick={() => marcar('Saque')}><HitIcon className="icon" aria-hidden="true" /> La saqué</button>
+                  <button className={`pequeno ${item.result === 'Falle' ? '' : 'secundario'}`} onClick={() => marcar('Falle')}><MissIcon className="icon" aria-hidden="true" /> La fallé</button>
                 </div>
 
                 {/* Fase 11.2: reportar que el problema es de la TARJETA, no mío.
@@ -499,10 +499,10 @@ export function RoundsPage() {
 
           {/* A1a: cómo armar la ronda — por temas (como siempre) o eligiendo tarjetas a dedo. */}
           <div className="modo-ronda acciones-nota" role="group" aria-label="Cómo armar la ronda">
-            <button type="button" className={modoRonda === 'temas' ? '' : 'ghost'} aria-pressed={modoRonda === 'temas'} onClick={() => setModoRonda('temas')}>
+            <button type="button" className={modoRonda === 'temas' ? '' : 'secundario'} aria-pressed={modoRonda === 'temas'} onClick={() => setModoRonda('temas')}>
               Por temas
             </button>
-            <button type="button" className={modoRonda === 'tarjetas' ? '' : 'ghost'} aria-pressed={modoRonda === 'tarjetas'} onClick={() => setModoRonda('tarjetas')}>
+            <button type="button" className={modoRonda === 'tarjetas' ? '' : 'secundario'} aria-pressed={modoRonda === 'tarjetas'} onClick={() => setModoRonda('tarjetas')}>
               Elegir tarjetas
             </button>
           </div>

@@ -94,7 +94,7 @@ function BotonCopiar({ texto }: { texto: string }) {
 
   return (
     // type="button": sin esto, dentro de un formulario el botón enviaría el form.
-    <button type="button" className="ghost pequeno bloque-codigo-copiar" onClick={copiar}>
+    <button type="button" className="secundario pequeno bloque-codigo-copiar" onClick={copiar}>
       {estado === 'copiado' ? 'Copiado' : estado === 'error' ? 'No se pudo copiar' : 'Copiar'}
     </button>
   )

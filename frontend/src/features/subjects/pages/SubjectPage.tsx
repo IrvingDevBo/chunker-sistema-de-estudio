@@ -521,7 +521,7 @@ export function SubjectPage() {
                 <button
                   key={t}
                   type="button"
-                  className={`ghost pequeno ${subject.type === t ? 'activo' : ''}`}
+                  className={`pequeno ${subject.type === t ? '' : 'secundario'}`}
                   aria-pressed={subject.type === t}
                   onClick={() => changeType(t)}
                 >

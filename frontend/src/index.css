@@ -1343,7 +1343,7 @@ button.mic.activo {
 
 /* Primario en TODA la app (unify-design-system-across-app, D1): la regla ya no depende del hub
    (.cta-botones / .subject-card-acciones). Exclusiones: lo que NO es botón de acción sólido. */
-button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo),
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo),
 .boton-link:not(.ghost):not(.secundario) {
   border-bottom: 3px solid color-mix(in srgb, var(--accent-fill) 65%, black);
   box-shadow:
@@ -1352,7 +1352,7 @@ button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role
   transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s;
 }
 
-button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
 .boton-link:not(.ghost):not(.secundario):hover {
   transform: translateY(-1px);
   box-shadow:
@@ -1360,7 +1360,7 @@ button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role
     0 10px 20px color-mix(in srgb, var(--accent-fill) 30%, transparent);
 }
 
-button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
+button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
 .boton-link:not(.ghost):not(.secundario):active {
   transform: translateY(1px);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -1434,8 +1434,8 @@ button.secundario:active:not(:disabled) {
 /* QUÉ: sin desplazamiento con movimiento reducido; queda solo el cambio de color y sombra.
    POR QUÉ: respeta prefers-reduced-motion (accesibilidad vestibular). */
 @media (prefers-reduced-motion: reduce) {
-  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
-  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.modo-opcion):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
+  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):hover:not(:disabled),
+  button:not(.ghost):not(.secundario):not(.calif):not(.chip-x):not(.mic):not([role="tab"]):not(.nota-cabecera):not(.subject-card-abrir):not(.subject-card-abrible):not(.color-preset):not(.link-boton):not(.link-como-boton):not(.porque-trigger):not(.metafora-trigger):not(.boton-destructivo):active:not(:disabled),
   .boton-link:not(.ghost):not(.secundario):hover,
   .boton-link:not(.ghost):not(.secundario):active,
   .boton-link.secundario:hover,
@@ -1764,6 +1764,10 @@ button.calif:hover:not(:disabled) {
   text-decoration: underline;
 }
 
+.link-boton:hover:not(:disabled) {
+  background: none;
+}
+
 /* --- Importar --- */
 
 input[type='file'] {
@@ -1867,7 +1871,9 @@ input[type='file'] {
   text-underline-offset: 2px;
 }
 
-.porque-trigger:hover {
+/* :not(:disabled) para igualar la especificidad de button:hover:not(:disabled), que si no
+   le pintaba el fondo teal oscuro al pasar el puntero. */
+.porque-trigger:hover:not(:disabled) {
   background: transparent;
   color: var(--accent-text);
 }
@@ -1931,6 +1937,11 @@ input[type='file'] {
   gap: var(--space-2);
   align-items: center;
   flex-wrap: wrap;
+}
+
+/* "+ tema" separado de las filas y de las acciones de abajo (antes quedaba pegado a "Guardar"). */
+.plan-agregar {
+  margin-block: var(--space-3) var(--space-4);
 }
 
 .plan-fila .plan-texto {
@@ -2290,7 +2301,7 @@ input[type='file'] {
   padding: 0;
   font-size: var(--text-base);
 }
-.link-como-boton:hover { text-decoration: underline; }
+.link-como-boton:hover:not(:disabled) { background: none; text-decoration: underline; }
 
 @media (max-width: 640px) {
   .ronda-comparacion { grid-template-columns: 1fr; }
@@ -2310,19 +2321,17 @@ input[type='file'] {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
   padding: var(--space-3) var(--space-3);
-  border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
 }
-.modo-opcion.activo {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+/* QUÉ: la opción elegida es un botón primario (sin clase) y la otra un secundario; aquí solo va el
+   layout. El subtítulo hereda el color del botón: con .muted quedaba gris sobre el teal sólido. */
+.modo-opcion span {
+  font-size: var(--text-sm);
+  color: inherit;
+  opacity: 0.85;
 }
-.modo-opcion span { font-size: var(--text-sm); }
 
 /* --- 7.2 Pantalla "esperando nota" --- */
 .fase-esperando-nota { text-align: center; }
@@ -2347,7 +2356,7 @@ input[type='file'] {
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.metafora-trigger:hover { color: var(--text); border-color: var(--accent); }
+.metafora-trigger:hover:not(:disabled) { background: none; color: var(--text); border-color: var(--accent); }
 .metafora-panel {
   display: block;
   margin-top: var(--space-2);
@@ -2393,9 +2402,8 @@ input[type='file'] {
   right: 0.5rem;
   padding: 0.1rem 0.5rem;
   font-size: var(--text-xs);
-  /* Contraste: borde de control (3:1) y texto AA sobre el fondo del bloque, en ambos temas. */
-  border-color: var(--control-border);
-  color: var(--accent-text);
+  /* Copiar es un botón secundario: el color y el borde los fija .secundario (tinte, texto --text),
+     que ya tiene sus propias comprobaciones de contraste. */
 }
 .bloque-codigo-lang {
   position: absolute;
@@ -2449,22 +2457,8 @@ input[type='file'] {
   gap: var(--space-2);
   margin: var(--space-2) 0;
 }
-.cierre-logrado .activo,
-.vista-toggle .activo,
-.tipo-materia .activo {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
-  color: var(--text);
-}
-
-/* QUÉ: el tipo actual (Materia/Proyecto) se marca en la página de la materia.
-   POR QUÉ: el control se mudó de la Biblioteca (.tipo-materia) a SubjectPage y el estilo
-   "activo" no lo seguía: ningún botón se veía como el elegido (aria-pressed sí estaba). */
-.configuracion-materia button.activo {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
-  color: var(--text);
-}
+/* Opciones elegibles (Logrado/No logrado, vista de Métricas, tipo de materia): la elegida es un
+   botón primario y las demás secundarios, sin clase "activo" (el estado va en aria-pressed). */
 
 /* --- 8.3 Pendientes --- */
 .pendientes-tarea { margin: var(--space-3) 0; }

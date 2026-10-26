@@ -104,7 +104,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
         <div className="cierre-logrado">
           <button
             type="button"
-            className={`ghost ${achieved === true ? 'activo' : ''}`}
+            className={achieved === true ? '' : 'secundario'}
             aria-pressed={achieved === true}
             onClick={() => setAchieved(true)}
           >
@@ -112,7 +112,7 @@ export function CierrePhase({ estado, onCerrar }: Props) {
           </button>
           <button
             type="button"
-            className={`ghost ${achieved === false ? 'activo' : ''}`}
+            className={achieved === false ? '' : 'secundario'}
             aria-pressed={achieved === false}
             onClick={() => setAchieved(false)}
           >
