@@ -117,6 +117,14 @@
 - **Diseñar la conexión Chunker ↔ Obsidian (Second Brain)** — *NUEVO (explore 2026-10-17).* Irving NO usa Obsidian todavía y el formato de export/import definitivo no está cerrado; por eso este es un estudio de diseño, no un pulido. Qué se persiste, cómo y cuál es el formato final del round-trip. **Absorbe las dos fugas ya detectadas** del round-trip de notas (confinadas a `MarkdownParser`/`NoteMarkdownExporter`; NO afectan la generación de tarjetas ni el import de curso/banco, que usan otros parsers): (1) las líneas `---` que hoy se comen al reimportar — el exportador ya no emite ningún `---`, así que la regla segura sería preservar los `---` del cuerpo; (2) los tags que cambian de mayúscula a minúscula sin avisar (export no normaliza, import sí) — decidir si se normaliza en ambos lados o se preserva tal cual. No tocar hasta diseñar la conexión completa.
 - **Palacio de memoria** — del PRD original, aún fuera.
 
+## Fuera de unify-design-system-across-app (2026-10-26)
+
+- **Toggles con `ghost activo`** ("La saqué/La fallé" en Rondas, vista de Métricas, tipo de materia en SubjectPage, tema en SetupForm, "Cerrado/Abierto" en CierrePhase): siguen con `ghost`; reestilarlos como grupo de selección propio.
+- **Acciones de peligro `ghost danger`** ("Eliminar", "Borrar", "Cancelar apagado"): siguen de solo borde; decidir una variante de peligro visible.
+- **Componentes propios para los popups nativos** de `select`, calendario y reloj: se conservan los nativos; estilar esos desplegables pide componentes propios.
+- **`ghost` de acción fuera de `features/`** (hallados al revisar el change): "Cancelar" de `ConfirmDialog` y "Copiar" del bloque de código (`TextWithCode`, con sus propios tests de contraste sobre fondo oscuro) siguen de solo borde, porque el inventario del grupo 2 solo recorrió `features/`. El spec pide que ninguna acción de contenido sea solo borde; decidir si pasan a `secundario` o se justifican como terciarios.
+- **Indicador activo del desplegable "Más"** (`.app-nav-menu a.activa`): aún usa subrayado (`box-shadow` inset). El spec pide no subrayar; revisar junto con la columna de luz.
+
 ## Huecos conocidos
 
 - Tarjetas importadas antes del cambio con medianoche UTC se ven un día antes (cosmético; sin migración). *Explore 2026-10-24: se decidió NO corregir. El resto de la higiene técnica (G1–G6) se implementó en el change `study-core-ai-tutor-loop-and-pause`; G7 (remoto de GitHub) sigue pendiente, ver arriba.*
