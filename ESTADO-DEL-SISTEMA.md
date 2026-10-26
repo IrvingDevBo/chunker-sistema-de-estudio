@@ -2,7 +2,7 @@
 
 > **Propósito de este documento:** dar contexto completo del sistema tal como está construido hoy, para poder escribir PRDs de nuevas funcionalidades que encajen con lo existente. Pégalo o adjúntalo al inicio de un chat nuevo antes de pedir features.
 >
-> **Fecha de corte:** 2026-10-16 · **Versión:** v0.12 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12)
+> **Fecha de corte:** 2026-10-26 · **Versión:** v0.13 (MVP Fases 0–4 + Fase 5 salvo 5.5 + Fases 6 a 12 + change `study-core-ai-tutor-loop-and-pause`)
 >
 > ⚠️ **Mantener al día:** este documento es un SNAPSHOT (no es aditivo como README/CONCEPTOS). Al cerrar cada fase, actualízalo — si envejece, los PRDs nuevos propondrán reconstruir lo ya hecho.
 >
@@ -46,6 +46,7 @@
 | Puente al vault, Fase 1 (change `add-vault-export`) | Exportación MANUAL y unidireccional de notas verificadas a la carpeta de entrada del Second Brain (artefacto `type: source` con `source_kind` `recalled-chunk` o `reference`), idempotente por hash y `origin_id`; estado de exportación por nota; `course_url` de la materia y marca de referencia editables. No cuenta como estudio (no toca rachas ni pomodoros). Contrato en `CONTRATO-SECOND-BRAIN.md` | 🚧 en implementación: grupos 1 a 6 hechos (backend con tests y frontend con tests y build); falta la verificación integral API + navegador (tarea 7.1) |
 | Carga en bloque (change `carga-en-bloque-de-curso`) | Carga de un curso estudiado offline desde un `.md`: crea materia → tema → nota → tarjeta (crear o reutilizar materia y tema por nombre), con el primer repaso anclado a la fecha de estudio (`fecha-estudio` + 1 día, sin historial fabricado). Trabajo crea jerarquía sin repasos. Spec `course-bulk-import` | ✅ |
 | Hub con jerarquía y cierre guiado (change `ui-hub-jerarquia-y-cierre-guiado`) | Hub con "Continuar" dominante, tarjeta de materia calma + modal informativo; cierre guiado tras pomodoro/ronda; etapas de cierre por nota; lote de tarjetas con preview; importar a una materia existente (`subjectId`). Backend: último tema por materia, `/reviews/due?topics=`, `RoundDto.TopicIds`. Implementado, testeado y verificado en navegador contra la base aislada (escritorio y móvil, contraste AA en ambos temas). Archivado el 2026-10-16. Sin verificar visualmente: el cierre de estudio tras un pomodoro real (solo por tests) | ✅ |
+| **Lazo de tutor con la IA, pausa y urgencia por tarjeta** (change `study-core-ai-tutor-loop-and-pause`, bloques G/F/A/B) | **A (núcleo):** el **lazo de tutor** — `Note.Resource` (fuente por nota, fuera del repaso), "Revisar con IA" (prompts de nota y de selección, la IA valida y pide reformular, NO reescribe), importador **"Actualizar preguntas"** por `^marcador` global (actualiza/crea/parte con `^nueva-de`, todo-o-nada, marcador desconocido = error), elegir tarjeta por tarjeta en la práctica + "Practicar de nuevo", **preguntas de conexión/búsqueda profunda** en un tema propio (`Topic.IsConnections`), **mezclas por tema** de varias materias, marca "revisar" y autoreporte a las 3 fallas (derivados). SM-2 "Difícil" ≥ +1 día; `Parse` sin mayúsculas. **B:** pausar materia (ACTIVA→EN PAUSA→REGRESO) con regreso escalonado (tope 20/día, más riesgo primero), urgencia **por tarjeta** (no por grupo) + consulta liviana, orden del hub por urgencia. **G:** día local (no UTC), cancelar pomodoro en el servidor, `build-web.ps1` corta si falla, `tone.test` ampliado, carrera de temas. **F:** pulidos de UI (botón que baja de línea, fila del tema, salida terciaria, foco de menús, flecha propia de los combos). Implementado (modo C inline), suites verdes y verificado contra la base aislada (API 24/24 + navegador en los dos temas) el 2026-10-26 | ✅ |
 
 **Todo el MVP, la personalización, los bancos/rondas, los dos modos de cronometraje, el modo trabajo, los dos puentes (Google Calendar y planificador), el cierre de ciclo de la Fase 11 y la bitácora de Estudio de la Fase 12 están hechos.** Lo único pendiente del PRD de Fase 5 es la 5.5.
 
@@ -78,12 +79,20 @@ Dependencias **siempre hacia adentro**: `API → Infrastructure → Application 
 
 ```
 User            (Id, Email, PasswordHash, Name, CreatedAt)
-Subject         (Id, Name, Description?, Color?, CreatedAt, Type)              — Materia. Fase 8: Type ∈ {Estudio, Trabajo}
-                                                                                  (Trabajo ⇒ la UI dice Proyecto/Tarea y cambia el ciclo)
+Subject         (Id, Name, Description?, Color?, CreatedAt, Type,              — Materia. Fase 8: Type ∈ {Estudio, Trabajo}
+                 PausedAt?, PauseReason?, PauseUntil?, ResumedAt?)               (Trabajo ⇒ la UI dice Proyecto/Tarea y cambia el ciclo).
+                                                                                  Pausa (change study-core, B1): PausedAt ≠ null = EN PAUSA
+                                                                                  (fuera de "repasar hoy", del rojo y de sugerencias; las
+                                                                                  fechas SM-2 NO se tocan). PauseUntil = fecha de fin opcional;
+                                                                                  ResumedAt = inicio del regreso escalonado
 Topic           (Id, SubjectId, Name, Difficulty?, CreatedAt,                  — Tema/Tarea. Difficulty alimenta hard-start;
-                 EstimatedTimeMin?)                                              EstimatedTimeMin (Fase 8.4) alimenta /metricas
-Note            (Id, TopicId, Title, Body, Metaphor?, Difficulty?,            — Nota/chunk
-                 CreatedAt, UpdatedAt?, ContentHash)
+                 EstimatedTimeMin?, IsConnections)                               EstimatedTimeMin (Fase 8.4) alimenta /metricas.
+                                                                                  IsConnections (change study-core, A2f): marca interna del
+                                                                                  tema "Conexiones y escenarios" (se reconoce por la marca,
+                                                                                  no por el nombre; Chunker lo crea la 1.ª vez que hace falta)
+Note            (Id, TopicId, Title, Body, Metaphor?, Difficulty?,            — Nota/chunk. Resource (change study-core, A2a): fuente libre
+                 CreatedAt, UpdatedAt?, ContentHash, Resource?)                  de ESA nota; alimenta al tutor (recolección por tema/materia);
+                                                                                  NO se muestra en el repaso ni se exporta al vault
 Tag             (Id, Name)                            — N:N con Note (tabla NoteTags, skip navigation)
 NoteLink        (Id, FromNoteId, ToNoteId)            — enlace dirigido nota→nota (self-ref)
 PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,           — Fase 7: Mode ∈ {Temporizador, Cronometro};
@@ -103,12 +112,16 @@ PomodoroSession (Id, SubjectId, TopicId, FocusPhaseMin, NotesPhaseMin,          
                                                                                   NINGUNA fila histórica queda PendienteDeCierre.
 Distraction     (Id, PomodoroSessionId, Text, CreatedAt)
 Card            (Id, NoteId, Question, Answer, Metaphor?,                        — Marker = 8 hex del Id (calculado)
-                 CreatedAt, UpdatedAt?, ApprovedAt?)                               Metaphor (Fase 7.5) NO se exporta al .md
-                                                                                  ApprovedAt: nulo = EN PRÁCTICA (fuera del repaso
+                 CreatedAt, UpdatedAt?, ApprovedAt?,                               Metaphor (Fase 7.5) NO se exporta al .md
+                 ReviewRequestedAt?)                                               ApprovedAt: nulo = EN PRÁCTICA (fuera del repaso
                                                                                   espaciado y sus conteos), con fecha = APROBADA.
                                                                                   El estado vive en la TARJETA (no en el tema) para que
                                                                                   lo nuevo nazca siempre en práctica (change
-                                                                                  separar-practica-y-repaso-espaciado)
+                                                                                  separar-practica-y-repaso-espaciado).
+                                                                                  ReviewRequestedAt (change study-core, A2e): marca "revisar";
+                                                                                  abierta si > UpdatedAt (editar la tarjeta la cierra).
+                                                                                  El autoreporte a las 3 fallas se DERIVA de RoundAnswer
+                                                                                  (Missed con CreatedAt > UpdatedAt?? CreatedAt), sin columna
 ReviewSchedule  (Id, CardId, Interval, EaseFactor, Repetitions,                — agenda SM-2 (1:1 con Card)
                  NextReview, LastResult?)
 ReviewLog       (Id, CardId, Date, Grade)                                     — historial; INSUMO de la Fase 5.4
@@ -134,7 +147,9 @@ ActionItem      (Id, TopicId, Text, CreatedInSessionId?,      — Fase 8.3. Cabo
 
 **21 entidades** (más la tabla puente `NoteTags`, que no es entidad). *El conteo decía 17 desde la Fase 6 y se había quedado atrás: se corrigió contando los `DbSet<>` reales del contexto.* **Jerarquía del chunking:** Materia → Tema → Nota → (0..N Tarjetas). Los `Id` son **GUID estables** (ancla del round-trip con Obsidian). Cascada en la jerarquía; **SetNull** en las anclas de `PlanItem`, `RoundTopic` y `RoundAnswer`. Los bancos de entrevista NO son entidad nueva: una pregunta ES una `Card` (D-43).
 
-**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`, `Fase11MarcasDeRonda`, `AddReviewMixes`, `AprobacionDeTarjetaConBackfill`, `EstadoDePomodoroConBackfill`. (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla. `AprobacionDeTarjetaConBackfill` agrega `Card.ApprovedAt` y **sella TODAS las tarjetas existentes como aprobadas** —ancladas a su `CreatedAt`— para que el repaso no se vacíe el día del despliegue. `EstadoDePomodoroConBackfill` agrega `PomodoroSession.Status`/`PausedAt` y **sella todo el histórico** en `Completo`/`Cancelado` según tenía o no `CompletedAt`, para que ninguna sesión vieja reaparezca como pendiente de cierre el día del despliegue.)
+**Mezclas de repaso** (familia `ReviewMix` → `ReviewMixSubject` + `ReviewMixTopic`): una mezcla guarda materias completas (`ReviewMixSubject`) o **temas sueltos de varias materias** (`ReviewMixTopic`, change study-core A1b; cascada al borrar el tema o la mezcla). No puede mezclar materias y temas a la vez.
+
+**Migraciones:** `InitialCreate`, `Fase1Pomodoro`, `Fase2Chunking`, `Fases3y4RepasoYRoundTrip`, `Fase53Planner`, `Fase52Recordatorios`, `Fase6Rondas`, `Fase7CronometroYMetafora`, `Fase8ModoTrabajo`, `Fase9PuenteCalendario`, `Fase11MarcasDeRonda`, `AddReviewMixes`, `AprobacionDeTarjetaConBackfill`, `EstadoDePomodoroConBackfill`, `AddNoteResource`, `AddCardReviewRequestedAt`, `AddTopicIsConnections`, `AddReviewMixTopics`, `AddSubjectPause` (las 5 últimas, del change study-core: columnas nullables sin backfill, salvo `IsConnections` con default `false`). (La Fase 5.1, 5.4 y 5.6 **no** llevaron migración; la 6 sí, por las 2 entidades nuevas. El límite de `Card.Answer` subió a 8000 pero SQLite no reescribe la tabla. `AprobacionDeTarjetaConBackfill` agrega `Card.ApprovedAt` y **sella TODAS las tarjetas existentes como aprobadas** —ancladas a su `CreatedAt`— para que el repaso no se vacíe el día del despliegue. `EstadoDePomodoroConBackfill` agrega `PomodoroSession.Status`/`PausedAt` y **sella todo el histórico** en `Completo`/`Cancelado` según tenía o no `CompletedAt`, para que ninguna sesión vieja reaparezca como pendiente de cierre el día del despliegue.)
 
 ---
 
@@ -210,6 +225,17 @@ Todo bajo `/api` (salvo `/health` y `/admin/*`), protegido con JWT salvo auth y 
 - `GET /subjects/{subjectId}/bitacora/markdown` → UN documento (no una lista: la bitácora se lee como un diario)
 - El filtro por `SubjectId` es lo que impide **por construcción** que la bitácora de Estudio y la de Trabajo se mezclen
 - `POST /pomodoros/{id}/complete` acepta `bitacora` en **cualquier** tipo de materia, y ahora la valida (≤8000 — antes no había validación real)
+
+**Lazo de tutor, práctica y pausa (change `study-core-ai-tutor-loop-and-pause`)**
+- **Recurso de la nota:** `PUT /notes/{id}` acepta `resource` (omitido lo conserva; vacío lo borra). `GET /topics/{id}/resources` · `GET /subjects/{id}/resources` → Markdown con un `## {título}` por nota con Recurso
+- **Revisar con IA:** `GET /notes/{id}/tutor-review` (prompt de nota: Recurso + tarjetas con `^marcador` + protocolo + preguntas faltantes) · `POST /tutor-review { cardIds }` (prompt de selección: solo recursos implicados, pide `^nueva-de`) · `POST /subjects/{id}/connection-prompt { topicIds? }` (conexión con temas, o búsqueda profunda con la materia entera)
+- **Actualizar preguntas (importador por marcador global, todo-o-nada):** `POST /card-updates/preview` (no escribe; `{updates, creates, unchanged, errors}`) · `POST /card-updates/apply` (400 + nada escrito si hay un error). Contexto `nota` / `seleccion` / `connection`; `^marcador` desconocido = error (no duplica)
+- **Práctica por tarjeta:** `GET /notes/{noteId}/cards/practice-state` (estado por tarjeta SIN la respuesta) · `POST /rondas` acepta `cardIds` (ronda `Seleccion`) · `POST /rondas/{id}/repetir` ("Practicar de nuevo": baraja las vivas)
+- **Marca "revisar" y autoreporte:** `PUT /cards/{id}/review-request { requested }` (no toca `UpdatedAt`) · `GET /study/tarjetas-reportadas` ahora añade `failedThreeTimes` (3 `Missed` desde la última edición, derivado)
+- **Mezclas por tema:** `GET/POST /review-mixes` (acepta `topicIds` de varias materias) · `DELETE /review-mixes/{id}`
+- **Pausa de materia:** `POST /subjects/{id}/pause { reason?, until? }` · `POST /subjects/{id}/resume` (regreso escalonado, tope 20/día, más riesgo primero). `GET /reviews/due[-count]` sin filtros excluye las materias en pausa y aplica la cuota del regreso (`continueReturn=true` entrega las de mañana); con `?subjects=` explícito la materia en pausa sí entrega. El DTO de materia expone `pausedAt`, `pauseUntil`, `pauseReason` y `returnPlan`
+- **Cancelar pomodoro:** `POST /pomodoros/{id}/cancel` (→ Cancelado; 409 si ya estaba completo o cancelado; no sale en `pendiente` ni cuenta en estadísticas)
+- Nota: la **urgencia** ahora se calcula **por tarjeta** (cada una con su intervalo), con una consulta liviana (`ListUrgencyInputsAsync`). Es algoritmo interno; `CONTRATO-PUENTE.md` no cambia
 
 **Seguimiento / Sistema** · `GET /stats` · `GET /health` (anónimo) · `POST /admin/shutdown` (autenticado)
 

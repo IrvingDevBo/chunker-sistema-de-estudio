@@ -1162,3 +1162,56 @@ porque un `Incompleto` también tiene `CompletedAt` seteado pero no cuenta como 
   "tiene el valor correcto", auditar TODAS las consultas que lo leían bajo el criterio
   viejo (D7 + el bug de `AddDistractionAsync`); (5) centralizar una regla temporal
   evaluada desde varios puntos de entrada, no copiarla.
+
+## Novedades — Conceptos del change `study-core-ai-tutor-loop-and-pause`
+
+*(2026-10-26 — resumen breve para repasar; el detalle de G/F/A/B y D1-D13 vive en
+`openspec/changes/study-core-ai-tutor-loop-and-pause/design.md`. Aquí solo el índice de
+las decisiones de ALCANCE y los checkpoints LHTL; el código lleva sus comentarios
+QUÉ/POR QUÉ propios.)*
+
+Un change grande en cuatro bloques: G (higiene técnica), F (pulido de UI), A (núcleo de
+estudio: el lazo con la IA) y B (pausa y urgencia por tarjeta). El eje de A es el **lazo
+de tutor con la IA**; el de B es **pausar una materia sin fingir que el tiempo no pasó**.
+
+- **Claude es TUTOR, no autor (LHTL, ficha 17).** Las preguntas y respuestas son de
+  Irving, con sus palabras; la IA valida contra el Recurso, explica por qué algo está mal
+  y pide reformular. Por eso el importador "Actualizar preguntas" **nunca borra** una
+  tarjeta y versiona por `^marcador` global (D4): mejorar no es reemplazar al autor. Un
+  marcador desconocido es **error reportado**, no un duplicado en silencio.
+- **El Recurso vive en la nota, fuera del repaso.** `Note.Resource` alimenta al tutor
+  (recolección por tema/materia, D5) pero NO se muestra en `/repaso-espaciado` ni en la
+  práctica: ver la fuente al recordar sería la ilusión de competencia. Tampoco se exporta
+  al vault (caracterización en verde).
+- **Autoreporte a las 3 fallas (D6, RESUELTO en el apply): se DERIVA, no se guarda.** Se
+  cuentan los `RoundAnswer` con `Result == Missed` y `CreatedAt` posterior a
+  `UpdatedAt ?? CreatedAt` de la tarjeta — editar la tarjeta resetea el conteo gratis. Se
+  usa `RoundAnswer.CreatedAt` (único timestamp por respuesta = fecha de la ronda). Riesgo
+  fijado por test: **calificar en el repaso NO toca `UpdatedAt`** (si no, cerraría marcas).
+- **Pausar la app NO pausa el olvido (B1).** Las fechas SM-2 no se tocan: lo que cambia es
+  cómo se presenta (fuera del rojo y de "repasar hoy", chip calmo "En pausa desde el
+  {fecha}", pregunta breve "¿por qué la pausas?" sin bloquear). Al retomar, el **regreso
+  escalonado** (`ReturnPlan`, función pura) reparte las vencidas en días con tope de 20 y
+  **las de más riesgo primero** (atraso relativo al intervalo — la misma medida que la
+  urgencia por tarjeta de B4). El tope reparte, no limita: "seguir con las de mañana".
+- **Urgencia por TARJETA, no por grupo (B4/B5).** Cada tarjeta se mide con SU intervalo
+  (antes el tema usaba el intervalo mayor y tapaba a una urgente de intervalo chico); la
+  consulta liviana `ListUrgencyInputsAsync` trae solo lo que la urgencia necesita. Es
+  algoritmo interno de Chunker: el `CONTRATO-PUENTE.md` no cambia.
+- **"Practicar de nuevo" con aviso, sin bloqueo (A2g).** Tras mejorar tarjetas se ofrece
+  repetir la práctica barajada con TODAS (no solo las cambiadas), con el aviso "mejor tras
+  un descanso o mañana": practicar de inmediato solo las nuevas cae en la ilusión de
+  competencia (siguen en la memoria de trabajo), pero no se prohíbe — es adquisición, y la
+  práctica no toca el calendario.
+
+- **Resumen para repasar:** (1) la IA mejora, nunca reemplaza al autor ni borra tarjetas;
+  (2) la fuente (Recurso) alimenta al tutor pero no se ve al recordar; (3) estados como el
+  autoreporte o la marca "revisar" se DERIVAN de los datos que ya existen, sin columnas de
+  más; (4) una pausa honesta cambia la presentación, no las fechas, y el regreso prioriza
+  el riesgo; (5) medir la urgencia por la unidad real (la tarjeta), no por el grupo que la
+  contiene.
+
+**Pasada del tutor (12.2):** los cuatro checkpoints LHTL del cierre (tutor no autor,
+Recurso fuera del repaso, pausa sin culpa, "Practicar de nuevo" con aviso) quedaron
+verificados contra el código y sus tests; sin observaciones que corregir. La ficha 17 de
+`EVALUACION-PRINCIPIOS-LHTL.md` ya se actualizó en la tarea 6.6.
