@@ -119,10 +119,8 @@
 
 ## Fuera de unify-design-system-across-app (2026-10-26)
 
-- **Toggles con `ghost activo`** ("La saqué/La fallé" en Rondas, vista de Métricas, tipo de materia en SubjectPage, tema en SetupForm, "Cerrado/Abierto" en CierrePhase): siguen con `ghost`; reestilarlos como grupo de selección propio.
 - **Acciones de peligro `ghost danger`** ("Eliminar", "Borrar", "Cancelar apagado"): siguen de solo borde; decidir una variante de peligro visible.
 - **Componentes propios para los popups nativos** de `select`, calendario y reloj: se conservan los nativos; estilar esos desplegables pide componentes propios.
-- **`ghost` de acción fuera de `features/`** (hallados al revisar el change): "Cancelar" de `ConfirmDialog` y "Copiar" del bloque de código (`TextWithCode`, con sus propios tests de contraste sobre fondo oscuro) siguen de solo borde, porque el inventario del grupo 2 solo recorrió `features/`. El spec pide que ninguna acción de contenido sea solo borde; decidir si pasan a `secundario` o se justifican como terciarios.
 - **Indicador activo del desplegable "Más"** (`.app-nav-menu a.activa`): aún usa subrayado (`box-shadow` inset). El spec pide no subrayar; revisar junto con la columna de luz.
 
 ## Huecos conocidos
