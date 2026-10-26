@@ -1,5 +1,6 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { FilePicker } from '../../../shared/components/FilePicker'
 import { importService, type CourseImportSummary } from '../../import/services/importService'
 import { CardsIcon, ImportIcon, NoteIcon, TopicsIcon } from '../../../shared/icons'
 
@@ -19,11 +20,10 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function readFile(e: ChangeEvent<HTMLInputElement>) {
+  // Llega ya leído (FilePicker usa File.text()); al backend viaja solo el CONTENIDO.
+  function readFile(files: { name: string; content: string }[]) {
     setError(null)
-    const file = e.target.files?.[0]
-    // File.text() lee local; al backend viaja solo el CONTENIDO.
-    setAttachedFile(file ? { name: file.name, content: await file.text() } : null)
+    setAttachedFile(files[0] ?? null)
   }
 
   async function importNotes() {
@@ -49,7 +49,7 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
 
   return (
     <div className="materia-accesos importar-en-materia">
-      <button type="button" className="ghost pequeno" onClick={() => setOpen(!open)}>
+      <button type="button" className="secundario pequeno" onClick={() => setOpen(!open)}>
         <ImportIcon className="icon" aria-hidden="true" /> Importar notas y tarjetas
       </button>
       {open && (
@@ -68,10 +68,10 @@ export function ImportIntoSubject({ subjectId, onImported }: { subjectId: string
               placeholder={'---\nmateria: …\ntipo: Estudio\nfecha-estudio: 2026-10-13\n---\n\n## Tema: …'}
             />
           </label>
-          <label>
-            …o elige un archivo .md
-            <input type="file" accept=".md,text/markdown" onChange={readFile} />
-          </label>
+          <div className="campo-archivo">
+            <span>…o elige un archivo .md</span>
+            <FilePicker accept=".md,text/markdown" onFiles={readFile} />
+          </div>
           {attachedFile && (
             <p className="muted">
               Archivo listo: {attachedFile.name}{' '}

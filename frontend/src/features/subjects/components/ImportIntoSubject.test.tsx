@@ -111,7 +111,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     await user.paste('texto ignorado')
 
     const file = new File(['## Tema: archivo\n'], 'notas.md', { type: 'text/markdown' })
-    await user.upload(screen.getByLabelText(/elige un archivo/), file)
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file)
 
     expect(await screen.findByText(/Archivo listo: notas\.md/)).toBeInTheDocument()
     expect(screen.getByLabelText(/Pega el contenido/)).toBeDisabled()
@@ -127,7 +127,7 @@ describe('ImportIntoSubject — bordes (caracterización)', () => {
     await user.click(screen.getByLabelText(/Pega el contenido/))
     await user.paste('texto ignorado')
     await user.upload(
-      screen.getByLabelText(/elige un archivo/),
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
       new File(['## Tema: archivo\n'], 'notas.md', { type: 'text/markdown' }),
     )
     await user.click(screen.getByRole('button', { name: 'Importar' }))

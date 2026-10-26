@@ -1,6 +1,7 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
+import { FilePicker } from '../../../shared/components/FilePicker'
 import {
   importService,
   type ImportSummary,
@@ -34,15 +35,11 @@ export function ImportPage() {
   const [cursoError, setCursoError] = useState<string | null>(null)
   const [cargandoCurso, setCargandoCurso] = useState(false)
 
-  async function leerArchivos(e: ChangeEvent<HTMLInputElement>) {
+  // Los archivos llegan ya leídos (FilePicker usa File.text()): el navegador lee los .md
+  // localmente; al backend solo viaja el CONTENIDO (no hay acceso al vault).
+  function leerArchivos(files: { name: string; content: string }[]) {
     setError(null)
-    const files = Array.from(e.target.files ?? [])
-    // FileReader vía File.text(): el navegador lee los .md localmente;
-    // al backend solo viaja el CONTENIDO (no hay acceso al vault).
-    const leidos = await Promise.all(
-      files.map(async (f) => ({ name: f.name, content: await f.text() })),
-    )
-    setArchivos(leidos)
+    setArchivos(files)
   }
 
   // Cantidad de archivos que se importarán con el contenido actual (se usa
@@ -76,12 +73,10 @@ export function ImportPage() {
     }
   }
 
-  async function leerArchivoCurso(e: ChangeEvent<HTMLInputElement>) {
+  // Un solo archivo de curso (un .md = una materia). Llega ya leído; al backend viaja solo el CONTENIDO.
+  function leerArchivoCurso(files: { name: string; content: string }[]) {
     setCursoError(null)
-    const file = e.target.files?.[0]
-    // Un solo archivo de curso (un .md = una materia). File.text() lee local;
-    // al backend viaja solo el CONTENIDO.
-    setCursoArchivo(file ? { name: file.name, content: await file.text() } : null)
+    setCursoArchivo(files[0] ?? null)
   }
 
   async function cargarCurso() {
@@ -131,10 +126,10 @@ export function ImportPage() {
 
           <p className="muted centrado-texto">— o —</p>
 
-          <label>
-            …o selecciona uno o varios archivos .md
-            <input type="file" accept=".md,text/markdown" multiple onChange={leerArchivos} />
-          </label>
+          <div className="campo-archivo">
+            <span>…o selecciona uno o varios archivos .md</span>
+            <FilePicker accept=".md,text/markdown" multiple onFiles={leerArchivos} />
+          </div>
           {archivos.length > 0 && (
             <p className="muted">
               {archivos.length} archivo(s) listos: {archivos.map((a) => a.name).join(', ')}{' '}
@@ -215,10 +210,10 @@ export function ImportPage() {
 
           <p className="muted centrado-texto">— o —</p>
 
-          <label>
-            …o selecciona un archivo .md
-            <input type="file" accept=".md,text/markdown" onChange={leerArchivoCurso} />
-          </label>
+          <div className="campo-archivo">
+            <span>…o selecciona un archivo .md</span>
+            <FilePicker accept=".md,text/markdown" onFiles={leerArchivoCurso} />
+          </div>
           {cursoArchivo && (
             <p className="muted">
               Archivo listo: {cursoArchivo.name}{' '}
