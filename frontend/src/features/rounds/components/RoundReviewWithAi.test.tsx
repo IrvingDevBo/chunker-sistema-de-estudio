@@ -24,7 +24,7 @@ vi.mock('../../import/components/CardUpdateImport', () => ({
 
 function item(partial: Partial<RoundItem> & { cardId: string; question: string }): RoundItem {
   return {
-    answerId: partial.cardId + '-a', order: 0, cardId: partial.cardId, question: partial.question,
+    answerId: partial.cardId + '-a', order: 0,
     answer: 'R', topicName: 'T', subjectName: 'S', subjectColor: null, myAnswer: null,
     result: null, metaphor: null, questionFlagged: false, metaphorFlagged: false, remark: null, marker: null,
     ...partial,

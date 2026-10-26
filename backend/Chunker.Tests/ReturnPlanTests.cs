@@ -33,6 +33,15 @@ public class ReturnPlanTests
     }
 
     [Fact]
+    public void Summarize_En_El_Borde_Del_Tope()
+    {
+        // Tarea 12.1 (caso borde): exactamente 20 vencidas caben en UN día; 21 ya necesitan dos; 0 no arma plan.
+        Assert.Equal(0, ReturnPlan.Summarize(0).Days);
+        Assert.Equal(1, ReturnPlan.Summarize(20).Days);
+        Assert.Equal(2, ReturnPlan.Summarize(21).Days);
+    }
+
+    [Fact]
     public void Ordena_Por_Atraso_Relativo_Al_Intervalo()
     {
         // Riesgo = atraso/intervalo. La de intervalo 2 con 2 días (riesgo 1,0) va antes que la de

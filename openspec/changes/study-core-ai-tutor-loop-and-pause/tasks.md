@@ -52,7 +52,7 @@
 - [x] 6.1 Tests en rojo de `TutorPrompts` (spec `ai-tutor-review`): el prompt de nota incluye el Recurso, las tarjetas con `^marcador`, el protocolo de tutor y las preguntas faltantes de una en una; el de selección incluye solo los recursos de las notas implicadas, pide `^nueva-de` para partir y NO pide preguntas faltantes. Implementar y verificar.
 - [x] 6.2 Tests en rojo (endpoints): `GET /api/notes/{id}/tutor-review` y `POST /api/tutor-review { cardIds }`. Implementar y verificar.
 - [x] 6.3 Tests en rojo de esquema y de endpoint: `Card.ReviewRequestedAt` (migración `AddCardReviewRequestedAt`); `PUT /api/cards/{id}/review-request` pone y quita la marca sin tocar `UpdatedAt`; editar la tarjeta cierra la marca (derivación, design D6); calificar en el repaso NO toca `UpdatedAt`. Implementar y verificar.
-- [ ] 6.4 Tests en rojo (autoreporte, spec "Autoreporte a las 3 fallas"): 3 "fallé" desde la última edición la suman al panel con `FailedThreeTimes`; las fallas anteriores a una edición no cuentan. Antes de escribirlos, resolver qué fecha de `RoundAnswer` se usa (design D6, pregunta abierta) y anotarlo en design.md. Extender `GetReportedCardsAsync` y verificar los tests nuevos y los de reportadas existentes.
+- [x] 6.4 Tests en rojo (autoreporte, spec "Autoreporte a las 3 fallas"): 3 "fallé" desde la última edición la suman al panel con `FailedThreeTimes`; las fallas anteriores a una edición no cuentan. Antes de escribirlos, resolver qué fecha de `RoundAnswer` se usa (design D6, pregunta abierta) y anotarlo en design.md. Extender `GetReportedCardsAsync` y verificar los tests nuevos y los de reportadas existentes.
 - [x] 6.5 Tests en rojo (frontend): "Revisar con IA" en `NoteDetail` copia el texto y avisa si no hay Recurso; en `ReviewPage` aparece "Marcar para revisar" tras revelar, sin cambiar la calificación; en `RoundsPage`, al cerrar, la selección empieza con las falladas y las marcadas, se puede editar, copia y monta `CardUpdateImport` con contexto selección; el panel de reportadas ofrece "Revisar con IA". Implementar y verificar.
 - [x] 6.6 Revisar `EVALUACION-PRINCIPIOS-LHTL.md` y actualizar la ficha 17 (elaboración / enseñar) con el lazo de tutor. Verificar que el documento lo menciona.
 
@@ -96,9 +96,9 @@
 
 ## 12. Cierre: tester, tutor y verificación única
 
-- [ ] 12.1 `tester`: una pasada independiente de casos borde sobre los grupos 1–11 (modo B). Los tests nuevos quedan en verde, o se corrige lo que encuentren.
-- [ ] 12.2 `tutor`: revisar que Chunker sigue siendo material de estudio (LHTL: tutor y no autor, el Recurso fuera del repaso, la pausa sin culpa, "Practicar de nuevo" con aviso). Aplicar o anotar sus observaciones.
-- [ ] 12.3 Verificación API + navegador ÚNICA contra la base aislada (`:5226`) con `[TEST]` / `*@test.local`:
+- [x] 12.1 `tester`: una pasada independiente de casos borde sobre los grupos 1–11 (modo B). Los tests nuevos quedan en verde, o se corrige lo que encuentren.
+- [x] 12.2 `tutor`: revisar que Chunker sigue siendo material de estudio (LHTL: tutor y no autor, el Recurso fuera del repaso, la pausa sin culpa, "Practicar de nuevo" con aviso). Aplicar o anotar sus observaciones.
+- [x] 12.3 Verificación API + navegador ÚNICA contra la base aislada (`:5226`) con `[TEST]` / `*@test.local`:
   - lazo completo nota → Revisar con IA → Actualizar preguntas (con un marcador desconocido que da error);
   - práctica por tarjetas → marcar → revisar → partir con `^nueva-de` → Practicar de nuevo;
   - conexiones y búsqueda profunda;
@@ -108,8 +108,8 @@
   - estadísticas a una hora tardía;
   - F1 a 400 px, F3, F6 y F7 en los dos temas;
   - el tiempo del tablero antes y después.
-- [ ] 12.4 Documentación de cierre: actualizar `ESTADO-DEL-SISTEMA.md` (snapshot); borrar de `BACKLOG.md` la sección "Analizado en explore (2026-10-24)" salvo lo que queda fuera (G7 prioritario, A5, y B2 + puente para el planificador), y anotar el aviso de B4 para el planificador. Verificar que `openspec validate study-core-ai-tutor-loop-and-pause --strict` pasa.
-- [ ] 12.5 Limpiar los datos `[TEST]` y `*@test.local` de la base de prueba, y verificar que no queda ninguno (consulta por prefijo).
+- [x] 12.4 Documentación de cierre: actualizar `ESTADO-DEL-SISTEMA.md` (snapshot); borrar de `BACKLOG.md` la sección "Analizado en explore (2026-10-24)" salvo lo que queda fuera (G7 prioritario, A5, y B2 + puente para el planificador), y anotar el aviso de B4 para el planificador. Verificar que `openspec validate study-core-ai-tutor-loop-and-pause --strict` pasa.
+- [x] 12.5 Limpiar los datos `[TEST]` y `*@test.local` de la base de prueba, y verificar que no queda ninguno (consulta por prefijo).
 
 ## Workflow follow-up
 

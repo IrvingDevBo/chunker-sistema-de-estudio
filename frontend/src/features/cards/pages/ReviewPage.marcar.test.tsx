@@ -6,8 +6,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DueCard } from '../types'
 
-const setReviewRequest = vi.fn(() => Promise.resolve({}))
-const review = vi.fn(() => Promise.resolve({}))
+const setReviewRequest = vi.fn((..._a: unknown[]) => Promise.resolve({}))
+const review = vi.fn((..._a: unknown[]) => Promise.resolve({}))
 
 const carta: DueCard = {
   cardId: 'c1', question: '¿P?', answer: 'R', noteTitle: 'Nota', topicName: 'Tema',
