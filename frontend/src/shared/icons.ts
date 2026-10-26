@@ -29,8 +29,8 @@ export {
   CalendarClock as PlanTomorrowIcon,
   EyeOff as OffScreenIcon,
   BookOpen as StudyIcon,
-  Repeat as ReviewIcon,
-  Drama as PracticeIcon,
+  CalendarDays as ReviewIcon,
+  Repeat as PracticeIcon,
   Library as LibraryIcon,
   Target as FocusIcon,
   ChevronDown as MoreIcon,
@@ -101,4 +101,6 @@ export {
   BookText as ReferencesIcon,
   ClipboardList as GuideIcon,
   Ban as ForbiddenIcon,
+  Paperclip as AttachIcon,
+  BrainCog as BrandIcon,
 } from 'lucide-react'

@@ -3,7 +3,7 @@ import { Link, NavLink, matchPath, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { useDismiss } from './useDismiss'
-import { LibraryIcon, MoreIcon, PracticeIcon, ReviewIcon, StudyIcon } from '../icons'
+import { BrandIcon, LibraryIcon, MoreIcon, PracticeIcon, ReviewIcon, StudyIcon } from '../icons'
 
 // Barra de navegación global (spec app-navigation).
 // QUÉ: acceso directo a las 4 secciones principales + menú "Más" con las secundarias,
@@ -65,7 +65,7 @@ export function AppNavigation() {
 
   return (
     <header className="topbar" ref={headerRef}>
-      <Link to="/" className="brand sin-subrayado">🧠 Chunker</Link>
+      <Link to="/" className="brand sin-subrayado"><BrandIcon className="brand-icon" aria-hidden="true" /> Chunker</Link>
 
       {/* Botón de menú: solo visible bajo 768 px (CSS). */}
       <button

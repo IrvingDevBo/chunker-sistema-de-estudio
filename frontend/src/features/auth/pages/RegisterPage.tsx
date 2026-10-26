@@ -3,6 +3,7 @@ import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../hooks/useAuth'
+import { BrandIcon } from '../../../shared/icons'
 
 /** Registro de cuenta local. Al crearla, el backend ya devuelve el JWT: el usuario queda logueado sin paso extra. */
 export function RegisterPage() {
@@ -32,7 +33,7 @@ export function RegisterPage() {
   return (
     <div className="auth-layout">
       <form className="card auth-card" onSubmit={handleSubmit}>
-        <h1 className="brand">🧠 Chunker</h1>
+        <h1 className="brand"><BrandIcon className="brand-icon" aria-hidden="true" /> Chunker</h1>
         <ThemeToggle />
         <p className="muted">Crea tu cuenta (uso local)</p>
 

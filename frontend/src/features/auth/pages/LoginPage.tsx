@@ -3,6 +3,7 @@ import { ThemeToggle } from '../../../shared/theme/ThemeToggle'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { useAuth } from '../hooks/useAuth'
+import { BrandIcon } from '../../../shared/icons'
 
 /**
  * CONCEPTO: Componente funcional + formulario controlado.
@@ -35,7 +36,7 @@ export function LoginPage() {
   return (
     <div className="auth-layout">
       <form className="card auth-card" onSubmit={handleSubmit}>
-        <h1 className="brand">🧠 Chunker</h1>
+        <h1 className="brand"><BrandIcon className="brand-icon" aria-hidden="true" /> Chunker</h1>
         <ThemeToggle />
         <p className="muted">
           Tu sistema de estudio <em>Learning How to Learn</em>
