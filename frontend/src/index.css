@@ -279,6 +279,14 @@ label {
   color: var(--muted);
 }
 
+/* Una etiqueta que envuelve una casilla o un radio va en fila (casilla a la izquierda del texto),
+   no en columna como las etiquetas de campos de texto. Cubre las que no usan la clase .check. */
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  flex-direction: row;
+  align-items: center;
+}
+
 input {
   background: var(--surface-2);
   border: 1px solid var(--control-border);
@@ -713,7 +721,7 @@ button.ghost.danger:hover:not(:disabled) {
   margin-top: var(--space-3);
 }
 
-.row-form input:not([type='color']) {
+.row-form input:not([type='color']):not([type='checkbox']):not([type='radio']) {
   flex: 1 1 180px;
 }
 

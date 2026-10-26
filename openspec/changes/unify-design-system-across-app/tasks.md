@@ -60,7 +60,7 @@
 
 - [x] 4.1 En `shared/theme/tokenContrast.test.ts`, añadir (ROJO) una aserción de que la marca del checkbox (`#fff` sobre `--accent-fill`) tiene contraste suficiente en ambos temas. Ejecutar y verlo fallar (o nacer en verde si ya cumple; documentarlo).
 - [x] 4.2 En `index.css`, añadir el bloque de `input[type='checkbox']`/`input[type='radio']` de `design.md — D4` (appearance:none, forma, teal al marcar, `::after`). Verificar que gana en especificidad a `input{height:2.55rem}` (L277).
-- [ ] 4.3 Visual: Ajustes ("Activo"), selección de tarjetas en Rondas (CardPicker), selección de materias/temas en mezclas, sonido en SetupForm — checkbox redondeado/teal, no el nativo. (Screenshot claro/oscuro.)
+- [x] 4.3 Visual: Ajustes ("Activo"), selección de tarjetas en Rondas (CardPicker), selección de materias/temas en mezclas, sonido en SetupForm — checkbox redondeado/teal, no el nativo. (Screenshot claro/oscuro.)
 
 ## 5. Header: columna de luz, alto, centrado, "Más", desplegable (CSS)
 

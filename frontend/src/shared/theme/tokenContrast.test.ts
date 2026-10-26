@@ -410,6 +410,8 @@ describe('controles nativos y header (unify-design-system-across-app)', () => {
     expect(mark).toMatch(/translate\(-50%,\s*-50%\)/)
     // Una regla `.check input { width }` ganaba por orden y dejaba la marca descentrada.
     expect(cssNoComments).not.toMatch(/\.check input\s*\{[^}]*width/)
+    // `.row-form input { flex: 1 1 180px }` estiraba la casilla de la mezcla a 93px de ancho.
+    expect(cssNoComments).toContain(".row-form input:not([type='color']):not([type='checkbox']):not([type='radio'])")
   })
 
   it('checkbox y radio quitan la apariencia nativa con un bloque propio', () => {
