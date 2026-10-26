@@ -1215,3 +1215,40 @@ de tutor con la IA**; el de B es **pausar una materia sin fingir que el tiempo n
 Recurso fuera del repaso, pausa sin culpa, "Practicar de nuevo" con aviso) quedaron
 verificados contra el código y sus tests; sin observaciones que corregir. La ficha 17 de
 `EVALUACION-PRINCIPIOS-LHTL.md` ya se actualizó en la tarea 6.6.
+
+## Novedades — Conceptos del change `unify-design-system-across-app`
+
+- **El relieve del primario vive en la BASE, con lista de exclusiones (D1).** Antes solo existía
+  en el hub (`.cta-botones`, `.subject-card-acciones`) y el resto de la app salía plano. Ahora
+  `button:not(...)` y `.boton-link` lo llevan en todas partes. Alternativa descartada: darlo a
+  `button{}` sin exclusiones (pintaría chips, pestañas y cabeceras). **Consecuencia que hay que
+  recordar:** ese selector tiene especificidad alta, así que cualquier botón con aspecto propio
+  (enlace, "¿por qué?", métafora, selector de color) DEBE estar en la lista de `:not()`; si no,
+  hereda borde y sombra. La guarda son `buttonHierarchy.test.ts` y `toggleOptions.test.ts`.
+- **Dos niveles que parecen botón, también para las opciones elegibles.** La elegida es primaria
+  y las demás secundarias; el estado vive en `aria-pressed`, ya no en una clase `activo`.
+  Alternativa descartada: tinte "activo" sobre `ghost` (no se leía como botón y, en Estudiar,
+  quedaba oscuro con texto ilegible). El `ghost` queda para la barra, "Salir de la sesión"
+  (LHTL: no debe competir con recordar) y los botones de peligro (BACKLOG).
+- **Columna de luz con `--nav-indicator`.** El indicador de la sección activa es el acento en
+  oscuro y `--nav-active` en claro, porque el acento claro daba 2,35:1 sobre la barra oscura y un
+  gráfico necesita 3:1. Alternativa: relajar el requisito; se prefirió el token.
+- **"Un ícono por significado" manda sobre el diseño.** `Dumbbell` ya era `ConstancyIcon` y
+  `icons.test.ts` prohíbe repetir; Practicar usa `Repeat` (libre al pasar Repasar a calendario).
+- **`FilePicker`:** oculta el `input[type=file]` y entrega `{name, content}[]` ya leídos, para que
+  quien lo usa no toque el `File`. Mantiene el comportamiento nativo (selector del sistema, varios
+  archivos). Es el único control que se reemplazó; select, hora y fecha ya heredaban el tema.
+- **Fuera de alcance, anotado en BACKLOG:** botones `ghost danger`, popups nativos de fecha y
+  select, y el subrayado de la sección activa dentro del desplegable "Más".
+
+- **Resumen para repasar:** (1) un estilo global necesita lista de exclusiones y tests que la
+  vigilen; (2) un toggle es "elegida = primaria, otras = secundarias", con el estado en
+  `aria-pressed`; (3) el contraste de un indicador se mide, y si no llega se cambia el token, no
+  el requisito; (4) un ícono por significado; (5) el tamaño de una casilla no debe depender de la
+  marca: se centra por porcentajes.
+
+**Pasada del tutor (modo inline):** las señales LHTL siguen intactas. "Recupera de memoria" es un
+`div role="note"` y no hereda aspecto de botón; "Salir de la sesión" sigue terciario; los chips
+de estado no llevan relieve; no se tocó ningún texto de los flujos de recuerdo activo. Los
+comentarios nuevos (`FilePicker.tsx`, bloques de `index.css`, `toggleOptions.test.ts`) llevan
+qué + por qué. Sin observaciones que corregir.

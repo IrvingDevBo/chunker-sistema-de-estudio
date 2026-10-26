@@ -976,3 +976,31 @@ dotnet test Chunker.Tests --filter "FullyQualifiedName~UtcDateTime|FullyQualifie
 # → Correctas: 14
 ```
 La verificación de estos `curl` contra la base aislada `:5226` queda para la tarea 14.2.
+
+## Novedades — Comandos del change `unify-design-system-across-app`
+
+Bugs que aparecieron al verificar (causa → corrección):
+- **"¿por qué?" y "quitar" salían como botón y se manchaban de teal al pasar el puntero.** El
+  relieve de base tiene especificidad ~(0,9,1) y pisaba `.porque-trigger`; además
+  `button:hover:not(:disabled)` ganaba a `.porque-trigger:hover`. → se excluyeron de la lista de
+  `:not()` y sus reglas de hover llevan `:not(:disabled)` para igualar la especificidad.
+- **Marca del checkbox descentrada.** `.check input { width: 1.05rem }` ganaba por orden a la
+  regla global y dejaba la casilla en 16,8px con la marca puesta para 18px. → se borró esa regla
+  y la marca se centra con `left: 50%` / `translate(-50%, -50%)`.
+- **Casilla de 93px en la pantalla de mezclas.** `.row-form input { flex: 1 1 180px }` la
+  estiraba. → esa regla excluye `checkbox` y `radio`. Las etiquetas con casilla van en fila
+  (`label:has(> input[type='checkbox'])`).
+- **Enlaces del desplegable "Más" subrayados.** Al pasar `.app-nav a` a `.app-nav > a` dejaron de
+  heredar `text-decoration: none`. → se fijó en `.app-nav-menu a`.
+- **Opción elegida de Estudiar: texto ilegible.** El subtítulo `.muted` quedaba gris sobre el teal
+  sólido. → `.modo-opcion span` hereda el color.
+
+Verificación contra la base aislada (el procedimiento de siempre no alcanzó):
+```bash
+dotnet run --project backend/Chunker.Api --launch-profile test   # :5226, entorno Testing
+```
+El backend en `Testing` solo sirve la web si `wwwroot` existe **al arrancar**; si no, `/` da 404 y
+hay que reiniciarlo. Alternativa sin tocarlo: un Vite temporal con el proxy apuntando a `:5226`
+(config fuera del repo, `server.proxy` de `/api`, `/health` y `/admin` a `http://localhost:5226`)
+en otro puerto. `scripts/build-web.ps1` puede terminar con error por el aviso de tamaño de chunk
+de Vite (sale por stderr); el build en sí funciona.
