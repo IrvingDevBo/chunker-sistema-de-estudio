@@ -78,7 +78,7 @@
 ## 7. Verificación final y cierre
 
 - [x] 7.1 Correr toda la suite del front (`npm test` en `frontend/`) en verde, incluidos `buttonHierarchy.test.ts`, `tokenContrast.test.ts`, `icons.test.ts`.
-- [ ] 7.2 Verificación visual ÚNICA (API + navegador) contra la base de prueba aislada, en claro y oscuro: Login, Importar, Repasar(mezclas), Biblioteca, Ajustes, Practicar/Rondas, SubjectPage y el header en todas; comparar contra baseline.
+- [x] 7.2 Verificación visual ÚNICA (API + navegador) contra la base de prueba aislada, en claro y oscuro: Login, Importar, Repasar(mezclas), Biblioteca, Ajustes, Practicar/Rondas, SubjectPage y el header en todas; comparar contra baseline.
 - [x] 7.3 Anotar en `BACKLOG.md` lo que queda fuera: reestilar toggles (`ghost activo`), "Eliminar"/`ghost danger`, y componentes propios para popups de `select`/fecha/hora.
 
 ## Workflow follow-up
