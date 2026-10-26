@@ -1,142 +1,128 @@
 # 📌 BACKLOG.md — Chunker
 
-> **Para qué sirve:** ideas candidatas y huecos conocidos para próximos PRDs. Tipo 📸 Snapshot (se edita: se agregan ideas nuevas, se borran las que se implementan o se descartan — ver `INVENTARIO-DOCUMENTOS.md`).
+> **Para qué sirve:** lo que FALTA hacer — ideas candidatas y huecos conocidos para próximos
+> cambios. Tipo 📸 Snapshot (se edita: se agregan ideas nuevas, se borran en cuanto se implementan
+> o se descartan — ver `INVENTARIO-DOCUMENTOS.md`). Lo ya hecho NO vive aquí: su registro está en
+> `ESTADO-DEL-SISTEMA.md` y en `openspec/changes/archive/`.
 >
-> Los ítems **"ya cubierto / no volver a proponer"** y **"dejó fuera a propósito"** NO viven aquí: son guardrails para el chat que genera PRDs nuevos y se quedan en `ESTADO-DEL-SISTEMA.md` §13, junto al resto del contexto de esa fase.
+> Los ítems **"ya cubierto / no volver a proponer"** y **"dejó fuera a propósito"** NO viven aquí:
+> son guardrails para el chat que genera cambios nuevos y se quedan en `ESTADO-DEL-SISTEMA.md` §13.
 >
-> **Orden de prioridad (ordenado 2026-10-15):** los Candidatos se agrupan en tiers. Primero lo que **desbloquea o protege** al resto; luego las **features de alto valor ya desbloqueadas**; luego **pulido** de producto/UX; al final lo **bloqueado o de largo plazo**. Dentro de cada tier el orden es orientativo. Los *Huecos conocidos* son notas pasivas de deuda/limitaciones, no entran en la carrera de prioridad (salvo donde se indique).
+> **Orden:** la sección *Pendiente* está ordenada de más a menos prioritario, con una etiqueta de
+> estado por ítem. *Bloqueado*, *Planificador* y *Huecos conocidos* NO entran en la carrera de
+> prioridad (salvo donde se indique).
 
 ---
 
-## Quedó FUERA del change `study-core-ai-tutor-loop-and-pause` (cerrado 2026-10-26)
+## Pendiente, en orden de prioridad
 
-> Los bloques G/F/A/B analizados en el explore del 2026-10-24 se implementaron en el change
-> `study-core-ai-tutor-loop-and-pause` (ver `ESTADO-DEL-SISTEMA.md` v0.13). Aquí quedan solo los
-> ítems que ese change dejó fuera a propósito.
+1. **note-pomodoro-origin — marca con/sin pomodoro por nota.** `[LISTO PARA PROPOSE]`
+   Solo el ORIGEN de la nota, NO estadísticas de tiempo. Campo nullable `Note.PomodoroSessionId`
+   (migración sin backfill); en la fase de notas del pomodoro se llena solo con `estado.sessionId`
+   (ya disponible en `NotesPhase.tsx`); badge "Creada en un pomodoro del … (tema)" / "Creada sin
+   pomodoro". Notas de librería/import/curso quedan en `null`. Las notas existentes salen todas
+   "sin pomodoro" (opción B, sin reconstruir historial). *Fuera a propósito:* minutos/estadísticas
+   por nota (tensiona LHTL ficha 14). *LHTL: limpio* (procedencia neutra). Decidido en explore
+   2026-10-16, reconfirmado 2026-10-26. Lleva de rider la deuda cosmética de identificadores
+   españoles de los archivos que toque (ver ítem 7).
 
-- **G7 — Remoto de GitHub. PENDIENTE PRIORITARIO (urgente).** Fuera del change por decisión de
-  Irving: se hace cuando se vacíe el resto del BACKLOG. Hoy los ~192 commits solo viven en local y
-  el HDD de `D:` venía fallando (el repo ya se rescató a `C:`). Falta `gh auth login -h github.com`,
-  luego crear repo privado y empujar.
-- **A5 — Puente ronda → repaso. SIGUE EN ESPERA.** Condicionado a usar un tiempo el panel de
-  tarjetas reportadas (ahora con "Revisar con IA") y ver si ya alcanza; si alcanza, el puente sobra.
-  No proponer sin ese uso real de por medio.
-- **Para cuando exista el planificador (NO entra; el otro proyecto aún no existe):**
-  - **Puente y materias en pausa:** durante la pausa, ninguna sugerencia de esa materia; durante el
-    regreso, solo las del plan del día. No cambia campos del JSON del contrato: resolver con una
-    *Aclaración* en `CONTRATO-PUENTE.md` (como la de `separar-practica-y-repaso-espaciado`) o negociar.
-  - **B2 — Fecha en la sugerencia** ("Repaso atrasado desde el {fecha}"): requiere un campo nuevo en
-    el JSON del contrato; negociar.
-  - **Aviso B4 (urgencia por tarjeta, ya implementada):** el criterio interno de "vencida" pasó a
-    medirse **por tarjeta** (cada una con su intervalo), no por el intervalo mayor del grupo. El
-    `CONTRATO-PUENTE.md` no cambió (ya anticipaba que el criterio de vencidas es algoritmo interno de
-    Chunker), pero el planificador debe saber que una tarjeta de intervalo chico atrasada ya NO queda
-    tapada por otra de intervalo grande del mismo tema.
+2. **visual-polish-post-unify — pulidos visuales que dejó `unify-design-system`.** `[LISTO PARA PROPOSE]`
+   Dos retoques CSS, cero comportamiento de datos (deltas en `visual-theme`/`app-navigation`):
+   - **Indicador activo del menú "Más"** (`.app-nav-menu a.activa`, `index.css`): hoy subraya con
+     `box-shadow` inset; el spec pide "columna de luz, sin subrayado" → mismo tratamiento que los
+     enlaces de nivel 1.
+   - **Acciones `ghost danger`** (borrar materia/tema/nota/video/mezcla, apagar recordatorios):
+     hoy solo borde + rojo al hover. Decisión 2026-10-26: **texto rojo SIEMPRE + tinte suave**
+     (se leen como destructivas de entrada, sin gritar). *LHTL: limpio* (chrome; ayuda a reconocer
+     lo destructivo). Lleva de rider la deuda cosmética de identificadores (ver ítem 7).
 
-## Pendientes operativos (no son features)
+3. **Rutas `D:\` en docs → F:.** `[EDICIÓN DIRECTA, con el próximo change]`
+   `COMANDOS.md` (×1), `INSTALACION.md` (×6), `README.md` (×2) dicen `cd D:\SistemaParaEstudiar`;
+   la copia activa es `F:\01 Sistemas\SistemaParaEstudiar`. No es change ni spec; edición directa
+   a la ruta F: literal. Hacer de paso con el siguiente cambio.
 
-- **Disco `D:`:** `chkdsk D: /F` (como admin) para borrar la carpeta huérfana
-  `frontend\node_modules_ROTO_cuarentena` (cosmético, no urgente); evaluar reemplazar el HDD. No
-  dejar la única copia de nada en `D:`.
-- **Cosmético:** `COMANDOS.md`, `INSTALACION.md` y `README.md` tienen rutas de ejemplo
-  `D:\SistemaParaEstudiar`; actualizarlas a `C:\...` cuando se toquen.
+4. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
+   Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
+   desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
+
+5. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
+   Semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
+
+6. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
+   `CalendarSynchronizer` crea un evento POR TARJETA en la ventana de 14 días (47 vencidas = 47
+   eventos). Idea: un evento por **tema/materia** con la fecha más próxima de sus tarjetas, como ya
+   hacen las sugerencias del puente (`SuggestionService`: "Repasar {N} tarjetas de {tema}"). Coherente
+   con el contrato ("un número a triar, nunca una lista de 47 que abrume"). Toca la zona de la Fase 9.
+
+7. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
+   No amerita change propio (CLAUDE.md: no renombrar código existente de paso si el cambio no lo
+   exige). Viaja DENTRO de otros changes: se renombra solo lo que ese change ya toca. Pendiente el
+   resto de módulos (`RoundsPage`, `ReviewPage`, `CardsEditor`, `methodology`, etc.). Avanzado en
+   `pulidos-grupo-2-subjects` (SubjectPeekModal/SubjectPage/ImportIntoSubject).
+
+8. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
+   Llevar a `/repaso` precargadas las tarjetas falladas en una práctica. Condicionado a usar un
+   tiempo el panel de tarjetas reportadas ("Revisar con IA" + autoreporte a las 3 fallas, ya
+   existen) y ver si alcanza. Estado 2026-10-26: **aún no lo usas** → sigue en espera, no proponer
+   sin ese dato de uso real.
+
+9. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
+   Los commits solo viven en local y el HDD de `D:` venía fallando (el repo ya se trabaja desde
+   `F:`). Falta `gh auth login -h github.com`, crear repo privado y empujar.
 
 ---
 
-## Candidatos
+## Bloqueado / largo plazo
 
-### Prioridad 1 — Features de alto valor (ya desbloqueadas)
+- **FSRS + vista de grafo** (Fase 5.5): entrenar FSRS con `ReviewLog` real + vista de grafo de
+  `NoteLink`. Bloqueada hasta autorizar librerías (D-29/D-30) y acumular semanas de `ReviewLog`.
+- **Conexión Chunker ↔ Obsidian (Second Brain)** — estudio de diseño (explore 2026-10-17). Irving
+  aún no usa Obsidian; el formato final del round-trip no está cerrado. **Absorbe las 2 fugas del
+  round-trip de notas** (confinadas a `MarkdownParser`/`NoteMarkdownExporter`): (1) las líneas `---`
+  que hoy se comen al reimportar; (2) los tags que cambian de mayúscula a minúscula. No tocar hasta
+  diseñar la conexión completa.
+- **Componentes propios para popups nativos** (`select`, calendario, reloj) — *sugerencia futura.*
+  Hoy se conservan los nativos. Estilarlos pide componentes propios: es un change grande con su
+  propio explore, NO un pulido, y **ojo con accesibilidad** (los nativos ya la dan gratis). Se hace
+  solo si algún día Irving lo quiere.
+- **Del PRD original, aún fuera:** búsqueda en transcripciones (SQLite FTS5) · heatmap de actividad ·
+  "materias que evito" · sincronización automática del vault (Local REST API de Obsidian) ·
+  palacio de memoria.
 
-- **La RONDA como unidad de repaso (replanteo del repaso espaciado)** — ***EXPLORE COMPLETO (2026-10-16).*** El explore dedicado se hizo y cerró; de ahí salieron **tres changes**. El Change 1 `separar-practica-y-repaso-espaciado` está **HECHO** (aplicado 40/40 y archivado el 2026-10-17); los Changes 2 y 3 también están **HECHOS** en el change `study-core-ai-tutor-loop-and-pause` (bloques A/B, cerrado 2026-10-26; ver `ESTADO-DEL-SISTEMA.md` v0.13). Se **comió** el viejo candidato "Puente ronda → repaso". **El modelo final NO fue "repaso por ronda":** quedó en **dos fases** con SM-2 **por tarjeta** debajo (ver las decisiones).
-  - **Modelo FINAL (reemplaza al "modelo acordado" previo, que era por ronda).** Materia → tarjetas (cada una = una pregunta con su ID) → armo una **práctica** con las tarjetas que elijo → respondo por escrito (ej. 6 bien, 4 mal) → exporto para que un LLM me explique y **mejore** las preguntas (NUNCA las borra) → reimporto y se **actualizan por ID solo las que cambiaron** → repito la práctica los días que quiera (**no mueve el calendario**) → cuando el tema está listo lo **apruebo** → sus tarjetas entran al **repaso espaciado**, cada una con su propio `NextReview` SM-2. Objetivo: toda la materia aprobada y al día. Chunker NO califica en la práctica (lo hace el LLM externo; integración IA propia = futuro). *Lo que cambió respecto del modelo viejo: el sistema NO recuerda "repasá ESTA ronda" ni espacia por set, y "repetir hasta que quede en verde" ocurre en la práctica, no en el repaso.*
-  - **Hallazgo clave: el "versionado por ID" YA EXISTE** por el round-trip de Obsidian (`ImportService` + `NoteMarkdownExporter`/`MarkdownParser`): el export lleva `id:` de la nota y cada tarjeta como `pregunta :: respuesta ^marcador`; al reimportar se reconoce la tarjeta por su `^marcador` y se **actualiza la que cambió / agrega la nueva / deja igual la intacta** (contadores CardsAdded/CardsUpdated; "gana el .md"). Lo que FALTA: conectar ese mecanismo al lazo del LLM — hoy "Copiar para evaluar" (ronda) e "Importar tarjetas" (lote) **NO llevan los marcadores**, así que el lote duplica en vez de versionar.
-  - **Gratis por diseño:** como hay **una sola tarjeta por ID** (no copias), al mejorar una tarjeta tanto la ronda como `/repaso` usan la versión nueva automáticamente ("el repaso usa el último set" ya es cierto). Y "después de 2 semanas recordame aunque sean las correctas" es justo lo que hace el espaciado por tarjeta hoy.
-  - **Confirmado también:** las tarjetas que NO entran en una ronda quedan disponibles para armar OTRAS rondas / mezclar; al final el usuario decide si repasa solo las tarjetas de la ronda o la materia entera.
-  - **DECISIONES DEL EXPLORE (todas cerradas):** (1) **dos fases, no espaciado por ronda** — la práctica (ex rondas) es la fase de **adquisición** y no toca el calendario; el repaso espaciado es la de **retención** con SM-2 **por tarjeta**. (2) **Sin recordatorio de falladas**: basta ver el estado al armar la práctica. (3) **Selección de tarjetas una por una** (materia → nota → tarjeta) con su estado visible. (4) **Aprobación manual**: la acción es por tema, el estado vive en la **tarjeta** (si viviera en el tema, las tarjetas nuevas de un tema aprobado entrarían directo a retención). (5) Al aprobar se **resiembra** el primer repaso desde la fecha de aprobación; las que ya tienen historial no se tocan. (6) **Autoreporte a las 3 fallas**, contadas desde `Card.UpdatedAt` (el reset sale gratis: editar la tarjeta mueve esa fecha y lo anterior deja de contar), con opción de editar **o partir** la tarjeta. (7) Nombres: **"Practicar y mejorar tarjetas"** y **"Repaso espaciado"**, con texto explicativo al entrar a cada una. (8) **Formato del lazo con la IA**: se extiende el del banco (`---`/`===`, que ya es multilínea y preserva el código) con una línea de metadatos opcional `^marcador`; dos secciones (`## Resultados` para todas, `## Tarjetas` solo para las que cambiaron o son nuevas). (9) El **contrato del puente NO cambia**: solo cambia qué tarjetas califican como vencidas, que es algoritmo interno de Chunker (el contrato ya anticipa eso para FSRS).
-  - **Tensión LHTL (ficha 5/7) — RESUELTA:** el modelo "espaciar por ronda" habría roto la ficha 5 (la tarjeta dominada y la fallada vuelven juntas). Se descartó: SM-2 sigue **por tarjeta** y la ronda es solo la unidad de interacción. La 2.ª alerta ("repetir hasta que quede en verde" dentro de la misma sesión = cramming) se resolvió con la separación de fases: machacar en la práctica está **permitido por diseño** porque no mueve el calendario — eso es adquisición, no cramming (investigación de adquisición vs. retención, 2026-10-16).
-  - **Lo que ya existe en código (hallado 2026-10-16):** rondas = entidad `Round` (`RoundService`/`RoundsController`/`RoundRepository`; frontend `features/rounds/` con `types.ts`/`RoundsPage.tsx`), HOY práctica suelta con resultado binario `Saque/Falle` que **no toca el calendario**; `RoundItem.marker` ya lleva los 8 hex del `cardId`. Espaciado = **SM-2 por tarjeta** en `Sm2Scheduler.cs` (`ReviewPage.tsx` para `/repaso`). Versionado por ID = round-trip de Obsidian (`ImportService`/`NoteMarkdownExporter`/`MarkdownParser`).
-  - **Los TRES changes que salieron del explore:**
-    1. **`separar-practica-y-repaso-espaciado` — HECHO** (40/40, archivado el 2026-10-17). Renombrado transversal de las dos fases, textos explicativos, aprobación con estado en `Card` (migración **con backfill**: las tarjetas existentes quedan aprobadas, si no el repaso se vacía al desplegar) y próximo repaso visible por tarjeta. Capacidad nueva `study-phases`; deltas en `scoped-review` y `subject-study-overview`.
-    2. **Armar la práctica con lo que elijas** — **HECHO** (change `study-core-ai-tutor-loop-and-pause`, grupos 7 y 9). Selección de tarjetas una por una (materia → nota) con el estado de cada una visible, y **mezclas por tema** de varias materias.
-    3. **El lazo con la IA** — **HECHO** (change `study-core-ai-tutor-loop-and-pause`, grupos 5 y 6). Formato de ida y vuelta, importador por `^marcador` global y autoreporte a las 3 fallas. Los dos riesgos detectados quedaron cerrados: un marcador desconocido ahora es **error reportado** (ya no duplica en silencio) y el importador busca en **toda la base** (no en una sola nota). Absorbió el "lote atómico".
+---
 
-- **Carga en bloque de un curso estudiado offline + backdating del repaso** — *HECHO (explore 2026-10-15; implementado y archivado 2026-10-16 como `carga-en-bloque-de-curso`; spec `course-bulk-import`).* Subir en UN archivo (generado por IA) una jerarquía completa Materia → Tema → Notas → Tarjetas que **no existe todavía** en la app, y **sembrar el calendario SM-2 desde una fecha de estudio** (no desde la subida), para el caso "estudié de viaje sin el sistema y lo cargo al volver". Formato acordado en `FORMATO-CARGA-IA.md`. *Por qué es nuevo:* la importación actual (`/import/markdown`) es **round-trip** — exige que la nota ya exista (la reconoce por GUID) y no crea jerarquía; y toda tarjeta nueva entra "hoy" (`Sm2Scheduler.CreateInitial` = `DateTime.UtcNow`), sin forma de retrodatar. *Matiz LHTL:* el backdating siembra la fecha del **primer repaso** (fecha-estudio + primer intervalo), NO fabrica historial de aciertos ni vuelca todo como vencido (anti-ilusión: el primer recuerdo sigue siendo real). *Dependencias:* menos que la Fase 13 — no necesita "datos por materia"; solo la base de prueba aislada (P1) para verificar. *Sinergia:* comparte el concepto "fecha de inicio del curso" con la Fase 13; si se hace antes, el timeline de la Fase 13 muestra de una las fechas retrodatadas. *Orden dentro de P2:* por tener menos prerrequisitos, puede ir ANTES que la Fase 13 (decisión del usuario). Verificada por API y navegador contra la base de prueba aislada; 291/291 tests verdes.
+## Para el planificador (otro proyecto, aún no existe)
 
-- **Pausar una materia y regreso escalonado** — **HECHO** (change `study-core-ai-tutor-loop-and-pause`, bloque B/grupo 11, cerrado 2026-10-26). Estado de materia ACTIVA → EN PAUSA → REGRESO → ACTIVA; en pausa fuera de "repasar hoy", del rojo y de las sugerencias (fechas SM-2 intactas), con pregunta breve "¿por qué la pausas?" y fecha de fin opcional; al retomar, regreso escalonado con tope 20/día, más riesgo primero. El detalle vive en `ESTADO-DEL-SISTEMA.md` v0.13 y en el design del change. *Lo que quedó fuera para el planificador (puente en pausa) está arriba, en "Quedó FUERA del change".* *Sinergia pendiente:* el `Sm2Scheduler` calcula el siguiente intervalo con el `Interval` guardado, no con el tiempo real; FSRS (Fase 5.5) sí usaría el tiempo real.
+- **Puente y materias en pausa:** durante la pausa, ninguna sugerencia de esa materia; durante el
+  regreso, solo las del plan del día. No cambia el JSON del contrato: resolver con una *Aclaración*
+  en `CONTRATO-PUENTE.md` o negociar.
+- **B2 — Fecha en la sugerencia** ("Repaso atrasado desde el {fecha}"): requiere un campo nuevo en
+  el JSON del contrato; negociar. (La UI ya dice "Repaso atrasado"/"para repasar hoy".)
+- **Aviso B4 (ya implementado, solo informar):** el criterio de "vencida" se mide ahora **por
+  tarjeta** (cada una con su intervalo), no por el intervalo mayor del tema. El `CONTRATO-PUENTE.md`
+  no cambió (ya anticipaba que es algoritmo interno), pero el planificador debe saber que una tarjeta
+  de intervalo chico atrasada ya NO queda tapada por otra de intervalo grande del mismo tema.
 
-- **Puente ronda → repaso** (Fase 11): llevar a `/repaso` precargadas las tarjetas falladas en una ronda. Se discutió y se pospuso a propósito — primero conviene ver si el panel de reportadas ya genera suficiente tracción. *Revisado 2026-10-16: sigue EN ESPERA a propósito.* No se decide todavía porque falta el dato que destraba la decisión: usar un tiempo el panel de tarjetas reportadas (Fase 11) y ver si ya alcanza. Si alcanza, el puente sobra; si no, se retoma. No proponer sin ese uso real de por medio.
+---
 
-### Prioridad 2 — Grupo de modificaciones (revisar juntas)
+## Huecos conocidos (deuda pasiva viva — no en la carrera de prioridad)
 
-> **Instrucciones del grupo:** son pulidos de producto/UX de tamaño chico-mediano.
-> Se revisan **como grupo en una pasada** (un explore corto que confirme alcance de
-> cada uno), pero **cada ítem sale como su propio change** — no se fusionan en uno
-> solo, porque mezclan naturalezas distintas (CSS sin spec vs. backend+migración con
-> spec). Orden sugerido: primero los que **ya tienen la decisión tomada** (se van casi
-> directo a propose): *Marca con/sin pomodoro por nota* y lo que quede de *Sistema de
-> color*. Después los que **necesitan explore propio**: *Selector de tema*, *Renombrar
-> bitácora*, *Exportar Card.Metaphor*, *i18n*. (*Lote atómico* salió de este grupo: lo
-> absorbió el Change 3 de la Prioridad 1.) Nota 2026-10-16: *Renombrar bitácora* conviene
-> mirarlo junto al renombrado de las dos fases del Change 1 — misma naturaleza transversal.
-> Para arrancar el explore
-> del grupo en sesión aparte, pegar: `/opsx:explore Grupo de modificaciones (Prioridad 2
-> del BACKLOG.md): revisar cada ítem como su propio change, empezando por los que ya
-> tienen decisión tomada.`
-
-
-- **Sistema de color pensado para estudiar (roles, no decoración).** Hoy la paleta es un morado por defecto: el acento se usa en ~38 lugares, el color de la materia es solo un punto de 14px, y materias, proyectos y estados comparten lenguaje visual. Pendiente: (1) definir roles de color (acción principal = morado solo en "Empezar"; identidad de la materia = filete o tinte suave; proyecto = tono propio, p. ej. teal; estados con significado fijo: ámbar pendiente, rojo vencido/destructivo, verde hecho, azul información); (2) evaluar 2–3 paletas candidatas con mockups antes de elegir (p. ej. una "calma" de azules y verdes apagados sobre fondo grisáceo cálido, una "enfoque" monocromática con un único acento cálido para empezar, y una de contraste alto); (3) decidir si el usuario puede elegir paleta (preset) o si la app trae una sola. Restricciones: el modo "sin pantalla" (descanso visual) se mantiene oscuro a propósito (LHTL, ficha 1: modo foco ↔ modo difuso); todo par de texto debe pasar WCAG AA; y el color elegido por el usuario para una materia no puede romper el contraste (usar tinte transparente). Requiere explore + propose (decisión de producto y de diseño). **DECISIÓN tomada en explore 2026-10-16 (con mockup interactivo):** la app trae **UNA sola paleta** (no selector — eso es el candidato de abajo). Acento elegido: **Teal base `#0d9488`**, con **fondo teñido FUERTE** hacia el acento y **profundidad OSCURO**. El fondo se **deriva del acento** (escalera de luz: página = lo más oscuro y menos teñido; pantalla un paso más clara; caja interna otro paso — para que las cajitas no se fundan). Roles confirmados: identidad de materia = **filete lateral + tinte suave** con la paleta **Okabe-Ito** (segura para daltonismo), que **reemplaza el selector de color libre** del alta de materia; estados con significado fijo pero con **dos cambios**: *información* pasa de celeste `#0ea5e9` a **azul puro `#3b82f6`** (para no confundirse con el teal/cian del acento), y *proyecto* deja de ser teal → **arcilla `#b06a4f`** (para no competir con la acción y separar Trabajo de Estudio). *hecho* `#22c55e`, *vencido* `#ef4444`, *pendiente* `#f59e0b` se quedan. **Idea abierta a validar en propose:** "color según el momento" — planificar/revisar con fondo *levantado* (más claro, alerta) y escribir notas con fondo *hundido* (más oscuro, calmo), acompañando foco↔difuso; es la parte más cara (varios sets de fondo) y puede quedar fuera del alcance inicial.
-- **Selector de tema / paleta de colores (cambiar colores desde la app)** — *NUEVO (explore 2026-10-16, pedido explícito de Irving como feature FUTURA).* Hoy la app traerá una sola paleta (ver ítem de arriba); este candidato es dejar que el usuario **cambie el acento, cuánto tiñe el fondo y qué tan oscuro es**, en vivo. Insumo ya diseñado y validado con mockup — **guardar estas paletas tal cual:**
-  - **Familias de acento, rampa Profundo → Vivo** (cada una armoniza el fondo por `color-mix` con el propio acento):
-    - Violeta: `#5b21b6` (profundo) · `#7c3aed` (base) · `#8b5cf6` (medio) · `#a78bfa` (vivo)
-    - Azul: `#1e3a8a` · `#2563eb` · `#3b82f6` · `#60a5fa` *(ojo: el azul choca con el estado info `#3b82f6` — si se ofrece, mover info)*
-    - Cian/Petróleo: `#0b4a5c` · `#0e7490` (petróleo) · `#0891b2` (medio) · `#22d3ee` (vivo)
-    - Teal: `#0f766e` · `#0d9488` (base, el ELEGIDO) · `#14b8a6` · `#2dd4bf` *(cualquier teal se arrima al verde-hecho; si se ofrece, mover hecho a un verde más fuerte/amarillento, p. ej. `#4ade80`)*
-  - **Tinte del fondo** (cuánto color del acento lleva el oscuro): Sutil · Medio · Fuerte.
-  - **Profundidad del fondo** (qué tan oscuro arranca): Oscuro · Medio.
-  - **Modo claro** (emulado en el mockup): a validar si se incluye.
-  - Restricción: todo par texto/fondo debe pasar WCAG AA en cualquier combinación ofrecida; por eso un selector libre de hex NO (se ofrecen presets curados). Pendiente de explore + propose propio.
-- **Renombrar "bitácora"** (Fase 12) por una palabra más cotidiana. Transversal (UI, campo `Journal`, fase `cierre`, rutas `/subjects/{id}/bitacora`, docs) — no se hace suelto. *La UI ya dice "Registro" (hecho). Queda el vocabulario interno:* campo, ruta, clases y el literal del export se quedan como están (congelados).
-- **App bilingüe (i18n) con botón de idioma** — semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
-- **Exportar `Card.Metaphor` a Obsidian** sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (decisión pendiente desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
-- **Deuda cosmética: identificadores locales en español** — hacer oportunistamente (no amerita una fase dedicada). *Avanzada parcialmente 2026-10-16 (`pulidos-grupo-2-subjects`): renombrados los de `SubjectPeekModal`, `SubjectPage` e `ImportIntoSubject`. Sigue pendiente el resto de módulos, a hacer de paso cuando se toquen.* *Nota 2026-10-17 (`separar-practica-y-repaso-espaciado`): el renombrado de las dos fases se hizo a nivel de RUTAS, etiquetas y textos (`/practicar`, `/repaso-espaciado`); los identificadores locales en español de `RoundsPage`, `ReviewPage`, `CardsEditor` y `methodology` NO se renombraron en bloque —CLAUDE.md manda no renombrar código existente de paso si el cambio no lo exige—; queda como esta misma deuda cosmética.*
-- **Pulidos chicos tras `ui-hub-jerarquia-y-cierre-guiado`** — *HECHO en su mayoría (change `pulidos-grupo-2-subjects`, aplicado y archivado 2026-10-16). Queda pendiente solo el "lote atómico", que se trata como candidato aparte dentro de este grupo.*
-  - **Espaciado:** *HECHO (`pulidos-grupo-2-subjects`).* chips "N sin cerrar" pegados al nombre del tema (`SubjectPeekModal`) y botones "Importar notas y tarjetas" / "Eliminar" apretados en `SubjectPage`.
-  - **Verificación del cierre guiado:** *HECHA en navegador (`pulidos-grupo-2-subjects`).* El cierre guiado de estudio ("✍️ Crear las tarjetas de esta nota" al terminar un pomodoro) quedó confirmado contra la base aislada.
-  - **Lote atómico — ABSORBIDO por el Change 3 del lazo con la IA (Prioridad 1); ya NO es opcional.** "Importar tarjetas" en una nota guarda tarjeta por tarjeta (`POST /notas/{id}/cards` en bucle), no atómico. El explore del 2026-10-16 lo volvió obligatorio: el importador por marcador necesita un endpoint que **agregue o actualice** varias tarjetas sobre notas EXISTENTES en una transacción, porque el `cards/lote` actual siempre crea una nota "Banco de preguntas…" nueva y por eso duplica en vez de versionar. No tratarlo por separado.
-  - **RESUELTO (2026-10-16, change `fix-tinte-fondo-modo-claro`, archivado en `openspec/changes/archive/2026-10-16-fix-tinte-fondo-modo-claro/`; commit `1a05779`) — modo claro: las cajas internas pierden el tinte (casi blancas).** En `index.css`, modo claro deriva `--surface = color-mix(--bg 40%, white)` y `--surface-2 = color-mix(--bg 12%, white)`: `--surface-2` queda ~88% blanco, así que la caja interna (tarjetas, caja de repaso) se ve casi blanca y pierde el tinte teal que sí tiene el artefacto/mockup. En modo OSCURO no pasa (ahí `--surface`/`--surface-2` se mezclan hacia `--text` y conservan el tinte). Se coló en el change `tema-claro-oscuro-y-paleta`. Fix: subir la proporción de `--bg` en `--surface`/`--surface-2` del modo claro para conservar el tinte (el fondo teñido FUERTE que pedía la decisión de color), cuidando que todo par texto/fondo siga pasando WCAG AA. Detectado 2026-10-16 comparando artefacto vs sistema real.
-  - **Resuelto / ya existe:** "nombre editable de la nota al importar un banco" — `cards/lote` ya acepta `NoteTitle` y `BanksPage` ya tiene el campo; vacío usa "Banco de preguntas — fecha". Sin acción.
-
-- **Marca con/sin pomodoro por nota (solo el origen, NO estadísticas de tiempo)** — candidato a change aparte. *Decisiones tomadas en explore 2026-10-16:* la nota guarda **de qué pomodoro nació** (campo nuevo nullable en `Note`, ej. `PomodoroSessionId`; vacío = creada a mano o importada), se **llena solo** al escribir la nota en la fase de notas del pomodoro, y se muestra "Creada en un pomodoro del … (tema)" / "Creada sin pomodoro". **Explícitamente FUERA:** minutos/estadísticas por nota (eso tensiona ficha 14 y, para "dónde reforzar", ya sirven las señales de dominio/fallo que existen — `study/dominio`, resultados de ronda; los minutos ya están por tema en métricas). **Notas existentes:** se muestran TODAS como "Creada sin pomodoro" (decisión del usuario, opción B) — asumido que las viejas que sí nacieron en pomodoro quedarán mal etiquetadas, de aquí en adelante es correcto; reconstruir el historial sería un paso aparte. Requiere migración (campo nullable, sin backfill).
-### Prioridad 3 — Bloqueado o largo plazo
-
-- **Fase 5.5 — FSRS + vista de grafo**: entrenar FSRS con `ReviewLog` real y agregar vista de grafo de `NoteLink`. Bloqueada hasta autorizar librerías (D-29/D-30) y acumular semanas de `ReviewLog`.
-- **Búsqueda en transcripciones** (SQLite FTS5) — del PRD original, aún fuera.
-- **Heatmap de actividad** — del PRD original, aún fuera.
-- **"Materias que evito"** — del PRD original, aún fuera.
-- **Sincronización automática del vault** (plugin Local REST API de Obsidian) — del PRD original, aún fuera.
-- **Diseñar la conexión Chunker ↔ Obsidian (Second Brain)** — *NUEVO (explore 2026-10-17).* Irving NO usa Obsidian todavía y el formato de export/import definitivo no está cerrado; por eso este es un estudio de diseño, no un pulido. Qué se persiste, cómo y cuál es el formato final del round-trip. **Absorbe las dos fugas ya detectadas** del round-trip de notas (confinadas a `MarkdownParser`/`NoteMarkdownExporter`; NO afectan la generación de tarjetas ni el import de curso/banco, que usan otros parsers): (1) las líneas `---` que hoy se comen al reimportar — el exportador ya no emite ningún `---`, así que la regla segura sería preservar los `---` del cuerpo; (2) los tags que cambian de mayúscula a minúscula sin avisar (export no normaliza, import sí) — decidir si se normaliza en ambos lados o se preserva tal cual. No tocar hasta diseñar la conexión completa.
-- **Palacio de memoria** — del PRD original, aún fuera.
-
-## Fuera de unify-design-system-across-app (2026-10-26)
-
-- **Acciones de peligro `ghost danger`** ("Eliminar", "Borrar", "Cancelar apagado"): siguen de solo borde; decidir una variante de peligro visible.
-- **Componentes propios para los popups nativos** de `select`, calendario y reloj: se conservan los nativos; estilar esos desplegables pide componentes propios.
-- **Indicador activo del desplegable "Más"** (`.app-nav-menu a.activa`): aún usa subrayado (`box-shadow` inset). El spec pide no subrayar; revisar junto con la columna de luz.
-
-## Huecos conocidos
-
-- Tarjetas importadas antes del cambio con medianoche UTC se ven un día antes (cosmético; sin migración). *Explore 2026-10-24: se decidió NO corregir. El resto de la higiene técnica (G1–G6) se implementó en el change `study-core-ai-tutor-loop-and-pause`; G7 (remoto de GitHub) sigue pendiente, ver arriba.*
-- **Re-importar la evaluación de Claude** de una ronda — **RESUELTO** por el lazo con la IA (change `study-core-ai-tutor-loop-and-pause`): "Revisar con IA" copia el prompt y el importador **"Actualizar preguntas"** reimporta por `^marcador` global (actualiza/crea/parte, todo-o-nada).
-- **Evento de Google Calendar por tarjeta, no por tema** (hallado 2026-10-16). `CalendarSynchronizer` crea **un evento por tarjeta** dentro de la ventana de 14 días, así que 47 vencidas son 47 eventos. Idea de Irving: un evento por **tema o materia** con la fecha más próxima de sus tarjetas, que es cómo ya funcionan las sugerencias del puente (`SuggestionService` arma `"Repasar {N} tarjetas de {tema}"`). Coherente con la regla del contrato de mostrar "un número a triar, nunca una lista de 47 ítems que abrume". Toca la Fase 9; candidato propio.
-- ***QUEDA PARA EL PLANIFICADOR (B2).*** **"Vencido" significa dos cosas distintas** (hallado 2026-10-16, confundió a Irving en el explore). En `/repaso` vencido = "llegó la fecha" (`NextReview <= ahora`); en el hub y en el puente, `vencido` es un nivel de **urgencia** más estricto (ahora **por tarjeta**: `atraso > max(1 día, 30 % del intervalo)` de ESA tarjeta — ver B4, ya resuelto). Una tarjeta puede estar vencida para la cola y no marcarse `vencido` en el hub. Cambiar el criterio NO se hace unilateralmente — está en `CONTRATO-PUENTE.md`. *La parte de UI ya está resuelta: la interfaz dice "Repaso atrasado"/"atrasado" y "para repasar hoy".* Queda la opción de negociar una **fecha por sugerencia** en el contrato (para mostrar "desde el {fecha}").
-- **Candidatos anotados al cerrar la Fase 9:** empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las sesiones YA hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre sincronizaciones (el evento lleva el `cardId` en sus propiedades extendidas justo para eso).
-- **Candidatos anotados al cerrar la Fase 8 (revisitados en la Fase 12):** vista "diario del día" cruzando bitácoras de todos los proyectos/materias (se descartó a propósito en la Fase 12 para no mezclar Estudio y Trabajo — sigue siendo candidato); recordatorio del techo diario (~4 h de foco sumando estudio + trabajo); extender la apertura con objetivo también al modo Estudio.
-- `Note.Difficulty` se captura pero **no se usa** en ninguna selección (a diferencia de `Topic.Difficulty`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y algo lo lea.*
-- ***RESUELTO (B3, change study-core grupo 10.5).*** **Tema dominado con vencidas salía "opcional" y bajaba al final del hub.** Se arregló SOLO el ORDEN del hub (una materia opcional con `reviewsDue > 0` se ordena junto a las aTiempo, no al final; una pausada sí va al final). El calculador de urgencia no se tocó por eso (está en el contrato), pero sí cambió a criterio por tarjeta (ver B4).
-- ***RESUELTO (B5, change study-core grupo 10.3).*** **Costo del colapso por materia en el hub:** se agregó `ICardRepository.ListUrgencyInputsAsync`, que trae solo `CardId/TopicId/SubjectId/NextReview/Interval` de las aprobadas en lugar de las tarjetas completas; `SubjectService` y `SuggestionService` la usan. Medido antes/después en el design del change.
-- ***RESUELTO (B4, change study-core grupo 10.2).*** **La urgencia se medía por grupo (intervalo MAYOR del tema), tapando una tarjeta de intervalo chico atrasada.** Ahora se mide **por tarjeta** (cada una con su propio intervalo); la limitación documentada desapareció. Es algoritmo interno; `CONTRATO-PUENTE.md` no cambió (aviso para el planificador anotado arriba, en "Quedó FUERA del change").
-- `ImportLog.Conflicts` siempre 0 (detección de conflictos bilaterales = futuro).
-- Los datos no están scoped por usuario (si alguna vez fuera multi-usuario, es un cambio de modelo). Confirmado al verificar la Fase 10: ninguna entidad tiene `UserId`, así que cualquier cuenta autenticada ve los mismos datos. Es coherente con "local-first, un solo usuario", pero conviene tenerlo presente antes de exponer el puerto fuera de la máquina.
-- **Candidatos anotados al cerrar la Fase 10:** `ReviewLog` está VACÍO (0 filas) porque la Fase 5.4 llegó después de los repasos existentes → `velocidadRepaso` seguirá en `"respaldo"` hasta acumular 20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en las sesiones anteriores a la Fase 7 (se usa el respaldo a los minutos planeados, igual que en `/metricas`).
-- **Deuda de pulido anotada al cerrar `polish-header-and-vocabulary` (2026-10-24, pasada del tutor).** *El pulido de UI (F1–F3, F5–F7) y la red de la regla de español (G5) se implementaron en el change `study-core-ai-tutor-loop-and-pause`; F4 se descartó por no ser real. Queda aquí solo lo que no se toca:*
-  - **Vocabulario interno vs. UI:** los comentarios y nombres internos siguen diciendo "bitácora" (es lo previsto por GLOSARIO: solo la UI dice "Registro"); no es incoherencia, pero un lector nuevo puede confundirse. Si se quiere, renombrar identificadores en una pasada cosmética aparte (hoy no se toca: ruta y export están congelados).
+- **Tarjetas con medianoche UTC** importadas antes del cambio se ven un día antes (cosmético, sin
+  migración). *Explore 2026-10-24: se decidió NO corregir.*
+- **`Note.Difficulty`** se captura pero **no se usa** en ninguna selección (a diferencia de
+  `Topic.Difficulty`). *Lección del bug #11: al reutilizar un campo, verificar que algo lo escriba y
+  algo lo lea.*
+- **Vocabulario interno "bitácora":** la UI ya dice "Registro" (hecho); comentarios, campo `Journal`,
+  ruta `/bitacora`, clases y el literal del export se quedan como están (congelados, previsto por
+  GLOSARIO). Un lector nuevo puede confundirse; renombrar sería una pasada cosmética aparte.
+- **`ImportLog.Conflicts` siempre 0** (detección de conflictos bilaterales = futuro).
+- **Datos no scoped por usuario:** ninguna entidad tiene `UserId` (coherente con "local-first, un
+  solo usuario"); tenerlo presente antes de exponer el puerto fuera de la máquina.
+- **`ReviewLog` vacío / tiempos reales null:** `velocidadRepaso` sigue en `"respaldo"` hasta acumular
+  ~20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en sesiones anteriores a la Fase 7.
+- **Candidatos anotados al cerrar fases previas (sin decidir):** vista "diario del día" cruzando
+  bitácoras de todos los proyectos/materias (se descartó en Fase 12 para no mezclar Estudio y
+  Trabajo); recordatorio del techo diario (~4 h de foco); extender la apertura con objetivo también
+  al modo Estudio; empujar los `Pendiente` de trabajo a Google Tasks; registrar en el calendario las
+  sesiones ya hechas (bitácora); barrer eventos huérfanos en Google si se borró la tarjeta entre
+  sincronizaciones.
