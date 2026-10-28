@@ -128,7 +128,7 @@ Los bordes que delimitan controles interactivos (campos de texto, selectores y b
 
 ### Requirement: Estados de los controles reconocibles
 
-Un control deshabilitado SHALL distinguirse claramente de uno habilitado por algo más que una leve transparencia. Una etiqueta de estado (por ejemplo "aprobado") NO SHALL tener la misma apariencia que un botón. Las acciones destructivas SHALL usar una variante visual de peligro.
+Un control deshabilitado SHALL distinguirse claramente de uno habilitado por algo más que una leve transparencia. Una etiqueta de estado (por ejemplo "aprobado") NO SHALL tener la misma apariencia que un botón. Las acciones destructivas SHALL usar una variante visual de peligro, perceptible en reposo (sin requerir hover ni foco para revelarla).
 
 #### Scenario: Botón principal deshabilitado
 
@@ -144,6 +144,11 @@ Un control deshabilitado SHALL distinguirse claramente de uno habilitado por alg
 
 - **WHEN** se muestra la acción de eliminar una materia
 - **THEN** usa la variante de peligro
+
+#### Scenario: La acción destructiva se reconoce en reposo
+
+- **WHEN** se muestra un botón de acción destructiva sin que el puntero esté encima ni el foco puesto
+- **THEN** ya se percibe como de peligro, sin necesidad de hover ni foco para revelar su variante
 
 ### Requirement: Foco de teclado visible
 
