@@ -24,7 +24,7 @@ Aplicación web personal para estudiar cualquier materia aplicando la metodolog�
 ## Estructura de carpetas
 
 ```
-D:\SistemaParaEstudiar\
+F:\01 Sistemas\SistemaParaEstudiar\
 ├── Chunker.slnx                  ← solución .NET (formato nuevo del SDK 10)
 ├── dotnet-tools.json             ← herramientas locales (dotnet-ef)
 ├── backend\
@@ -48,7 +48,7 @@ La regla de dependencias del backend apunta **siempre hacia adentro**: `Api → 
 ### 1. Backend (puerto 5225)
 
 ```powershell
-cd D:\SistemaParaEstudiar
+cd F:\01 Sistemas\SistemaParaEstudiar
 dotnet run --project backend\Chunker.Api --launch-profile http
 ```
 
@@ -60,7 +60,7 @@ Al arrancar, **las migraciones de EF Core se aplican solas**: la primera vez se 
 ### 2. Frontend (puerto 5173)
 
 ```powershell
-cd D:\SistemaParaEstudiar\frontend
+cd F:\01 Sistemas\SistemaParaEstudiar\frontend
 npm install        # solo la primera vez
 npm run dev
 ```
