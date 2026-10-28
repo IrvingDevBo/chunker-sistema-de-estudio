@@ -356,3 +356,71 @@ describe('desplegable "Más": las opciones tienen aire de verdad (D11)', () => {
     expect(prop(sel, 'font-weight')).toBe(prop('.app-nav > a.activa', 'font-weight'))
   })
 })
+
+// Refuerzo (change visual-polish-post-unify): casos borde de la pasada independiente.
+// QUÉ: protege dos reglas CSS nuevas: el tinte rojo en reposo de "button.ghost.danger" y la
+// opción activa del menú "Más" (barra de acento + tinte). POR QUÉ: son cambios solo visuales,
+// así que sin estos tests una edición futura podría quitar el tinte, dejar un botón
+// deshabilitado reaccionando al hover, o bajar el contraste del texto sin que nada avise.
+describe('refuerzo visual-polish-post-unify: botón de peligro y opción activa de "Más"', () => {
+  const themeNames = Object.keys(themes) as ThemeName[]
+
+  it('los tokens --accent, --danger y --danger-text existen y resuelven en todos los temas', () => {
+    for (const theme of themeNames) {
+      for (const token of ['--accent', '--danger', '--danger-text']) {
+        expect(() => tokenColor(theme, token), `${token} en ${theme}`).not.toThrow()
+      }
+    }
+  })
+
+  it('el hover de peligro excluye :disabled, así un botón deshabilitado no sube de tinte', () => {
+    const hoverRules = rules.filter((r) => r.selectors.some((s) => s.startsWith('button.ghost.danger:hover')))
+    expect(hoverRules.length).toBeGreaterThan(0)
+    for (const r of hoverRules) {
+      expect(r.selectors.every((s) => !s.startsWith('button.ghost.danger:hover') || s.includes(':not(:disabled)'))).toBe(true)
+    }
+  })
+
+  it('ninguna regla de reposo de peligro vuelve el fondo transparente ni lo ata a :focus/:hover', () => {
+    const restRules = rules.filter((r) => r.selectors.includes('button.ghost.danger'))
+    for (const r of restRules) {
+      expect(r.body).not.toMatch(/background\s*:\s*(transparent|none)/)
+    }
+    expect(rules.some((r) => r.selectors.some((s) => /button\.ghost\.danger:(focus|focus-visible)\b/.test(s) && /background/.test(r.body)))).toBe(false)
+  })
+
+  it('el tinte de peligro en reposo no excede el del hover ni el 25 %', () => {
+    const pct = (v: string) => Number(/var\(--danger\) (\d+)%/.exec(v)![1])
+    expect(pct(prop('button.ghost.danger', 'background'))).toBeLessThanOrEqual(25)
+    expect(pct(prop('button.ghost.danger:hover:not(:disabled)', 'background'))).toBeLessThanOrEqual(25)
+  })
+
+  for (const theme of themeNames) {
+    it(`el texto de peligro conserva contraste AA sobre su tinte en reposo (${theme})`, () => {
+      const vars = themes[theme]
+      const bg = resolveColor(`color-mix(in srgb, var(--danger) 10%, var(--surface))`, vars)
+      expect(contrastRatio(tokenColor(theme, '--danger-text'), bg)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
+  it('button.ghost sigue transparente y sin tinte de peligro propio', () => {
+    expect(prop('button.ghost', 'background')).toBe('transparent')
+    expect(body('button.ghost')).not.toContain('--danger')
+  })
+
+  it('el tinte del menú "Más" usa --accent (no --danger ni color fijo) y el de peligro usa --danger', () => {
+    expect(prop('.app-nav-menu a.activa', 'background')).toContain('var(--accent)')
+    expect(prop('button.ghost.danger', 'background')).toContain('var(--danger)')
+  })
+
+  it('la opción activa del menú no declara border-bottom ni text-decoration (sin subrayado)', () => {
+    const b = body('.app-nav-menu a.activa')
+    expect(b).not.toMatch(/border-bottom|text-decoration|underline/)
+  })
+
+  for (const theme of themeNames) {
+    it(`la barra de acento del menú "Más" es perceptible contra --surface (${theme})`, () => {
+      expect(contrastRatio(tokenColor(theme, '--accent'), tokenColor(theme, '--surface'))).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
