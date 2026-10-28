@@ -242,6 +242,9 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Metafora");
 
+                    b.Property<Guid?>("PomodoroSessionId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Resource")
                         .HasColumnType("TEXT");
 
@@ -258,6 +261,8 @@ namespace Chunker.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PomodoroSessionId");
 
                     b.HasIndex("TopicId");
 
@@ -949,11 +954,18 @@ namespace Chunker.Infrastructure.Migrations
 
             modelBuilder.Entity("Chunker.Domain.Entities.Note", b =>
                 {
+                    b.HasOne("Chunker.Domain.Entities.PomodoroSession", "PomodoroSession")
+                        .WithMany()
+                        .HasForeignKey("PomodoroSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Chunker.Domain.Entities.Topic", "Topic")
                         .WithMany("Notes")
                         .HasForeignKey("TopicId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("PomodoroSession");
 
                     b.Navigation("Topic");
                 });

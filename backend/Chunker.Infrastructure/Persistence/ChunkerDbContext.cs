@@ -125,6 +125,12 @@ public class ChunkerDbContext : DbContext, IUnitOfWork
                 .WithMany(t => t.Notes)
                 .HasForeignKey(n => n.TopicId)
                 .OnDelete(DeleteBehavior.Cascade);
+            // Origen (change note-pomodoro-origin): SetNull, mismo patrón que ActionItem.CreatedInSession
+            // — es solo la TRAZA de en qué pomodoro nació; si la sesión se borra, la nota sobrevive.
+            note.HasOne(n => n.PomodoroSession)
+                .WithMany()
+                .HasForeignKey(n => n.PomodoroSessionId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<CalendarEvent>(evento =>

@@ -49,6 +49,19 @@ public class Note : Entity
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    /// <summary>
+    /// Origen (change note-pomodoro-origin): el pomodoro en que nació esta nota, si nació en uno.
+    ///
+    /// QUÉ: FK opcional a <see cref="PomodoroSession"/>, mismo patrón que
+    /// <see cref="ActionItem.CreatedInSessionId"/> — nullable para permitir SetNull y porque la mayoría
+    /// de las notas NO nacen en un pomodoro (a mano en la Biblioteca, importadas, carga de curso).
+    /// POR QUÉ: es la ÚNICA cosa que se guarda de la sesión (una referencia, nunca minutos ni
+    /// estadísticas de tiempo — LHTL ficha 14, ilusión de productividad). Se fija al crear la nota y
+    /// no cambia después, aunque la nota se edite.
+    /// </summary>
+    public Guid? PomodoroSessionId { get; set; }
+    public PomodoroSession? PomodoroSession { get; set; }
+
     // Hash SHA-256 del contenido. Al reimportar un .md desde Obsidian se
     // compara este hash para saber si la nota cambió y detectar conflictos
     // (PRD §5.9). Se recalcula en cada guardado.

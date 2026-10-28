@@ -24,6 +24,9 @@ public class NoteService : INoteService
     private readonly IRepository<Subject> _subjects;
     private readonly IRepository<Tag> _tags;
     private readonly IRepository<NoteLink> _links;
+    // Origen (change note-pomodoro-origin): mismo repositorio genérico que _topics, solo para
+    // comprobar EXISTENCIA (ExistsAsync) de la sesión que llegó en el DTO de creación.
+    private readonly IRepository<PomodoroSession> _pomodoroSessions;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateNoteDto> _createValidator;
     private readonly IValidator<UpdateNoteDto> _updateValidator;
@@ -36,6 +39,7 @@ public class NoteService : INoteService
         IRepository<Subject> subjects,
         IRepository<Tag> tags,
         IRepository<NoteLink> links,
+        IRepository<PomodoroSession> pomodoroSessions,
         IUnitOfWork unitOfWork,
         IValidator<CreateNoteDto> createValidator,
         IValidator<UpdateNoteDto> updateValidator,
@@ -47,6 +51,7 @@ public class NoteService : INoteService
         _subjects = subjects;
         _tags = tags;
         _links = links;
+        _pomodoroSessions = pomodoroSessions;
         _unitOfWork = unitOfWork;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
@@ -144,7 +149,10 @@ public class NoteService : INoteService
 
     public async Task<NoteDto> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        var note = await _notes.GetByIdAsync(id, ct)
+        // Origen (change note-pomodoro-origin): se cambia de GetByIdAsync (genérico, sin Include) a
+        // GetWithDetailsAsync para que este GET también traiga PomodoroSession+Topic (y de paso,
+        // Tags/Links/Cards/Videos, que el DTO ya expone pero que antes no viajaban en ESTE endpoint).
+        var note = await _notes.GetWithDetailsAsync(id, ct)
             ?? throw new NotFoundException("Nota", id);
         return note.ToDto();
     }
@@ -156,6 +164,14 @@ public class NoteService : INoteService
         if (!await _topics.ExistsAsync(dto.TopicId, ct))
             throw new NotFoundException("Tema", dto.TopicId);
 
+        // Origen (change note-pomodoro-origin): si el id no referencia una sesión EXISTENTE, la nota
+        // queda igual sin origen (null) en vez de fallar — el spec exige que un id inválido/ajeno nunca
+        // bloquee la creación de la nota, a diferencia de TopicId que sí es obligatorio.
+        var pomodoroSessionId = dto.PomodoroSessionId.HasValue
+            && await _pomodoroSessions.ExistsAsync(dto.PomodoroSessionId.Value, ct)
+                ? dto.PomodoroSessionId
+                : null;
+
         var note = new Note
         {
             Id = Guid.NewGuid(), // Guid estable: viajará en el frontmatter del .md
@@ -164,6 +180,7 @@ public class NoteService : INoteService
             Body = dto.Body.Trim(),
             Metaphor = string.IsNullOrWhiteSpace(dto.Metaphor) ? null : dto.Metaphor.Trim(),
             Difficulty = dto.Difficulty,
+            PomodoroSessionId = pomodoroSessionId,
             CreatedAt = DateTime.UtcNow
         };
         note.ContentHash = ComputeContentHash(note);
