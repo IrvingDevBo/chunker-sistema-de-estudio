@@ -19,7 +19,7 @@ dotnet --list-runtimes    # qué runtimes puede EJECUTAR esta máquina
 
 ```powershell
 # dotnet new <plantilla> -n <nombre> -o <carpeta destino>
-dotnet new sln -n Chunker -o F:\01 Sistemas\SistemaParaEstudiar
+dotnet new sln -n Chunker -o "F:\01 Sistemas\SistemaParaEstudiar"
 dotnet new classlib -n Chunker.Domain -o backend\Chunker.Domain
 dotnet new classlib -n Chunker.Application -o backend\Chunker.Application
 dotnet new classlib -n Chunker.Infrastructure -o backend\Chunker.Infrastructure
@@ -32,14 +32,14 @@ dotnet new webapi --use-controllers -n Chunker.Api -o backend\Chunker.Api
 ### ❌ Fallo instructivo #1 — la solución no se llamaba .sln
 
 ```powershell
-dotnet sln F:\01 Sistemas\SistemaParaEstudiar\Chunker.sln add ...
+dotnet sln "F:\01 Sistemas\SistemaParaEstudiar\Chunker.sln" add ...
 # → "No se encuentra la solución o el directorio"
 ```
 
 **Causa:** el SDK 10 crea por defecto el formato nuevo **`.slnx`** (XML), no `.sln`. **Corrección:**
 
 ```powershell
-dotnet sln F:\01 Sistemas\SistemaParaEstudiar\Chunker.slnx add backend\Chunker.Domain backend\Chunker.Application backend\Chunker.Infrastructure backend\Chunker.Api
+dotnet sln "F:\01 Sistemas\SistemaParaEstudiar\Chunker.slnx" add backend\Chunker.Domain backend\Chunker.Application backend\Chunker.Infrastructure backend\Chunker.Api
 ```
 
 ### Referencias entre proyectos (la dirección ES la arquitectura)
@@ -101,7 +101,7 @@ Local (no `-g`) para que cualquiera que clone el repo obtenga la misma versión 
 ## 4. Compilar y el error de Swagger (instructivo #3)
 
 ```powershell
-dotnet build F:\01 Sistemas\SistemaParaEstudiar\Chunker.slnx
+dotnet build "F:\01 Sistemas\SistemaParaEstudiar\Chunker.slnx"
 ```
 
 ### ❌ Fallo instructivo #3 — Swashbuckle 10 cambió su modelo OpenAPI
@@ -165,10 +165,10 @@ El `--` extra en `npm create` separa los argumentos de npm de los del creador de
 
 ```powershell
 # Terminal 1 — backend
-dotnet run --project F:\01 Sistemas\SistemaParaEstudiar\backend\Chunker.Api --launch-profile http
+dotnet run --project "F:\01 Sistemas\SistemaParaEstudiar\backend\Chunker.Api" --launch-profile http
 
 # Terminal 2 — frontend
-cd F:\01 Sistemas\SistemaParaEstudiar\frontend; npm run dev
+cd "F:\01 Sistemas\SistemaParaEstudiar\frontend"; npm run dev
 ```
 
 ---

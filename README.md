@@ -48,7 +48,7 @@ La regla de dependencias del backend apunta **siempre hacia adentro**: `Api → 
 ### 1. Backend (puerto 5225)
 
 ```powershell
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 dotnet run --project backend\Chunker.Api --launch-profile http
 ```
 
@@ -60,7 +60,7 @@ Al arrancar, **las migraciones de EF Core se aplican solas**: la primera vez se 
 ### 2. Frontend (puerto 5173)
 
 ```powershell
-cd F:\01 Sistemas\SistemaParaEstudiar\frontend
+cd "F:\01 Sistemas\SistemaParaEstudiar\frontend"
 npm install        # solo la primera vez
 npm run dev
 ```

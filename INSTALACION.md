@@ -54,7 +54,7 @@ backend\Chunker.Api\wwwroot\
 ### 1.3 Restaurar dependencias
 
 ```powershell
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 
 # Backend: paquetes NuGet + herramienta local dotnet-ef
 dotnet restore
@@ -81,13 +81,13 @@ Necesitas **dos terminales**:
 
 ```powershell
 # Terminal 1 — backend (:5225). Crea/migra chunker.db automáticamente al arrancar.
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 dotnet run --project backend\Chunker.Api --launch-profile http
 ```
 
 ```powershell
 # Terminal 2 — frontend (:5173)
-cd F:\01 Sistemas\SistemaParaEstudiar\frontend
+cd "F:\01 Sistemas\SistemaParaEstudiar\frontend"
 npm run dev
 ```
 
@@ -112,7 +112,7 @@ Si tienes el backend de desarrollo abierto, ciérralo (`Ctrl+C`): el puerto `:52
 ### 2.3 Compilar la web dentro del backend
 
 ```powershell
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 .\scripts\build-web.ps1
 ```
 Compila el frontend y lo copia a `backend\Chunker.Api\wwwroot\`, que el backend servirá.
@@ -131,7 +131,7 @@ El servicio usa una **ruta absoluta**: `C:\chunker\chunker.db` (definida en `app
 New-Item -ItemType Directory -Force C:\chunker | Out-Null
 
 # Si TRAES datos de otra PC: copia tu chunker.db real
-Copy-Item F:\01 Sistemas\SistemaParaEstudiar\backend\Chunker.Api\chunker.db C:\chunker\chunker.db -Force
+Copy-Item "F:\01 Sistemas\SistemaParaEstudiar\backend\Chunker.Api\chunker.db" C:\chunker\chunker.db -Force
 ```
 
 - **¿Instalación nueva sin datos previos?** Salta el `Copy-Item`: el servicio creará la base vacía solo.
@@ -188,7 +188,7 @@ En ambos: clic derecho → Propiedades → Avanzadas → **Ejecutar como adminis
 
 ```powershell
 # PowerShell COMO ADMINISTRADOR
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 .\scripts\deploy.ps1
 ```
 Hace todo: compila la web → detiene el servicio → republica → reinicia el servicio.
@@ -342,7 +342,7 @@ Start-Sleep 5
 **Causa:** falta restaurar la herramienta local.
 **Solución:**
 ```powershell
-cd F:\01 Sistemas\SistemaParaEstudiar
+cd "F:\01 Sistemas\SistemaParaEstudiar"
 dotnet tool restore
 ```
 
