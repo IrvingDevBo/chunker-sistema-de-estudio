@@ -511,4 +511,24 @@ public class CourseImportServiceTests
         "Cuerpo.\n" +
         "#flashcards\n" +
         "¿Pregunta? :: Respuesta\n";
+
+    // ---------------------------------------------------------------------------------------------
+    // Pasada TESTER (change note-pomodoro-origin, spec note-origin, escenario "Importar notas"):
+    // las notas que crea la carga en bloque de curso NUNCA deben quedar asociadas a un pomodoro.
+    // NewNote (línea ~204 de CourseImportService.cs) no fija PomodoroSessionId, así que el valor
+    // por defecto de Guid? (null) ya cumple el requisito; este test lo deja EXPLÍCITO y en rojo si
+    // algún cambio futuro empieza a infectar la importación con un origen.
+    // ---------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Importar_Curso_Deja_Las_Notas_Sin_Asociacion_A_Ningun_Pomodoro()
+    {
+        var esc = new Escenario();
+        var md = CursoDeUnaTarjeta("[TEST] Importada", Fecha(-1));
+
+        await esc.Servicio.ImportCourseAsync(md);
+
+        var nota = Assert.Single(esc.Notes.Items);
+        Assert.Null(nota.PomodoroSessionId);
+    }
 }

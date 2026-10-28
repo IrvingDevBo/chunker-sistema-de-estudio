@@ -68,6 +68,19 @@ describe('NewNoteForm — bordes', () => {
     expect(screen.getByRole('button', { name: 'Crear nota' })).toBeEnabled()
   })
 
+  // Spec note-origin, "Crear una nota a mano en la Biblioteca": esta vía NO debe mandar
+  // pomodoroSessionId (ni siquiera null); CreateNote.pomodoroSessionId es opcional y solo lo
+  // manda NotesPhase. Se revisan las claves del objeto llamado, no solo un deep-equal, para que
+  // el test falle si algún día se agrega la propiedad con cualquier valor (incluido null/undefined).
+  it('crear una nota a mano NUNCA manda pomodoroSessionId al servicio', async () => {
+    const { user } = await abrir()
+    await user.type(screen.getByLabelText('Título'), 'Mi nota')
+    await user.type(screen.getByLabelText('Texto'), 'Cuerpo')
+    await user.click(screen.getByRole('button', { name: 'Crear nota' }))
+    const [payload] = vi.mocked(notesService.create).mock.calls[0]
+    expect(Object.keys(payload as object)).not.toContain('pomodoroSessionId')
+  })
+
   it('Cancelar colapsa sin llamar al servicio', async () => {
     const { user, onCreada } = await abrir()
     await user.type(screen.getByLabelText('Título'), 'x')
