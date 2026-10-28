@@ -31,7 +31,13 @@ public static class Phase1Mappings
                 .ToList(),
             // Puente al vault: la marca viaja siempre (la edición y el detalle de la nota la necesitan).
             IsReference: n.IsReference,
-            Resource: n.Resource);
+            Resource: n.Resource,
+            // Origen (change note-pomodoro-origin): se arma acá, no en el repositorio, para que la
+            // regla "sin tema cae a solo la fecha" viva en un solo lugar. Si PomodoroSession no fue
+            // incluida (Include), o su Topic no fue incluido/ya no existe, el "?." deja el campo en
+            // null sin reventar — exactamente el fallback defensivo que pide la spec.
+            PomodoroStartedAt: n.PomodoroSession?.StartedAt,
+            PomodoroTopicName: n.PomodoroSession?.Topic?.Name);
 
     public static PomodoroSessionDto ToDto(this PomodoroSession p) =>
         new(p.Id, p.SubjectId, p.TopicId, p.FocusPhaseMin, p.NotesPhaseMin,
