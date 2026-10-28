@@ -14,6 +14,7 @@ import { VaultExportButton } from './VaultExportButton'
 import { notesService } from '../services/notesService'
 import type { Note } from '../types'
 import { CopyIcon, DoneIcon, LinkIcon, MetaphorIcon } from '../../../shared/icons'
+import { formatDate } from '../../../shared/dates/dates'
 
 interface Props {
   nota: Note
@@ -246,6 +247,11 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
               <pre> dentro, y un <p> no puede contener bloques (HTML inválido). */}
           <TextWithCode texto={nota.body} className="nota-cuerpo nota-protagonista" />
           <NoteStages note={nota} />
+          {/* Origen de pomodoro (change note-pomodoro-origin, spec note-origin): procedencia de
+              la nota, fijada al crearla y nunca editable después. QUÉ: fecha + tema de LA SESIÓN
+              (no el tema de la nota). POR QUÉ nunca minutos: LHTL ficha 14 — "estudiaste 25 min"
+              es ilusión de productividad, no mide aprendizaje. */}
+          <p className="muted nota-origen">{pomodoroOrigin(nota)}</p>
           {nota.metaphor && <p className="muted"><MetaphorIcon className="icon" aria-hidden="true" /> {nota.metaphor}</p>}
           {/* Recurso (A2a): la fuente de ESTA nota, para validar sus tarjetas. Se muestra aquí, en la nota;
               nunca en el repaso ni en la práctica (spec note-resource). pre-wrap conserva los saltos. */}
@@ -381,4 +387,18 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
       )}
     </div>
   )
+}
+
+/**
+ * Texto de procedencia de la nota (change note-pomodoro-origin, spec note-origin).
+ * CONCEPTO: función pura a partir del DTO (fecha + tema de la sesión, o nada).
+ * POR QUÉ aparte: así el render queda legible y el criterio de armado (con tema,
+ * sin tema, sin sesión) se lee de un vistazo.
+ */
+function pomodoroOrigin(nota: Note): string {
+  if (!nota.pomodoroStartedAt) return 'Creada sin pomodoro'
+  const date = formatDate(nota.pomodoroStartedAt)
+  return nota.pomodoroTopicName
+    ? `Creada en un pomodoro del ${date} (${nota.pomodoroTopicName})`
+    : `Creada en un pomodoro del ${date}`
 }

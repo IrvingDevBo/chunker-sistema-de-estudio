@@ -33,6 +33,14 @@ export interface Note {
   vaultExportedAt?: string | null
   /** Nombre del tema de la nota. Solo lo trae GET subjects/{id}/notes (lista mezclada de temas). */
   topicName?: string | null
+  /**
+   * Origen de pomodoro (change note-pomodoro-origin, espejo de NoteDto.PomodoroStartedAt/PomodoroTopicName):
+   * fecha de inicio de la sesión en que nació la nota y tema ESTUDIADO en esa sesión (no confundir con
+   * topicName, que es el tema de la nota misma). Ambos null/omitidos si la nota no nació en un pomodoro.
+   * Nunca trae minutos ni duración (LHTL: eso mediría "tiempo estudiado", no aprendizaje).
+   */
+  pomodoroStartedAt?: string | null
+  pomodoroTopicName?: string | null
 }
 
 /**
@@ -74,4 +82,10 @@ export interface CreateNote {
   body: string
   metaphor?: string | null
   difficulty?: number | null
+  /**
+   * Origen de pomodoro (change note-pomodoro-origin): opcional. SOLO la fase de notas del
+   * pomodoro (NotesPhase) lo manda, con el sessionId de la sesión en curso. Las demás vías
+   * de creación (Biblioteca, importación) lo omiten y la nota queda sin asociación.
+   */
+  pomodoroSessionId?: string | null
 }

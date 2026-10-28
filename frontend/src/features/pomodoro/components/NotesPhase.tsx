@@ -58,6 +58,9 @@ export function NotesPhase({ estado, msTranscurridos, onNotaGuardada, onDescansa
         body: cuerpo.trim(),
         metaphor: metafora.trim() || null,
         difficulty: dificultad === '' ? null : dificultad,
+        // Origen de pomodoro (change note-pomodoro-origin): esta es la ÚNICA vía de creación que
+        // nace dentro de un pomodoro, así que es la única que manda el sessionId.
+        pomodoroSessionId: estado.sessionId,
       })
       onNotaGuardada(nota?.id) // suma al contador, recuerda la nota y pasa al descanso
     } catch (err) {
