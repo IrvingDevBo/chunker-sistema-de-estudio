@@ -1,7 +1,7 @@
 # note-origin Specification
 
 ## Purpose
-TBD - Update Purpose after archive.
+Una nota registra de qué pomodoro nació (o de ninguno) y muestra esa procedencia al verla, sin exponer estadísticas de tiempo.
 
 ## Requirements
 

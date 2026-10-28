@@ -16,17 +16,7 @@
 
 ## Pendiente, en orden de prioridad
 
-1. **note-pomodoro-origin — marca con/sin pomodoro por nota.** `[LISTO PARA PROPOSE]`
-   Solo el ORIGEN de la nota, NO estadísticas de tiempo. Campo nullable `Note.PomodoroSessionId`
-   (migración sin backfill); en la fase de notas del pomodoro se llena solo con `estado.sessionId`
-   (ya disponible en `NotesPhase.tsx`); badge "Creada en un pomodoro del … (tema)" / "Creada sin
-   pomodoro". Notas de librería/import/curso quedan en `null`. Las notas existentes salen todas
-   "sin pomodoro" (opción B, sin reconstruir historial). *Fuera a propósito:* minutos/estadísticas
-   por nota (tensiona LHTL ficha 14). *LHTL: limpio* (procedencia neutra). Decidido en explore
-   2026-10-16, reconfirmado 2026-10-26. Lleva de rider la deuda cosmética de identificadores
-   españoles de los archivos que toque (ver ítem 7).
-
-2. **visual-polish-post-unify — pulidos visuales que dejó `unify-design-system`.** `[LISTO PARA PROPOSE]`
+1. **visual-polish-post-unify — pulidos visuales que dejó `unify-design-system`.** `[LISTO PARA PROPOSE]`
    Dos retoques CSS, cero comportamiento de datos (deltas en `visual-theme`/`app-navigation`):
    - **Indicador activo del menú "Más"** (`.app-nav-menu a.activa`, `index.css`): hoy subraya con
      `box-shadow` inset; el spec pide "columna de luz, sin subrayado" → mismo tratamiento que los
@@ -34,39 +24,39 @@
    - **Acciones `ghost danger`** (borrar materia/tema/nota/video/mezcla, apagar recordatorios):
      hoy solo borde + rojo al hover. Decisión 2026-10-26: **texto rojo SIEMPRE + tinte suave**
      (se leen como destructivas de entrada, sin gritar). *LHTL: limpio* (chrome; ayuda a reconocer
-     lo destructivo). Lleva de rider la deuda cosmética de identificadores (ver ítem 7).
+     lo destructivo). Lleva de rider la deuda cosmética de identificadores (ver ítem 6).
 
-3. **Rutas `D:\` en docs → F:.** `[EDICIÓN DIRECTA, con el próximo change]`
+2. **Rutas `D:\` en docs → F:.** `[EDICIÓN DIRECTA, con el próximo change]`
    `COMANDOS.md` (×1), `INSTALACION.md` (×6), `README.md` (×2) dicen `cd D:\SistemaParaEstudiar`;
    la copia activa es `F:\01 Sistemas\SistemaParaEstudiar`. No es change ni spec; edición directa
    a la ruta F: literal. Hacer de paso con el siguiente cambio.
 
-4. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
+3. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
 
-5. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
+4. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
    Semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
 
-6. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
+5. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
    `CalendarSynchronizer` crea un evento POR TARJETA en la ventana de 14 días (47 vencidas = 47
    eventos). Idea: un evento por **tema/materia** con la fecha más próxima de sus tarjetas, como ya
    hacen las sugerencias del puente (`SuggestionService`: "Repasar {N} tarjetas de {tema}"). Coherente
    con el contrato ("un número a triar, nunca una lista de 47 que abrume"). Toca la zona de la Fase 9.
 
-7. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
+6. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
    No amerita change propio (CLAUDE.md: no renombrar código existente de paso si el cambio no lo
    exige). Viaja DENTRO de otros changes: se renombra solo lo que ese change ya toca. Pendiente el
    resto de módulos (`RoundsPage`, `ReviewPage`, `CardsEditor`, `methodology`, etc.). Avanzado en
    `pulidos-grupo-2-subjects` (SubjectPeekModal/SubjectPage/ImportIntoSubject).
 
-8. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
+7. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
    Llevar a `/repaso` precargadas las tarjetas falladas en una práctica. Condicionado a usar un
    tiempo el panel de tarjetas reportadas ("Revisar con IA" + autoreporte a las 3 fallas, ya
    existen) y ver si alcanza. Estado 2026-10-26: **aún no lo usas** → sigue en espera, no proponer
    sin ese dato de uso real.
 
-9. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
+8. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
    Los commits solo viven en local y el HDD de `D:` venía fallando (el repo ya se trabaja desde
    `F:`). Falta `gh auth login -h github.com`, crear repo privado y empujar.
 
@@ -120,6 +110,12 @@
   solo usuario"); tenerlo presente antes de exponer el puerto fuera de la máquina.
 - **`ReviewLog` vacío / tiempos reales null:** `velocidadRepaso` sigue en `"respaldo"` hasta acumular
   ~20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en sesiones anteriores a la Fase 7.
+- **`PRAGMA foreign_keys = OFF` sin restaurar en tests backend:** `NotePomodoroOriginTests.cs` (y el
+  mismo patrón en `MigracionVaultExportTests.cs`, `MigracionBackfillAprobacionTests.cs`,
+  `PomodoroEstadoBackfillTests.cs`) apaga la FK para sembrar un estado huérfano y nunca la reactiva;
+  por pooling de conexión SQLite puede filtrarse a otro test de la misma clase (flakiness, no bug de
+  producción — el `SetNull` real funciona bien, confirmado end-to-end en `note-pomodoro-origin`,
+  2026-10-28). Fix mínimo: agregar `PRAGMA foreign_keys = ON;` al final de esas siembras.
 - **Candidatos anotados al cerrar fases previas (sin decidir):** vista "diario del día" cruzando
   bitácoras de todos los proyectos/materias (se descartó en Fase 12 para no mezclar Estudio y
   Trabajo); recordatorio del techo diario (~4 h de foco); extender la apertura con objetivo también
