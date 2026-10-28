@@ -63,6 +63,16 @@ describe('AppNavigation', () => {
     expect(screen.getByRole('button', { name: /Más/ })).toHaveAttribute('aria-current', 'true')
   })
 
+  // QUÉ: el enlace activo del desplegable lleva la clase `activa`. POR QUÉ: el CSS de la columna de
+  // luz usa `.app-nav-menu a.activa`; sin esa clase (react-router pone `active` por defecto) la
+  // señal visual nunca se aplicaba (hallazgo de visual-polish-post-unify).
+  it('el menú "Más" marca con la clase activa solo el enlace de la sección actual', async () => {
+    renderEn('/metricas')
+    await userEvent.click(screen.getByRole('button', { name: /Más/ }))
+    expect(screen.getByRole('link', { name: /Métricas/ })).toHaveClass('activa')
+    expect(screen.getByRole('link', { name: /Bancos/ })).not.toHaveClass('activa')
+  })
+
   it('cierra "Más" con Escape y devuelve el foco al botón "Más"', async () => {
     renderEn('/')
     const mas = screen.getByRole('button', { name: /Más/ })

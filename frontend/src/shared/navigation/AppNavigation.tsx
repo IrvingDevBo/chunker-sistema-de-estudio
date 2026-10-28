@@ -114,7 +114,12 @@ export function AppNavigation() {
             <ul className="app-nav-menu">
               {MORE_SECTIONS.map((s) => (
                 <li key={s.to}>
-                  <NavLink to={s.to} onClick={() => setMoreOpen(false)}>
+                  <NavLink
+                    to={s.to}
+                    // react-router pondría `active`; el CSS de la columna de luz usa `activa`.
+                    className={({ isActive }) => (isActive ? 'activa' : undefined)}
+                    onClick={() => setMoreOpen(false)}
+                  >
                     {s.label}
                   </NavLink>
                 </li>
