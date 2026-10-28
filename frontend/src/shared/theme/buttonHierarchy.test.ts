@@ -121,6 +121,36 @@ describe('botón terciario (.ghost) sin cambio', () => {
   })
 })
 
+// QUÉ: el botón de peligro (.ghost.danger) se lee como destructivo EN REPOSO: tinte rojizo de fondo
+// (no transparente) y el :hover lo sube.
+// POR QUÉ: texto y borde rojos solos no bastaban para verlo como peligro sin interactuar
+// (change visual-polish-post-unify, spec visual-theme). Convive con el test de arriba porque
+// button.ghost.danger es más específico que button.ghost y no lo contradice.
+describe('botón de peligro (.ghost.danger) visible en reposo', () => {
+  const rest = 'button.ghost.danger'
+  const hover = 'button.ghost.danger:hover:not(:disabled)'
+  function dangerPct(value: string): number {
+    const m = /^color-mix\(in srgb, var\(--danger\) (\d+)%, transparent\)$/.exec(value)
+    if (!m) throw new Error(`Sin tinte de peligro: ${value}`)
+    return Number(m[1])
+  }
+
+  it('declara un fondo con tinte de peligro en reposo, no transparente', () => {
+    const bg = prop(rest, 'background')
+    expect(bg).not.toBe('transparent')
+    expect(dangerPct(bg)).toBeGreaterThan(0)
+  })
+
+  it('el hover sube el tinte respecto del reposo', () => {
+    expect(dangerPct(prop(hover, 'background'))).toBeGreaterThan(dangerPct(prop(rest, 'background')))
+  })
+
+  it('conserva texto y borde rojos', () => {
+    expect(prop(rest, 'color')).toBe('var(--danger-text)')
+    expect(prop(rest, 'border-color')).toBe('var(--danger-text)')
+  })
+})
+
 // Selectores por tema: claro = reglas base; oscuro = reglas con :root[data-theme='dark'].
 const REST = '.boton-link.secundario'
 const darkRest = ":root[data-theme='dark'] :is(.boton-link, button).secundario"
@@ -308,5 +338,21 @@ describe('desplegable "Más": las opciones tienen aire de verdad (D11)', () => {
     const b = body('.app-nav-menu a')
     expect(b).toMatch(/padding-block\s*:/)
     expect(b).toMatch(/display\s*:\s*(block|flex)/)
+  })
+
+  // QUÉ: la opción activa del desplegable usa la misma señal "columna de luz" que la barra
+  // (barra de acento a la izquierda + tinte suave + negrita), no un subrayado inferior.
+  // POR QUÉ: un subrayado en una lista vertical se lee como enlace/hover y rompe la coherencia
+  // visual con .app-nav > a.activa (change visual-polish-post-unify, spec app-navigation).
+  it('.app-nav-menu a.activa usa columna de luz coherente con la barra, sin subrayado inferior', () => {
+    const sel = '.app-nav-menu a.activa'
+    const shadow = prop(sel, 'box-shadow')
+    expect(shadow).not.toMatch(/inset\s+0\s+-3px/)
+    expect(shadow).toContain('inset 3px 0 0 var(--accent)')
+    expect(accentPct(prop(sel, 'background'))).toBeGreaterThan(0)
+    expect(accentPct(prop(sel, 'background'))).toBeLessThanOrEqual(15)
+    expect(prop(sel, 'font-weight')).toBe('700')
+    // Misma convención de negrita que la barra principal.
+    expect(prop(sel, 'font-weight')).toBe(prop('.app-nav > a.activa', 'font-weight'))
   })
 })
