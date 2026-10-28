@@ -16,47 +16,32 @@
 
 ## Pendiente, en orden de prioridad
 
-1. **visual-polish-post-unify — pulidos visuales que dejó `unify-design-system`.** `[LISTO PARA PROPOSE]`
-   Dos retoques CSS, cero comportamiento de datos (deltas en `visual-theme`/`app-navigation`):
-   - **Indicador activo del menú "Más"** (`.app-nav-menu a.activa`, `index.css`): hoy subraya con
-     `box-shadow` inset; el spec pide "columna de luz, sin subrayado" → mismo tratamiento que los
-     enlaces de nivel 1.
-   - **Acciones `ghost danger`** (borrar materia/tema/nota/video/mezcla, apagar recordatorios):
-     hoy solo borde + rojo al hover. Decisión 2026-10-26: **texto rojo SIEMPRE + tinte suave**
-     (se leen como destructivas de entrada, sin gritar). *LHTL: limpio* (chrome; ayuda a reconocer
-     lo destructivo). Lleva de rider la deuda cosmética de identificadores (ver ítem 6).
-
-2. **Rutas `D:\` en docs → F:.** `[EDICIÓN DIRECTA, con el próximo change]`
-   `COMANDOS.md` (×1), `INSTALACION.md` (×6), `README.md` (×2) dicen `cd D:\SistemaParaEstudiar`;
-   la copia activa es `F:\01 Sistemas\SistemaParaEstudiar`. No es change ni spec; edición directa
-   a la ruta F: literal. Hacer de paso con el siguiente cambio.
-
-3. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
+1. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
 
-4. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
+2. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
    Semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
 
-5. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
+3. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
    `CalendarSynchronizer` crea un evento POR TARJETA en la ventana de 14 días (47 vencidas = 47
    eventos). Idea: un evento por **tema/materia** con la fecha más próxima de sus tarjetas, como ya
    hacen las sugerencias del puente (`SuggestionService`: "Repasar {N} tarjetas de {tema}"). Coherente
    con el contrato ("un número a triar, nunca una lista de 47 que abrume"). Toca la zona de la Fase 9.
 
-6. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
+4. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
    No amerita change propio (CLAUDE.md: no renombrar código existente de paso si el cambio no lo
    exige). Viaja DENTRO de otros changes: se renombra solo lo que ese change ya toca. Pendiente el
    resto de módulos (`RoundsPage`, `ReviewPage`, `CardsEditor`, `methodology`, etc.). Avanzado en
    `pulidos-grupo-2-subjects` (SubjectPeekModal/SubjectPage/ImportIntoSubject).
 
-7. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
+5. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
    Llevar a `/repaso` precargadas las tarjetas falladas en una práctica. Condicionado a usar un
    tiempo el panel de tarjetas reportadas ("Revisar con IA" + autoreporte a las 3 fallas, ya
    existen) y ver si alcanza. Estado 2026-10-26: **aún no lo usas** → sigue en espera, no proponer
    sin ese dato de uso real.
 
-8. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
+6. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
    Los commits solo viven en local y el HDD de `D:` venía fallando (el repo ya se trabaja desde
    `F:`). Falta `gh auth login -h github.com`, crear repo privado y empujar.
 
