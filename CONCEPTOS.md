@@ -1252,3 +1252,68 @@ verificados contra el código y sus tests; sin observaciones que corregir. La fi
 de estado no llevan relieve; no se tocó ningún texto de los flujos de recuerdo activo. Los
 comentarios nuevos (`FilePicker.tsx`, bloques de `index.css`, `toggleOptions.test.ts`) llevan
 qué + por qué. Sin observaciones que corregir.
+
+## Novedades — Conceptos del change `note-pomodoro-origin`
+
+*(2026-10-28 — resumen breve para repasar; las decisiones de alcance ya cerradas en el
+`design.md` del change — referencia vs. copia, `SetNull` al borrar la sesión, resolver el
+origen en el backend al leer, solo `NotesPhase` manda el id — no se repiten acá. Lo que
+sigue es lo que se decidió DURANTE el apply, no de antemano.)*
+
+- **`GetByIdAsync` del servicio pasó de la consulta genérica a `GetWithDetailsAsync`.**
+  - *Qué:* `NoteService.GetByIdAsync` (el GET de una nota individual) usaba el `GetByIdAsync`
+    genérico del repositorio (sin `Include`). Para que ese mismo endpoint pudiera traer
+    `PomodoroSession`+`Topic` se cambió a `GetWithDetailsAsync`, el método que ya usaban las
+    listas por tema/materia.
+  - *Alternativa descartada:* un `Include` nuevo, mínimo, solo para `PomodoroSession`, dejando
+    el resto de la consulta como estaba.
+  - *Por qué:* `GetWithDetailsAsync` ya existía con TODOS los `Include` que el DTO necesita
+    (tags, enlaces, tema→materia, tarjetas, videos); crear una segunda variante solo para este
+    endpoint habría sido una tercera copia de la misma lista de `Include` a mantener sincronizada.
+  - **Efecto colateral a vigilar:** el GET de una nota individual ahora trae también tags,
+    enlaces, conteo de tarjetas y videos que antes NO viajaban en esa respuesta puntual (sí
+    viajaban en las listas). No rompe nada porque el DTO siempre tuvo esos campos — antes
+    llegaban vacíos por falta de `Include`, nunca se confió en que vinieran vacíos a propósito.
+    Si algún consumidor futuro de este endpoint asumiera "estos campos siempre vienen vacíos
+    aquí", ese supuesto ya no es válido.
+- **`CreateNoteDto.PomodoroSessionId` al final, con default `null`.**
+  - *Qué:* el nuevo parámetro del record se agregó en la última posición, con `= null`.
+  - *Por qué:* `CreateNoteDto` es un record posicional; cualquier código que ya lo construyera
+    por posición (sin nombrar los parámetros) sigue compilando sin tocarlo. Mismo criterio que
+    ya se usó para agregar campos a otros DTOs del proyecto.
+- **Id de sesión inválido se resuelve en dos capas distintas, cada una con su motivo.**
+  - Un id con **formato** inválido (no es un GUID) nunca llega al servicio: el model binder de
+    ASP.NET Core lo rechaza con 400 automáticamente (`CreateNoteDto.PomodoroSessionId` es
+    `Guid?`), cubierto por un test de la pasada `tester`.
+  - Un id **bien formado pero de una sesión que no existe** sí llega al servicio, y ahí la
+    regla es explícita (`ExistsAsync` + operador ternario en `NoteService.CreateAsync`): cae a
+    `null` en vez de fallar la creación — ya estaba decidido en `design.md`, pero vale remarcar
+    que son dos fallas distintas (formato vs. existencia) resueltas en dos capas distintas, no
+    una sola validación genérica.
+- **Pasada `tester` sin bugs reales.** A diferencia de `confirmacion-feedback-y-pausa-pomodoro`
+  (que sí encontró uno), aquí los 5 tests de refuerzo (edición no cambia el origen, formato de
+  id inválido → 400, borrado de sesión → `SetNull`, importación de curso sin origen, alta manual
+  sin mandar el campo) confirmaron comportamiento YA correcto del `coder`; ninguno obligó a
+  tocar producción.
+
+- **Resumen para repasar:** (1) antes de agregar un `Include` nuevo, revisar si ya existe un
+  método de repositorio con el que se necesita (evita triplicar la misma lista); (2) un campo
+  nuevo en un record posicional va al final con default, para no romper a quien ya lo construye
+  por posición; (3) "formato inválido" y "no existe" son dos fallas distintas que pueden (y a
+  veces conviene que) se resuelvan en capas distintas (binder vs. servicio); (4) una pasada
+  `tester` que no encuentra bugs también es información: confirma que el ciclo rojo→verde del
+  `coder` fue sólido.
+
+**Pasada del tutor:** el principio de alcance (proposal.md, "Fuera de alcance explícito:
+minutos o estadísticas de tiempo por nota") se respeta de punta a punta. El DTO
+(`NoteDto.PomodoroStartedAt`/`PomodoroTopicName`) solo expone fecha y nombre de tema; no hay
+`ActualNotesSec`/`ActualFocusSec` de la sesión en ningún punto de la cadena de lectura. Los
+textos de UI ("Creada en un pomodoro del {fecha} ({tema})" / "Creada sin pomodoro") son
+descriptivos y neutros — ninguno dice "en N minutos" ni compara con otras notas, así que no
+sugieren medición de desempeño. El test `AssertSinCamposDeDuracion` (backend) y el regex
+`SIN_MINUTOS` con límites de palabra `\b` (frontend, para no confundir "Eliminar" con "min")
+son guardas automáticas de esto mismo, no solo intención en la spec. Los comentarios QUÉ/POR
+QUÉ en `Note.cs`, `NoteDto.cs`, `ChunkerDbContext.cs` y `pomodoroOrigin()` (NoteDetail.tsx)
+explican la decisión (referencia no copia, `SetNull`, por qué nunca minutos) sin obligar a ir
+al `design.md`. Los nombres de test, en ambos lenguajes, describen el escenario en términos de
+comportamiento esperado. Sin hallazgos críticos; sin cambios de código en esta pasada.
