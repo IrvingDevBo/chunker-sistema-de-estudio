@@ -99,7 +99,7 @@ export function BanksPage() {
         noteTitle: tituloNota.trim() || null,
         cards: parsed.cards,
       })
-      setOk(`Se crearon ${res.created} tarjetas en la nota "${res.noteTitle}". Ya entran a tu repaso y a /rondas.`)
+      setOk(`Se crearon ${res.created} tarjetas en la nota "${res.noteTitle}". Ya entran a tu repaso y a /practicar.`)
       setTexto('')
       setTituloNota('')
       setPreview(null)

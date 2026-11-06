@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import { AppLayout } from './shared/navigation/AppLayout'
 import { LoginPage } from './features/auth/pages/LoginPage'
@@ -19,6 +19,15 @@ import { InterleavePage } from './features/study/pages/InterleavePage'
 import { VideosPage } from './features/videos/pages/VideosPage'
 import { DashboardPage } from './features/subjects/pages/DashboardPage'
 import { SubjectPage } from './features/subjects/pages/SubjectPage'
+
+/**
+ * Redirige una ruta que la app usó antes de renombrarse a la que hoy cumple esa
+ * función, CONSERVANDO la query (un <Navigate to> estático perdería `?subject=`).
+ */
+function LegacyRedirect({ to }: { to: string }) {
+  const { search } = useLocation()
+  return <Navigate to={`${to}${search}`} replace />
+}
 
 /**
  * Mapa de rutas de la aplicación. Las públicas (login/register) van sueltas;
@@ -51,6 +60,10 @@ export default function App() {
           <Route path="/materia/:id" element={<SubjectPage />} />
         </Route>
       </Route>
+
+      {/* Rutas renombradas: antes caían en el tablero por el comodín. */}
+      <Route path="/repaso" element={<LegacyRedirect to="/mezclas" />} />
+      <Route path="/rondas" element={<LegacyRedirect to="/practicar" />} />
 
       {/* Cualquier ruta desconocida vuelve al inicio. */}
       <Route path="*" element={<Navigate to="/" replace />} />
