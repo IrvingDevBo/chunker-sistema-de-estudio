@@ -12,6 +12,9 @@ import { studyService } from '../../study/services/studyService'
 import type { HardStartTopic } from '../../study/types'
 import { roundsService } from '../services/roundsService'
 import { RoundReviewWithAi } from '../components/RoundReviewWithAi'
+import { seleccionInicial } from '../seleccionInicial'
+import { FinalScreen, type FinalAction } from '../../../shared/components/FinalScreen'
+import { useNextAction } from '../../subjects/hooks/useNextAction'
 import { CardPicker } from '../components/CardPicker'
 import { ConnectionPrompt } from '../components/ConnectionPrompt'
 import type { RoundDetail, RoundSummary, RoundResult } from '../types'
@@ -34,6 +37,9 @@ function leerTamanoGuardado(): 10 | 15 {
  * Claude lo evalúe. NO califica SM-2 (eso vive en /repaso-espaciado): son actividades
  * distintas a propósito.
  */
+/** Respuesta que se guarda cuando pulsas "No me acuerdo" sin haber escrito nada (el servidor no admite vacío). */
+const TEXTO_NO_ME_ACUERDO = '(no me acuerdo)'
+
 export function RoundsPage() {
   const [vista, setVista] = useState<'config' | 'activa' | 'detalle'>('config')
 
@@ -75,6 +81,8 @@ export function RoundsPage() {
 
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  // D7: la pantalla final propone, si no hubo fallas, la acción que el tablero propondría en este momento.
+  const accionTablero = useNextAction()
 
   // Dictado: reutiliza el hook de Web Speech de las notas (PRD 6.2).
   const dictado = useSpeechToText((t) => setMiTexto((prev) => (prev ? `${prev} ${t}` : t)))
@@ -175,6 +183,8 @@ export function RoundsPage() {
    * el patch solo dice qué cambia en esta acción.
    */
   async function guardar(patch: {
+    /** Texto de la respuesta; por defecto, lo que hay en el campo ("No me acuerdo" guarda un marcador). */
+    miRespuesta?: string
     resultado?: RoundResult | null
     preguntaConProblema?: boolean
     metaforaConProblema?: boolean
@@ -185,10 +195,11 @@ export function RoundsPage() {
     const marcaMetafora = patch.metaforaConProblema ?? malMetafora
     const obs = patch.observacion ?? observacion
     const resultado = patch.resultado !== undefined ? patch.resultado : (item.result ?? null)
+    const miRespuesta = (patch.miRespuesta ?? miTexto).trim()
 
     await roundsService.saveAnswer(ronda.id, {
       cardId: item.cardId,
-      myAnswer: miTexto.trim(),
+      myAnswer: miRespuesta,
       result: resultado,
       questionFlagged: marcaPregunta,
       metaphorFlagged: marcaMetafora,
@@ -201,7 +212,7 @@ export function RoundsPage() {
         i === idx
           ? {
               ...it,
-              miRespuesta: miTexto.trim(),
+              miRespuesta,
               resultado,
               preguntaConProblema: marcaPregunta,
               metaforaConProblema: marcaMetafora,
@@ -222,6 +233,25 @@ export function RoundsPage() {
     if (dictado.escuchando) dictado.detener()
     try {
       await guardar({})
+      setRevelada(true)
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    }
+  }
+
+  /**
+   * "No me acuerdo" (spec study-phases): rendirse es un paso, no un callejón sin salida. Revela la respuesta oficial y marca
+   * la tarjeta como fallada en UN solo guardado, sin exigir texto. El servidor exige una respuesta no vacía, así que si el
+   * campo está vacío se guarda un marcador; si ya escribiste algo, eso se conserva. Intentar y fallar también fija.
+   */
+  async function noMeAcuerdo() {
+    if (!ronda || !item) return
+    setError(null)
+    if (dictado.escuchando) dictado.detener()
+    const texto = miTexto.trim() || TEXTO_NO_ME_ACUERDO
+    try {
+      await guardar({ miRespuesta: texto, resultado: 'Falle' })
+      setMiTexto(texto)
       setRevelada(true)
     } catch (e) {
       setError(getApiErrorMessage(e))
@@ -336,7 +366,11 @@ export function RoundsPage() {
                   </button>
                 )}
                 {dictado.interim && <p className="muted">{dictado.interim}…</p>}
-                <button onClick={revelar}>Revelar respuesta oficial</button>
+                <div className="acciones-nota">
+                  <button onClick={revelar}>Revelar respuesta oficial</button>
+                  <button type="button" className="secundario" onClick={noMeAcuerdo}>No me acuerdo</button>
+                </div>
+                <p className="muted microtexto-pedagogico">¿No te acuerdas? Está bien: intentar y fallar también ayuda a fijar.</p>
               </>
             ) : (
               <>
@@ -420,51 +454,60 @@ export function RoundsPage() {
   // ------------------------------ Vista: detalle ------------------------------
   if (vista === 'detalle' && ronda) {
     const respondidas = ronda.items.filter((i) => i.myAnswer).length
+    // D7: con falladas o marcadas la principal es "Revisar con IA (n)"; si no, la acción que el tablero propondría.
+    const fallas = ronda.items.filter((i) => i.result === 'Falle').length
+    const marcadas = ronda.items.filter((i) => i.questionFlagged || i.metaphorFlagged).length
+    const aRevisar = seleccionInicial(ronda.items).size
+    const hayQueRevisar = aRevisar > 0
+    const primaria: FinalAction = hayQueRevisar
+      ? {
+          label: `Revisar con IA (${aRevisar})`,
+          onClick: () => document.getElementById('revisar-con-ia')?.scrollIntoView?.({ behavior: 'smooth' }),
+        }
+      : accionTablero
+        ? { label: accionTablero.label, to: accionTablero.to }
+        : { label: 'Practicar de nuevo', onClick: practicarDeNuevo, disabled: cargando }
     return (
       <div className="page">
         <main className="content width-form">
           {ronda.closedAt && (
-            /* CIERRE DE LA PRÁCTICA. QUÉ: secuencia corta de pasos que cierran el ciclo. El paso
-               final YA NO empuja a "Calificá en repaso" (change separar-practica-y-repaso-espaciado,
-               decisión 6): calificar tarjetas respondidas hace minutos infla los intervalos con
-               memoria fresca —ilusión de competencia, LHTL ficha 6—. Lo que corresponde al cerrar
-               la práctica es APROBAR el tema si ya está listo (desde su materia), no ir a calificar. */
-            <section className="card banner-evaluar" aria-label="Cierra la ronda">
-              <strong><DoneIcon className="icon" aria-hidden="true" /> Práctica lista para evaluar</strong>
-              <ol className="cierre-ronda-pasos">
-                <li>
-                  <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
-                  <div className="acciones-nota">
-                    <button onClick={() => copiar(true)}>
-                      {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar para evaluar</>}
-                    </button>
-                    <button className="secundario pequeno" onClick={() => copiar(false)}>
-                      {mdCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar solo la ronda</>}
-                    </button>
-                  </div>
-                </li>
-                <li className="cierre-ronda-final">
-                  <p className="muted">
-                    Practicar no mueve el calendario del repaso: puedes machacar estas tarjetas a
-                    diario sin consecuencias. Cuando ya las respondas bien, <strong>aprueba el tema</strong>{' '}
-                    desde su materia y recién ahí entran al repaso espaciado.
-                  </p>
-                  {/* METODOLOGÍA (LHTL ficha 6): aprobar es deliberado; no se califica con memoria fresca. */}
-                  <p className="microtexto-pedagogico cierre-ronda-metodo">
-                    Aprobar el tema es un gesto deliberado, no automático: así una tarjeta que todavía
-                    no sabes no entra al repaso espaciado solo porque la acabas de ver.
-                  </p>
-                </li>
-                <li className="practicar-de-nuevo">
-                  {/* Practicar de nuevo: acción del cierre, con o sin mejoras importadas. El aviso es una
-                      sugerencia, no bloquea el botón. */}
-                  <p className="muted">Mejor tras un descanso o mañana: practicar con la memoria fresca engaña.</p>
-                  <button type="button" onClick={practicarDeNuevo} disabled={cargando}>
-                    Practicar de nuevo
-                  </button>
-                </li>
-              </ol>
-            </section>
+            /* PANTALLA FINAL de la práctica (D7). El paso final YA NO empuja a "calificar en repaso" (change
+               separar-practica-y-repaso-espaciado, decisión 6): calificar tarjetas respondidas hace minutos infla
+               los intervalos con memoria fresca —ilusión de competencia, LHTL ficha 6—. Lo que corresponde al
+               terminar la práctica es APROBAR el tema si ya está listo (desde su materia), no ir a calificar. */
+            <FinalScreen
+              ariaLabel="Pantalla final de la ronda"
+              icon={<DoneIcon className="icon" aria-hidden="true" />}
+              title="Práctica lista para evaluar"
+              summary={`Respondiste ${respondidas} de ${ronda.items.length} · ${fallas} ${fallas === 1 ? 'falla' : 'fallas'}${marcadas > 0 ? ` · ${marcadas} ${marcadas === 1 ? 'marcada' : 'marcadas'}` : ''}.`}
+              primary={primaria}
+              secondary={[
+                // Si la principal ya es "Practicar de nuevo" (mientras carga la acción del tablero), no se repite.
+                ...(!hayQueRevisar && !accionTablero ? [] : [{ label: 'Practicar de nuevo', onClick: practicarDeNuevo, disabled: cargando }]),
+                { label: 'Repasar todo', to: '/repaso-espaciado' },
+              ]}
+            >
+              <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
+              <div className="acciones-nota" style={{ justifyContent: 'center' }}>
+                <button onClick={() => copiar(true)}>
+                  {promptCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar para evaluar</>}
+                </button>
+                <button className="secundario pequeno" onClick={() => copiar(false)}>
+                  {mdCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> Copiado</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar solo la ronda</>}
+                </button>
+              </div>
+              <p className="muted">
+                Practicar no mueve el calendario del repaso: puedes machacar estas tarjetas a
+                diario sin consecuencias. Cuando ya las respondas bien, <strong>aprueba el tema</strong>{' '}
+                desde su materia y recién ahí entran al repaso espaciado.
+              </p>
+              {/* METODOLOGÍA (LHTL ficha 6): aprobar es deliberado; no se califica con memoria fresca. */}
+              <p className="microtexto-pedagogico cierre-ronda-metodo">
+                Aprobar el tema es un gesto deliberado, no automático: así una tarjeta que todavía
+                no sabes no entra al repaso espaciado solo porque la acabas de ver.
+              </p>
+              <p className="muted">Mejor tras un descanso o mañana: practicar con la memoria fresca engaña.</p>
+            </FinalScreen>
           )}
           {/* Revisar con IA al cerrar (spec ai-tutor-review): selección sembrada con falladas y
               marcadas, copia el prompt de selección y monta el importador para pegar el resultado. */}

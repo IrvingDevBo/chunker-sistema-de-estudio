@@ -31,6 +31,8 @@ vi.mock('../services/cardsService', () => ({
     getDue: vi.fn(() => Promise.resolve(queue)),
     getDeliberate: vi.fn(() => Promise.resolve([])),
     review: (id: string, grade: string) => reviewMock(id, grade),
+    getNext: vi.fn(() => Promise.resolve(null)),
+    getDueCount: vi.fn(() => Promise.resolve(0)),
   },
 }))
 
@@ -68,7 +70,7 @@ describe('ReviewPage — barra de navegación', () => {
     await renderPage()
     await screen.findByText('Pregunta a')
     await userEvent.keyboard(' 3')
-    await screen.findByText(/Cola de hoy completada/)
+    await screen.findByText(/Cola completada/)
     expect(barra()).toBeInTheDocument()
   })
 

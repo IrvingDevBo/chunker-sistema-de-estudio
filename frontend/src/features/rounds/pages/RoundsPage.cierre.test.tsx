@@ -39,14 +39,13 @@ async function abrirDetalleCerrado() {
   const { RoundsPage } = await import('./RoundsPage')
   render(<MemoryRouter><RoundsPage /></MemoryRouter>)
   await userEvent.click(await screen.findByRole('button', { name: /Intercalada/ }))
-  return await screen.findByRole('region', { name: /Cierra la ronda/i })
+  return await screen.findByRole('region', { name: /Pantalla final de la ronda/i })
 }
 
 describe('RoundsPage — cierre de la práctica', () => {
   it('YA NO ofrece "Calificá en repaso": ese empujón a calificar con memoria fresca se quitó', async () => {
     const secuencia = await abrirDetalleCerrado()
     expect(within(secuencia).queryByRole('link', { name: /Calificá en repaso/ })).toBeNull()
-    expect(within(secuencia).queryByRole('link', { name: /Repasar todo/ })).toBeNull()
   })
 
   it('guía a APROBAR el tema desde su materia (no a calificar con memoria fresca)', async () => {

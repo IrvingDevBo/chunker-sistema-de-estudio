@@ -44,7 +44,7 @@ async function abrirDetalleCerrado() {
   const { RoundsPage } = await import('./RoundsPage')
   render(<MemoryRouter><RoundsPage /></MemoryRouter>)
   await userEvent.click(await screen.findByRole('button', { name: /Intercalada/ }))
-  return await screen.findByRole('region', { name: /Cierra la ronda/i })
+  return await screen.findByRole('region', { name: /Pantalla final de la ronda/i })
 }
 
 describe('RoundsPage — "Practicar de nuevo" en el cierre', () => {
@@ -64,6 +64,6 @@ describe('RoundsPage — "Practicar de nuevo" en el cierre', () => {
 
     expect(repeat).toHaveBeenCalledWith('r1')
     expect(await screen.findByText(/¿Qué es una ronda\?/)).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: /Cierra la ronda/i })).toBeNull()
+    expect(screen.queryByRole('region', { name: /Pantalla final de la ronda/i })).toBeNull()
   })
 })

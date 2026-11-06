@@ -72,3 +72,10 @@ export function localDateKey(date: Date): string {
 function localDayNumber(date: Date): number {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
 }
+
+/** Fecha larga en hora local, p. ej. "jueves 12 de noviembre" (pantallas que nombran un día concreto). */
+export function formatDateLong(iso: string, timeZone?: string): string {
+  return new Date(iso)
+    .toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', timeZone })
+    .replace(',', '')
+}

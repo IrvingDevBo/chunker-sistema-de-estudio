@@ -14,6 +14,8 @@ vi.mock('../services/cardsService', () => ({
   cardsService: {
     getDue: getDueMock,
     getDeliberate: vi.fn(() => Promise.resolve([])),
+    getNext: vi.fn(() => Promise.resolve(null)),
+    getDueCount: vi.fn(() => Promise.resolve(0)),
   },
 }))
 
