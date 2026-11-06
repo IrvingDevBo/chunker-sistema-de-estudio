@@ -75,6 +75,12 @@
   Hoy se conservan los nativos. Estilarlos pide componentes propios: es un change grande con su
   propio explore, NO un pulido, y **ojo con accesibilidad** (los nativos ya la dan gratis). Se hace
   solo si algún día Irving lo quiere.
+- **Chunker en el celular + sincronización** (explore `flujos-diarios-completos`, 2026-11-06).
+  Irving quiere usarlo en el celular, instalado (no solo por navegador), y sincronizar con la
+  computadora lo que estudió. Hoy la app es local (Servicio de Windows + SQLite). Análisis
+  pendiente: cómo instalarla en el celular, dónde vive la base y cómo se reconcilian los cambios.
+  Incluye **D10** de SUGERENCIAS-FLUJOS (acciones de sesión abajo, objetivos de 44 px, medir T1/T5/T6
+  a 375 px). Lo que más rendiría primero es el repaso, por ser corto.
 - **Del PRD original, aún fuera:** búsqueda en transcripciones (SQLite FTS5) · heatmap de actividad ·
   "materias que evito" · sincronización automática del vault (Local REST API de Obsidian) ·
   palacio de memoria.
