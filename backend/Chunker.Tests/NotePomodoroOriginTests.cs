@@ -214,8 +214,12 @@ public class NotePomodoroOriginTests : IClassFixture<ChunkerWebApplicationFactor
         var notaId = Guid.NewGuid();
         var ahora = DateTime.UtcNow;
 
-        await _factory.SeedAsync(async db =>
+        // Siembra con scope propio (no SeedAsync, que guarda DESPUÉS de la lambda): la sesión
+        // referencia un tema que NO existe, así que el FK se apaga SOLO para este guardado y se
+        // restaura en finally, para que la conexión vuelva al pool con el FK activo.
+        using (var scope = _factory.Services.CreateScope())
         {
+            var db = scope.ServiceProvider.GetRequiredService<ChunkerDbContext>();
             db.Subjects.Add(new Subject { Id = subjectId, Name = "[TEST] Materia", CreatedAt = ahora });
             db.Topics.Add(new Topic { Id = topicIdDeLaNota, SubjectId = subjectId, Name = "[TEST] Tema de la nota", CreatedAt = ahora });
             db.Notes.Add(new Note
@@ -227,12 +231,6 @@ public class NotePomodoroOriginTests : IClassFixture<ChunkerWebApplicationFactor
                 CreatedAt = ahora,
                 PomodoroSessionId = sessionId,
             });
-
-            // La sesión referencia un tema que NO existe en la tabla Topics. El FK está activo en
-            // SQLite (ver precedente en PomodoroEstadoBackfillTests/MigracionVaultExportTests), así
-            // que para sembrar este estado inusual hay que apagarlo SOLO para este insert.
-            await db.Database.OpenConnectionAsync();
-            await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;");
             db.PomodoroSessions.Add(new PomodoroSession
             {
                 Id = sessionId,
@@ -244,7 +242,19 @@ public class NotePomodoroOriginTests : IClassFixture<ChunkerWebApplicationFactor
                 StartedAt = ahora,
                 Status = PomodoroStatus.InProgress,
             });
-        });
+
+            await db.Database.OpenConnectionAsync();
+            try
+            {
+                await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;");
+                await db.SaveChangesAsync();
+            }
+            finally
+            {
+                await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = ON;");
+                await db.Database.CloseConnectionAsync();
+            }
+        }
 
         var respuesta = await _factory.CreateClient().GetAsync($"/api/notes/{notaId}");
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
