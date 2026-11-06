@@ -28,6 +28,9 @@
    - **"Planificar mañana" no sugiere temas.** Proponer los que hoy quedaron flojos (ver el mapa de tarjetas), sin elegirlos por ti. `[NECESITA EXPLORE]`
    - **Cachés del navegador con la web compilada:** `dotnet run --launch-profile test` sirve la web desde `bin/Debug/net10.0/wwwroot` (hay que copiar `wwwroot` tras `build-web.ps1`) y el navegador puede conservar el HTML viejo por URL. Documentar en el procedimiento de verificación o añadir cabeceras de caché. `[PEQUEÑO]`
 
+1c. **Test intermitente: `NotePomodoroOriginTests.Borrar_La_Sesion_De_Pomodoro_Deja_La_Nota_Viva_Y_Sin_Asociacion`.** `[REVISAR EN OTRA SESIÓN]`
+   Falla a veces con `Assert.Null() Failure: Value of type 'Nullable<Guid>' has a value`: tras borrar la `PomodoroSession`, `Note.PomodoroSessionId` no queda en `null` (la FK debería ser `SetNull`). Ya fallaba en un `HEAD` limpio (sin los cambios de `flujos-diarios-completos`), y en la misma sesión pasó en varias corridas completas y falló en otras, también aislado. Pistas a mirar: si SQLite aplica `PRAGMA foreign_keys` en cada conexión del pool, el orden de los tests (comparten `ChunkerWebApplicationFactory` con `IClassFixture`) y si el borrado directo con `DbContext` rastrea la nota ya cargada. Comando: `dotnet test backend/Chunker.Tests --filter NotePomodoroOriginTests`.
+
 2. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
