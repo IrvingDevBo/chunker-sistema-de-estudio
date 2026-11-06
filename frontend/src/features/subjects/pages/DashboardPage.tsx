@@ -463,11 +463,20 @@ export function DashboardPage() {
                   <li key={item.id}>
                     {item.topicId ? (
                       // Ítem anclado a un tema → acceso directo a ese tema en la
-                      // Biblioteca vía query params (?subject=&topic=).
-                      <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
-                        <PendingIcon className="icon" aria-hidden="true" /> {item.text}
-                        <span className="muted"> · {item.subjectName} / {item.topicName}</span>
-                      </Link>
+                      // Biblioteca vía query params (?subject=&topic=), y "Estudiar" que
+                      // abre el Setup con materia y tema prellenados (no arranca solo).
+                      <>
+                        <Link to={`/biblioteca?subject=${item.subjectId}&topic=${item.topicId}`}>
+                          <PendingIcon className="icon" aria-hidden="true" /> {item.text}
+                          <span className="muted"> · {item.subjectName} / {item.topicName}</span>
+                        </Link>{' '}
+                        <Link
+                          to={`/estudiar?subject=${item.subjectId}&topic=${item.topicId}`}
+                          className="boton-link secundario"
+                        >
+                          Estudiar
+                        </Link>
+                      </>
                     ) : (
                       <span><PendingIcon className="icon" aria-hidden="true" /> {item.text}</span>
                     )}

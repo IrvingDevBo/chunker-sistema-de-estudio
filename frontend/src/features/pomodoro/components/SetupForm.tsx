@@ -1,5 +1,5 @@
 import { EstimateIcon, FocusIcon, HardFirstIcon, OffScreenIcon, PendingIcon, ProjectIcon, StopwatchIcon, TimerIcon, WriteIcon } from '../../../shared/icons'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { WhyBox } from '../../../shared/components/WhyBox'
@@ -33,6 +33,8 @@ interface Props {
   }) => Promise<void>
   /** Tarea 1.4 (navegacion-por-materia): materia ya elegida al llegar desde su tarjeta. */
   subjectIdInicial?: string
+  /** quitar-fricciones-diarias: tema prellenado desde un enlace; se aplica UNA vez, si es de la materia. */
+  topicIdInitial?: string
 }
 
 /** Preferencia de modo: se recuerda el último usado (Fase 7.1). */
@@ -47,7 +49,7 @@ const NEW_TOPIC = '__new__'
  * del formulario es que EMPEZAR cueste lo mínimo — un select, un tema y un
  * botón. Los temas se pueden crear aquí mismo para no salir del flujo.
  */
-export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
+export function SetupForm({ onEmpezar, subjectIdInicial, topicIdInitial }: Props) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
   const [subjectId, setSubjectId] = useState(subjectIdInicial ?? '')
@@ -133,6 +135,17 @@ export function SetupForm({ onEmpezar, subjectIdInicial }: Props) {
       setTemaPendiente(null)
     }
   }, [topics, temaPendiente])
+
+  // Tema prellenado desde un enlace: se aplica UNA sola vez, cuando llegan los temas de la
+  // materia. Si no pertenece a ella se descarta sin error (el tema queda vacío) y el usuario
+  // después puede cambiarlo libremente.
+  const topicInicialPendiente = useRef(topicIdInitial)
+  useEffect(() => {
+    const pendiente = topicInicialPendiente.current
+    if (!pendiente || topics.length === 0) return
+    topicInicialPendiente.current = undefined
+    if (topics.some((t) => t.id === pendiente)) setTopicId(pendiente)
+  }, [topics])
 
   /** Clic en un tema difícil: preselecciona materia + tema en el formulario. */
   function elegirHardStart(t: HardStartTopic) {

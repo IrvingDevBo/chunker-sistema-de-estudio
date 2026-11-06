@@ -52,8 +52,10 @@ export function StudyPage() {
   const navigate = useNavigate()
   // Tarea 1.4: `/estudiar?subject=<id>` llega desde la tarjeta de una materia y
   // deja la materia ya elegida en el setup (sin volver a seleccionarla).
+  // `&topic=<id>` (desde el plan de hoy) deja también el tema; el pomodoro NO arranca solo.
   const [searchParams] = useSearchParams()
   const subjectIdInicial = searchParams.get('subject') ?? undefined
+  const topicIdInitial = searchParams.get('topic') ?? undefined
   const timer = usePomodoroTimer()
   const { estado, faseTerminada } = timer
   const [error, setError] = useState<string | null>(null)
@@ -328,7 +330,7 @@ export function StudyPage() {
   const renderSetup = () => (
     <div className="page">
       <main className="content width-form">
-        <SetupForm onEmpezar={empezar} subjectIdInicial={subjectIdInicial} />
+        <SetupForm onEmpezar={empezar} subjectIdInicial={subjectIdInicial} topicIdInitial={topicIdInitial} />
       </main>
     </div>
   )
