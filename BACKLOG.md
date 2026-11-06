@@ -45,6 +45,21 @@
    Los commits solo viven en local y el HDD de `D:` venía fallando (el repo ya se trabaja desde
    `F:`). Falta `gh auth login -h github.com`, crear repo privado y empujar.
 
+7. **Datos aislados por usuario (multi-tenant por fila).** `[NECESITA EXPLORE — DIFERIDO: antes de exponer a internet]`
+   Hoy hay login + JWT real y `[Authorize]` en todos los controllers, pero NINGUNA entidad del
+   dominio tiene `UserId`: todos los usuarios comparten el mismo pozo de datos (ej. `GetAllAsync`
+   devuelve TODAS las materias, sin filtrar por dueño). Mientras seas el único que escribe no hay
+   problema. El **punto de no retorno** es cuando una SEGUNDA persona cree datos en el pozo común:
+   ahí ya no se sabe qué fila es de quién y separar deja de ser limpio. Explore 2026-10-29 dejó
+   tres niveles, de más barato a más completo:
+   (1) **seguro mínimo** = cerrar el registro para que nadie más escriba en tu pozo;
+   (2) **poner el seam** = `UserId` en las entidades + filtro global de EF Core (`global query
+   filter` por usuario actual) + atar lo existente a tu usuario (backfill trivial mientras seas el
+   único); evita el dolor futuro sin construir flujos sociales;
+   (3) **multi-usuario completo** = lo de (2) + invitaciones, registro abierto, quizá compartir.
+   Recomendación del explore: el #2. Cuanto más crezca el código, más consultas "tráeme todo"
+   habrá que retrofittear, así que el seam conviene ponerlo antes de seguir sumando features.
+
 ---
 
 ## Bloqueado / largo plazo
@@ -91,8 +106,6 @@
   ruta `/bitacora`, clases y el literal del export se quedan como están (congelados, previsto por
   GLOSARIO). Un lector nuevo puede confundirse; renombrar sería una pasada cosmética aparte.
 - **`ImportLog.Conflicts` siempre 0** (detección de conflictos bilaterales = futuro).
-- **Datos no scoped por usuario:** ninguna entidad tiene `UserId` (coherente con "local-first, un
-  solo usuario"); tenerlo presente antes de exponer el puerto fuera de la máquina.
 - **`ReviewLog` vacío / tiempos reales null:** `velocidadRepaso` sigue en `"respaldo"` hasta acumular
   ~20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en sesiones anteriores a la Fase 7.
 - **`PRAGMA foreign_keys = OFF` sin restaurar en tests backend:** `NotePomodoroOriginTests.cs` (y el
