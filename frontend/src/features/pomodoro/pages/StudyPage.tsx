@@ -1,7 +1,7 @@
 import { CardsIcon, ClosureIcon, CompletedIcon, ConstancyIcon, DoneIcon, EmergencyIcon, FocusIcon, MasteredIcon, MetricsIcon, NotAchievedIcon, NoteIcon, PlanTomorrowIcon, ProjectIcon, WarningIcon } from '../../../shared/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { BreakPhase } from '../components/BreakPhase'
 import { CierrePhase } from '../components/CierrePhase'
@@ -11,11 +11,14 @@ import { NotesPhase } from '../components/NotesPhase'
 import { PausedPhase } from '../components/PausedPhase'
 import { PendingClosurePhase } from '../components/PendingClosurePhase'
 import { SetupForm } from '../components/SetupForm'
+import { FinalScreen } from '../../../shared/components/FinalScreen'
 import type { PomodoroSession, SessionMode } from '../types'
 import { statsService } from '../../stats/services/statsService'
 import { usePomodoroTimer } from '../hooks/usePomodoroTimer'
+import { useTabIndicator } from '../hooks/useTabIndicator'
 import { pomodoroService } from '../services/pomodoroService'
 import { beepTransicion } from '../utils/beep'
+import { completeCycle } from '../utils/completeCycle'
 import { isKnownPhase } from '../savedState'
 import { evaluarPendienteServidor, evaluarReanudacion } from '../pendingFlow'
 
@@ -155,15 +158,7 @@ export function StudyPage() {
       // Ciclo completo de verdad: foco + notas + descanso. Registrarlo en el
       // backend ANTES de ofrecer otro (si falla, se avisa pero no se bloquea).
       // Fase 7.3: se mandan las duraciones REALES medidas.
-      pomodoroService
-        .complete(estado.sessionId, {
-          actualFocusSec: estado.actualFocusSec,
-          actualNotesSec: estado.actualNotesSec,
-          // Fase 8.2: el cierre se capturó en la fase 'cierre' y viaja aquí,
-          // cuando el ciclo está completo de verdad.
-          achieved: estado.achieved,
-          journal: estado.journal,
-        })
+      completeCycle(estado)
         .catch((err) => setError(getApiErrorMessage(err)))
       timer.terminarCiclo()
     }
@@ -282,6 +277,31 @@ export function StudyPage() {
     }
   }
 
+  // D9 (spec pomodoro, "Atrás" pausa el pomodoro): durante el FOCO, "Atrás" del navegador pausa el bloque como el botón
+  // "Pausar", en vez de sacarte de la página y dejar el ciclo colgado. Se logra con una entrada centinela en el
+  // historial: al pulsar "Atrás" se consume la centinela (la URL no cambia) y se pausa. Los botones propios
+  // (Interrumpir, Cancelar, Pausar) no tocan el historial, así que no disparan esto. La centinela que quede es inocua.
+  // D15: la pestaña dice que hay un foco en marcha (o en pausa), sin tiempo.
+  useTabIndicator(estado?.phase)
+  const enFoco = estado?.phase === 'foco'
+  const pausarRef = useRef(pausar)
+  pausarRef.current = pausar
+  const pausandoRef = useRef(false)
+  useEffect(() => {
+    if (!enFoco) return
+    const empujarCentinela = () =>
+      window.history.pushState({ ...(window.history.state ?? {}), chunkerGuard: true }, '')
+    empujarCentinela()
+    const alAtras = () => {
+      empujarCentinela()
+      if (pausandoRef.current) return
+      pausandoRef.current = true
+      void pausarRef.current().finally(() => { pausandoRef.current = false })
+    }
+    window.addEventListener('popstate', alAtras)
+    return () => window.removeEventListener('popstate', alAtras)
+  }, [enFoco])
+
   /**
    * Tarea 3.9: salida de EMERGENCIA desde el foco. El ciclo local termina YA
    * (no es reanudable) y se muestra la pantalla de pendiente directamente con
@@ -344,7 +364,12 @@ export function StudyPage() {
     return (
       <PendingClosurePhase
         pendiente={pendiente}
-        onResuelto={() => setPendiente(null)}
+        onResuelto={() => {
+          // D20: al resolver el pendiente, el estado guardado de ESA sesión ya no sirve (el servidor la cerró). Sin esto
+          // reaparecía "PAUSADO · Reanudar" de una sesión cerrada. Si lo guardado es de otra sesión, no se toca.
+          if (estado?.sessionId === pendiente.id) timer.salir()
+          setPendiente(null)
+        }}
       />
     )
   }
@@ -377,70 +402,76 @@ export function StudyPage() {
     return (
       <div className="page">
         <main className="content width-form centrado">
-          <div className="card resumen">
-            <h2>{estado.isWork ? <><ClosureIcon className="icon" aria-hidden="true" /> Bloque completado</> : <><CompletedIcon className="icon" aria-hidden="true" /> Pomodoro completado</>}</h2>
-            {estado.isWork ? (
+          <FinalScreen
+            icon={estado.isWork ? <ClosureIcon className="icon" aria-hidden="true" /> : <CompletedIcon className="icon" aria-hidden="true" />}
+            title={estado.isWork ? 'Bloque completado' : 'Pomodoro completado'}
+            summary={
               <>
-                <p className="racha">
-                  <ProjectIcon className="icon" aria-hidden="true" /> × {estado.completed} {estado.completed === 1 ? 'bloque' : 'bloques'} ·{' '}
-                  {estado.achieved ? <><DoneIcon className="icon" aria-hidden="true" /> objetivo logrado</> : <><NotAchievedIcon className="icon" aria-hidden="true" /> objetivo a medias</>}
-                </p>
-                {estado.goal && <p className="objetivo-bloque"><FocusIcon className="icon" aria-hidden="true" /> {estado.goal}</p>}
+                {estado.isWork ? (
+                  <>
+                    <span className="racha">
+                      <ProjectIcon className="icon" aria-hidden="true" /> × {estado.completed} {estado.completed === 1 ? 'bloque' : 'bloques'} ·{' '}
+                      {estado.achieved ? <><DoneIcon className="icon" aria-hidden="true" /> objetivo logrado</> : <><NotAchievedIcon className="icon" aria-hidden="true" /> objetivo a medias</>}
+                    </span>
+                    {estado.goal && <span className="objetivo-bloque"><br /><FocusIcon className="icon" aria-hidden="true" /> {estado.goal}</span>}
+                  </>
+                ) : (
+                  <span className="racha">
+                    🍅 × {estado.completed} esta sesión · <NoteIcon className="icon" aria-hidden="true" /> {estado.notesSaved}{' '}
+                    {estado.notesSaved === 1 ? 'nota guardada' : 'notas guardadas'}
+                  </span>
+                )}
+                {/* Recompensa ampliada del hábito (Fase 5.2c), calculada desde /stats. */}
+                {logro && <><br /><span className="logro-recompensa">{logro}</span></>}
+                <br />
+                {estado.subjectName} · {estado.topicName}. El hábito se construye cerrando ciclos, no con sesiones heroicas.
               </>
-            ) : (
-              <p className="racha">
-                🍅 × {estado.completed} esta sesión · <NoteIcon className="icon" aria-hidden="true" /> {estado.notesSaved}{' '}
-                {estado.notesSaved === 1 ? 'nota guardada' : 'notas guardadas'}
-              </p>
-            )}
-            {/* Recompensa ampliada del hábito (Fase 5.2c), calculada desde /stats. */}
-            {logro && <p className="logro-recompensa">{logro}</p>}
-            <p className="muted">
-              {estado.subjectName} · {estado.topicName}. El hábito se construye
-              cerrando ciclos, no con sesiones heroicas.
-            </p>
+            }
+            // A4 (se conserva): estudio con nota → crear las tarjetas de esa nota; si no, otro pomodoro / otro bloque.
+            // CIERRE GUIADO (LHTL: recuperación activa): la nota sin tarjetas no entra a repaso, así que se ofrece
+            // en el momento natural, sin forzar (abajo siguen "otro pomodoro" y "terminar").
+            primary={
+              !estado.isWork && estado.lastNoteId
+                ? {
+                    label: <><CardsIcon className="icon" aria-hidden="true" /> Crear las tarjetas de esta nota</>,
+                    // D10 (C5): `returnTo` permite volver a esta pantalla final desde la nota, y el enlace YA NO limpia el
+                    // ciclo guardado (así /estudiar restaura el estado `terminado`). "Otro pomodoro" y "Terminar por hoy"
+                    // siguen limpiándolo.
+                    to: `/biblioteca?subject=${estado.subjectId}&topic=${estado.topicId}&note=${estado.lastNoteId}&returnTo=%2Festudiar`,
+                  }
+                : {
+                    label: estado.isWork ? <><ProjectIcon className="icon" aria-hidden="true" /> Otro bloque</> : <>🍅 Otro pomodoro</>,
+                    onClick: otroPomodoro,
+                  }
+            }
+            secondary={[
+              ...(!estado.isWork && estado.lastNoteId
+                ? [{ label: <>🍅 Otro pomodoro</>, onClick: otroPomodoro }]
+                : []),
+              { label: 'Terminar por hoy', onClick: terminarSesion },
+              // Fase 8.4: al cerrar un bloque de trabajo, el sitio natural para mirar es el contraste
+              // estimado-vs-real del proyecto.
+              ...(estado.isWork
+                ? [{
+                    label: <><MetricsIcon className="icon" aria-hidden="true" /> Ver estimado vs. real del proyecto</>,
+                    to: `/metricas?subject=${estado.subjectId}`,
+                    onClick: () => timer.salir(),
+                    small: true,
+                  }]
+                : []),
+              // Invitación al planner nocturno (Fase 5.3): el mejor momento para planear mañana es al cerrar el
+              // estudio de hoy.
+              {
+                label: <><PlanTomorrowIcon className="icon" aria-hidden="true" /> Planifica qué estudiarás mañana</>,
+                to: '/planificar',
+                onClick: () => timer.salir(),
+                small: true,
+              },
+            ]}
+            onBack={() => timer.salir()}
+          >
             {error && <p className="error">{error}</p>}
-            {/* CIERRE GUIADO (LHTL: recuperación activa). QUÉ: acción principal teal que lleva
-                a la nota recién escrita para crear sus tarjetas. POR QUÉ: la nota sin tarjetas
-                no entra a repaso; se ofrece en el momento natural, sin forzar (abajo siguen
-                "otro pomodoro" y "terminar"). Solo en estudio y si el pomodoro dejó nota. */}
-            {!estado.isWork && estado.lastNoteId && (
-              <p className="cierre-guiado">
-                <Link
-                  className="boton-link"
-                  to={`/biblioteca?subject=${estado.subjectId}&topic=${estado.topicId}&note=${estado.lastNoteId}`}
-                  onClick={() => timer.salir()}
-                >
-                  <CardsIcon className="icon" aria-hidden="true" /> Crear las tarjetas de esta nota
-                </Link>
-              </p>
-            )}
-            <div className="acciones-nota">
-              <button onClick={otroPomodoro}>
-                {estado.isWork ? <><ProjectIcon className="icon" aria-hidden="true" /> Otro bloque</> : <>🍅 Otro pomodoro</>}
-              </button>
-              <button className="secundario" onClick={terminarSesion}>
-                Terminar por hoy
-              </button>
-            </div>
-            {/* Fase 8.4: al cerrar un bloque de trabajo, el sitio natural para
-                mirar es el contraste estimado-vs-real del proyecto. */}
-            {estado.isWork && (
-              <p className="muted">
-                <Link to={`/metricas?subject=${estado.subjectId}`} onClick={() => timer.salir()}>
-                  <MetricsIcon className="icon" aria-hidden="true" /> Ver estimado vs. real del proyecto
-                </Link>
-              </p>
-            )}
-            {/* Invitación al planner nocturno (Fase 5.3): el mejor momento para
-                planear mañana es al cerrar el estudio de hoy. */}
-            <p className="muted">
-              ¿Cierras por hoy?{' '}
-              <Link to="/planificar" onClick={() => timer.salir()}>
-                <PlanTomorrowIcon className="icon" aria-hidden="true" /> Planifica qué estudiarás mañana
-              </Link>
-            </p>
-          </div>
+          </FinalScreen>
         </main>
       </div>
     )
