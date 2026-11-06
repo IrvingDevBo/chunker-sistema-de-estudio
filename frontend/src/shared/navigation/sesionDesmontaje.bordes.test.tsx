@@ -32,18 +32,13 @@ vi.mock('../../features/cards/services/cardsService', () => ({
       subjectColor: null, competenceIllusion: false, metaphor: null, isNew: false, intervalPreview: null,
     }])),
     getDeliberate: vi.fn(() => Promise.resolve([])),
+    getDueCount: vi.fn(() => Promise.resolve(0)),
     review: vi.fn(() => Promise.resolve({ nextReview: '2026-10-25T12:00:00Z' })),
   },
 }))
-// --- Intercalado
+// --- Rondas (RoundsPage pide los temas al montar)
 vi.mock('../../features/study/services/studyService', () => ({
-  studyService: {
-    getHardStart: vi.fn(() => Promise.resolve([])),
-    getInterleaved: vi.fn(() => Promise.resolve({
-      topics: ['Tema'],
-      cards: [{ cardId: 'c1', question: 'Pregunta intercalada', answer: 'R', noteTitle: 'N', topicName: 'T', subjectName: 'M', subjectColor: null, competenceIllusion: false, metaphor: null }],
-    })),
-  },
+  studyService: { getHardStart: vi.fn(() => Promise.resolve([])) },
 }))
 // --- Rondas
 const ronda = {
@@ -96,7 +91,6 @@ const barra = () => screen.queryByRole('navigation', { name: /principal/i })
 
 async function arbol(ruta: string) {
   const { ReviewPage } = await import('../../features/cards/pages/ReviewPage')
-  const { InterleavePage } = await import('../../features/study/pages/InterleavePage')
   const { RoundsPage } = await import('../../features/rounds/pages/RoundsPage')
   const { StudyPage } = await import('../../features/pomodoro/pages/StudyPage')
   return (
@@ -105,7 +99,6 @@ async function arbol(ruta: string) {
         <Route element={<><Escucha /><AppLayout /></>}>
           <Route path="/" element={<p>Pantalla del tablero</p>} />
           <Route path="/repaso-espaciado" element={<ReviewPage />} />
-          <Route path="/intercalar" element={<InterleavePage />} />
           <Route path="/rondas" element={<RoundsPage />} />
           <Route path="/estudiar" element={<StudyPage />} />
         </Route>
@@ -121,16 +114,6 @@ describe('barra global — desmontaje en mitad de la sesión', () => {
     render(await arbol('/repaso-espaciado'))
     await screen.findByText('Pregunta repaso')
     await vi.waitFor(() => expect(barra()).not.toBeInTheDocument())
-    irA('/')
-    expect(await screen.findByText('Pantalla del tablero')).toBeInTheDocument()
-    expect(barra()).toBeInTheDocument()
-  })
-
-  it('InterleavePage: salir por programa en mitad de la sesión devuelve la barra', async () => {
-    render(await arbol('/intercalar'))
-    await userEvent.click(await screen.findByRole('button', { name: /Sugerir automáticamente/ }))
-    await screen.findByText('Pregunta intercalada')
-    expect(barra()).not.toBeInTheDocument()
     irA('/')
     expect(await screen.findByText('Pantalla del tablero')).toBeInTheDocument()
     expect(barra()).toBeInTheDocument()

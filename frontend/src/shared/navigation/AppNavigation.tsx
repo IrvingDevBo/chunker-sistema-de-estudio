@@ -18,17 +18,13 @@ const MAIN_SECTIONS = [
   { to: '/biblioteca', Icon: LibraryIcon, label: 'Biblioteca', also: [] as string[] },
 ]
 
-const MORE_SECTIONS = [
-  { to: '/bancos', label: 'Bancos' },
-  { to: '/metricas', label: 'Métricas' },
-  { to: '/planificar', label: 'Planificar' },
-  { to: '/intercalar', label: 'Intercalar' },
-  { to: '/importar', label: 'Importar' },
-  { to: '/videos', label: 'Videos' },
-  { to: '/puente', label: 'Puente' },
-  { to: '/metodologia', label: 'Metodología' },
-  { to: '/ajustes', label: 'Ajustes' },
+// D14 (flujos-diarios-completos): "Más" agrupa sus secciones bajo encabezados que se ven pero no son enlaces.
+const MORE_GROUPS = [
+  { heading: 'Contenido', items: [{ to: '/bancos', label: 'Bancos' }, { to: '/importar', label: 'Importar' }, { to: '/videos', label: 'Videos' }] },
+  { heading: 'Seguimiento', items: [{ to: '/planificar', label: 'Planificar' }, { to: '/metricas', label: 'Métricas' }, { to: '/puente', label: 'Puente' }] },
+  { heading: 'Sistema', items: [{ to: '/metodologia', label: 'Metodología' }, { to: '/ajustes', label: 'Ajustes' }] },
 ]
+const MORE_SECTIONS = MORE_GROUPS.flatMap((g) => g.items)
 
 export function AppNavigation() {
   const { user, logout } = useAuth()
@@ -111,20 +107,27 @@ export function AppNavigation() {
             Más <MoreIcon className="icon" aria-hidden="true" />
           </button>
           {moreOpen && (
-            <ul className="app-nav-menu">
-              {MORE_SECTIONS.map((s) => (
-                <li key={s.to}>
-                  <NavLink
-                    to={s.to}
-                    // react-router pondría `active`; el CSS de la columna de luz usa `activa`.
-                    className={({ isActive }) => (isActive ? 'activa' : undefined)}
-                    onClick={() => setMoreOpen(false)}
-                  >
-                    {s.label}
-                  </NavLink>
-                </li>
+            <div className="app-nav-menu">
+              {MORE_GROUPS.map((g) => (
+                <div key={g.heading} role="group" aria-label={g.heading} className="menu-grupo">
+                  <p className="menu-grupo-titulo">{g.heading}</p>
+                  <ul>
+                    {g.items.map((s) => (
+                      <li key={s.to}>
+                        <NavLink
+                          to={s.to}
+                          // react-router pondría `active`; el CSS de la columna de luz usa `activa`.
+                          className={({ isActive }) => (isActive ? 'activa' : undefined)}
+                          onClick={() => setMoreOpen(false)}
+                        >
+                          {s.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </div>
       </nav>

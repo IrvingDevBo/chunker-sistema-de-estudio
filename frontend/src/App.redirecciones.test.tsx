@@ -30,7 +30,6 @@ vi.mock('./features/plans/pages/PlanPage', () => ({ PlanPage: stub('planificar')
 vi.mock('./features/rounds/pages/RoundsPage', () => ({ RoundsPage: stub('practicar') }))
 vi.mock('./features/pomodoro/pages/StudyPage', () => ({ StudyPage: stub('estudiar') }))
 vi.mock('./features/reminders/pages/SettingsPage', () => ({ SettingsPage: stub('ajustes') }))
-vi.mock('./features/study/pages/InterleavePage', () => ({ InterleavePage: stub('intercalar') }))
 vi.mock('./features/videos/pages/VideosPage', () => ({ VideosPage: stub('videos') }))
 vi.mock('./features/subjects/pages/DashboardPage', () => ({ DashboardPage: stub('tablero') }))
 vi.mock('./features/subjects/pages/SubjectPage', () => ({ SubjectPage: stub('materia') }))
@@ -52,6 +51,12 @@ describe('App — rutas viejas redirigen', () => {
   it('/rondas?subject=abc muestra /practicar?subject=abc', () => {
     abrir('/rondas?subject=abc')
     expect(screen.getByText('practicar:/practicar?subject=abc')).toBeInTheDocument()
+  })
+
+  // D13 (flujos-diarios-completos): /intercalar se practica en /practicar, que ya mezcla 2-3 temas y tiene Turbo.
+  it('/intercalar?x=1 muestra /practicar?x=1', () => {
+    abrir('/intercalar?x=1')
+    expect(screen.getByText('practicar:/practicar?x=1')).toBeInTheDocument()
   })
 
   it('una ruta inexistente sigue yendo al tablero', () => {

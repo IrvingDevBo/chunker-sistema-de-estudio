@@ -46,9 +46,30 @@ describe('AppNavigation', () => {
   it('el menú "Más" ofrece todas las secciones secundarias', async () => {
     renderEn('/')
     await userEvent.click(screen.getByRole('button', { name: /Más/ }))
-    for (const nombre of ['Bancos', 'Métricas', 'Planificar', 'Intercalar', 'Importar', 'Videos', 'Puente', 'Metodología', 'Ajustes']) {
+    for (const nombre of ['Bancos', 'Métricas', 'Planificar', 'Importar', 'Videos', 'Puente', 'Metodología', 'Ajustes']) {
       expect(screen.getByRole('link', { name: new RegExp(nombre) })).toBeInTheDocument()
     }
+  })
+
+  // D13/D14 (flujos-diarios-completos): "Más" agrupa sus secciones bajo encabezados y ya no incluye Intercalar.
+  it('el menú "Más" agrupa las secciones en Contenido, Seguimiento y Sistema, sin Intercalar', async () => {
+    renderEn('/')
+    await userEvent.click(screen.getByRole('button', { name: /Más/ }))
+
+    const esperado: Record<string, string[]> = {
+      Contenido: ['Bancos', 'Importar', 'Videos'],
+      Seguimiento: ['Planificar', 'Métricas', 'Puente'],
+      Sistema: ['Metodología', 'Ajustes'],
+    }
+    for (const [encabezado, items] of Object.entries(esperado)) {
+      const grupo = screen.getByRole('group', { name: encabezado })
+      expect(within(grupo).getByText(encabezado)).toBeInTheDocument()
+      expect(within(grupo).getAllByRole('link').map((l) => l.textContent)).toEqual(items)
+    }
+    expect(screen.queryByRole('link', { name: /Intercalar/ })).toBeNull()
+    // El encabezado se ve, pero no es un enlace ni un botón.
+    expect(screen.queryByRole('link', { name: 'Contenido' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Contenido' })).toBeNull()
   })
 
   it('marca la entrada activa (Biblioteca) sin depender solo del color', () => {
