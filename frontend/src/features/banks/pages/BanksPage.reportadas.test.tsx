@@ -13,6 +13,7 @@ const reportada: TarjetaReportada = {
   cardId: 'c1', question: 'Pregunta reportada', noteId: 'n1', topicName: 'Tema', subjectName: 'Materia',
   subjectId: 's1', topicId: 't1', questionProblem: false, metaphorProblem: false, remarks: [],
   lastFlaggedAt: '2026-10-01T00:00:00Z', failedThreeTimes: true,
+  origins: ['ReviewFlag', 'Fails'],
 }
 
 vi.mock('../../../shared/utils/clipboard', () => ({ copiarAlPortapapeles: (t: string) => copiar(t) }))
@@ -40,11 +41,22 @@ describe('BanksPage — panel de reportadas (6.5)', () => {
     render(<MemoryRouter><BanksPage /></MemoryRouter>)
 
     await screen.findByText('Pregunta reportada')
-    expect(screen.getByText('falló 3 veces')).toBeInTheDocument()
+    expect(screen.getByText(/Falló 3 veces/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Revisar con IA/ }))
 
     expect(forSelection).toHaveBeenCalledWith(['c1'])
     expect(copiar).toHaveBeenCalledWith('PROMPT SELECCION')
+  })
+
+  it('muestra la etiqueta de cada origen (D3): marcada para revisar y falló 3 veces', async () => {
+    const { BanksPage } = await import('./BanksPage')
+    render(<MemoryRouter><BanksPage /></MemoryRouter>)
+
+    await screen.findByText('Pregunta reportada')
+
+    expect(screen.getByText(/Marcada para revisar/)).toBeInTheDocument()
+    expect(screen.getByText(/Falló 3 veces/)).toBeInTheDocument()
+    expect(screen.queryByText(/Marcada en práctica/)).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { FocusSignal } from '../../../shared/focus/FocusSignal'
-import { CompletedIcon, DoneIcon, FocusIcon, LibraryIcon, NothingPendingIcon, TipIcon } from '../../../shared/icons'
+import { DoneIcon, FocusIcon, TipIcon } from '../../../shared/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
@@ -7,9 +7,10 @@ import { Metaphor } from '../../../shared/components/Metaphor'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { formatDate } from '../../../shared/dates/dates'
 import { cardsService } from '../services/cardsService'
-import type { Grade, DueCard } from '../types'
+import type { Grade, DueCard, ScheduleSnapshot } from '../types'
 import { subjectColorStyle } from '../../../shared/subjectColor/subjectColor'
 import { useReviewShortcuts } from '../useReviewShortcuts'
+import { ReviewEmptyScreen, ReviewFinalScreen } from '../components/ReviewEndScreens'
 import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisibilityContext'
 
 /**
@@ -19,6 +20,25 @@ import { useHideAppNavigation } from '../../../shared/navigation/NavigationVisib
 function formatInterval(days: number): string {
   if (days <= 0) return 'hoy'
   return days === 1 ? '1 día' : `${days} días`
+}
+
+/** D1: nombre visible de cada calificación, para el aviso "Calificada «Bien»". */
+const GRADE_LABEL: Record<Grade, string> = {
+  otraVez: 'Otra vez',
+  dificil: 'Difícil',
+  bien: 'Bien',
+  facil: 'Fácil',
+}
+
+/** D1: tiempo que se ofrece "Deshacer" (el servidor admite hasta 60 s; la UI es más estricta). */
+const DESHACER_MS = 5000
+
+/** D1: lo necesario para deshacer la última calificación. */
+interface UltimaCalificacion {
+  card: DueCard
+  grade: Grade
+  reviewLogId: string
+  previous: ScheduleSnapshot
 }
 
 /**
@@ -44,6 +64,12 @@ export function ReviewPage() {
     return raw ? raw.split(',').filter(Boolean) : undefined
   }, [searchParams])
 
+  // D6: el tablero lanza el repaso con `?limit=20` (tope de la tanda). Un valor no numérico o <= 0 se ignora.
+  const limit = useMemo(() => {
+    const n = Number(searchParams.get('limit'))
+    return Number.isInteger(n) && n > 0 ? n : undefined
+  }, [searchParams])
+
   const [cola, setCola] = useState<DueCard[]>([])
   const [cargando, setCargando] = useState(true)
   const [revelada, setRevelada] = useState(false)
@@ -60,15 +86,30 @@ export function ReviewPage() {
   // A2e (spec ai-tutor-review): tarjetas marcadas "revisar" en esta sesión. Marcar NO cambia la
   // calificación ni la agenda; solo deja la marca para el lazo de tutor.
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
+  // D7: tarjetas que recibieron "Otra vez" (una entrada por evento) para decirlo en la pantalla final y para
+  // "Revisar con IA". Deshacer un "Otra vez" quita su evento.
+  const [otraVezEventos, setOtraVezEventos] = useState<string[]>([])
+  // D1: la última calificación, ofrecida para deshacer durante DESHACER_MS.
+  const [ultima, setUltima] = useState<UltimaCalificacion | null>(null)
+
+  useEffect(() => {
+    if (!ultima) return
+    const t = setTimeout(() => setUltima(null), DESHACER_MS)
+    return () => clearTimeout(t)
+  }, [ultima])
 
   useEffect(() => {
     setCargando(true)
-    const cargar = deliberada ? cardsService.getDeliberate() : (topicIds ? cardsService.getDue(subjectIds, topicIds) : cardsService.getDue(subjectIds))
+    const cargar = deliberada
+      ? cardsService.getDeliberate()
+      : limit !== undefined
+        ? cardsService.getDue(subjectIds, topicIds, undefined, limit)
+        : (topicIds ? cardsService.getDue(subjectIds, topicIds) : cardsService.getDue(subjectIds))
     cargar
       .then(setCola)
       .catch((err) => setError(getApiErrorMessage(err)))
       .finally(() => setCargando(false))
-  }, [deliberada, subjectIds, topicIds])
+  }, [deliberada, subjectIds, topicIds, limit])
 
   const actual = cola[0] ?? null
   // Progreso dentro de la tarjeta: hechas + la actual, sobre hechas + lo que queda.
@@ -86,6 +127,7 @@ export function ReviewPage() {
     setEnviando(true)
     try {
       const actualizada = await cardsService.review(actual.cardId, grade)
+      if (grade === 'otraVez') setOtraVezEventos((prev) => [...prev, actual.cardId])
       setCola((prev) => {
         const resto = prev.slice(1)
         // "Otra vez" = fallo: la tarjeta vuelve al FINAL de la cola de hoy.
@@ -97,10 +139,39 @@ export function ReviewPage() {
         setProximoRepaso(actualizada.nextReview)
       }
       setRevelada(false)
+      setUltima(
+        actualizada.reviewLogId && actualizada.previousSchedule
+          ? { card: actual, grade, reviewLogId: actualizada.reviewLogId, previous: actualizada.previousSchedule }
+          : null,
+      )
     } catch (err) {
       setError(getApiErrorMessage(err))
     } finally {
       setEnviando(false)
+    }
+  }
+
+  // D1: deshacer. Devuelve la MISMA tarjeta al frente, sin revelar, y retrocede el progreso. Con "Otra vez" la
+  // tarjeta se había reencolado al final: se quita esa copia para no dejarla duplicada.
+  async function deshacer() {
+    if (!ultima) return
+    const { card, grade, reviewLogId, previous } = ultima
+    setError(null)
+    setUltima(null)
+    try {
+      await cardsService.undoReview(card.cardId, { reviewLogId, previous })
+      setCola((prev) => [card, ...prev.filter((c) => c.cardId !== card.cardId)])
+      if (grade !== 'otraVez') setHechas((n) => Math.max(0, n - 1))
+      else {
+        setOtraVezEventos((prev) => {
+          const i = prev.lastIndexOf(card.cardId)
+          return i < 0 ? prev : [...prev.slice(0, i), ...prev.slice(i + 1)]
+        })
+      }
+      setProximoRepaso(null)
+      setRevelada(false)
+    } catch (err) {
+      setError(getApiErrorMessage(err))
     }
   }
 
@@ -153,6 +224,16 @@ export function ReviewPage() {
           </p>
         )}
 
+        {/* D1: aviso para deshacer la última calificación (5 s). */}
+        {ultima && (
+          <p className="muted centrado-texto" role="status">
+            Calificada «{GRADE_LABEL[ultima.grade]}»{' '}
+            <button type="button" className="boton-link secundario pequeno" onClick={deshacer}>
+              Deshacer
+            </button>
+          </p>
+        )}
+
         {/* Toggle práctica deliberada (5.4a): reordena la cola por lo más fallado. */}
         <label className="check toggle-deliberada">
           <input
@@ -170,27 +251,20 @@ export function ReviewPage() {
         {cargando && <p className="muted centrado-texto">Cargando la cola de hoy…</p>}
         {error && <p className="error centrado-texto">{error}</p>}
 
+        {/* D7: pantalla final común. Con tarjetas repasadas, el resumen y la acción principal; sin ninguna,
+            cuándo vence la próxima. */}
         {!cargando && !actual && (
-          <div className="card resumen">
-            <h2>{hechas > 0 ? <><CompletedIcon className="icon" aria-hidden="true" /> Cola de hoy completada</> : <><NothingPendingIcon className="icon" aria-hidden="true" /> Nada que repasar hoy</>}</h2>
-            <p className="muted">
-              {hechas > 0
-                ? `Repasaste ${hechas} ${hechas === 1 ? 'tarjeta' : 'tarjetas'}. El espaciado hará el resto.`
-                : 'Las tarjetas nuevas y las que toque repasar hoy aparecerán aquí. Crea tarjetas desde la Biblioteca.'}
-            </p>
-            {/* B1: si hay materias en regreso, seguir con su tanda de mañana (no bloquea; es opcional). */}
-            {esGlobal && hechas > 0 && (
-              <p className="muted centrado-texto">
-                <button type="button" className="boton-link secundario pequeno" onClick={seguirConManana}>
-                  Seguir con las de mañana
-                </button>
-              </p>
-            )}
-            <div className="acciones-nota" style={{ justifyContent: 'center' }}>
-              <Link to="/" className="boton-link">Volver al tablero</Link>
-              <Link to="/biblioteca" className="boton-link secundario"><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca</Link>
-            </div>
-          </div>
+          hechas > 0 ? (
+            <ReviewFinalScreen
+              hechas={hechas}
+              conOtraVez={new Set(otraVezEventos).size}
+              aRevisar={[...new Set([...otraVezEventos, ...marcadas])]}
+              puedeAdelantar={esGlobal}
+              onAdelantar={seguirConManana}
+            />
+          ) : (
+            <ReviewEmptyScreen />
+          )
         )}
 
         {actual && (

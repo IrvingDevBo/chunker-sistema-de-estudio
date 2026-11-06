@@ -55,6 +55,12 @@ public interface ICardRepository : IRepository<Card>
         DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default);
 
     /// <summary>
+    /// D7: fechas de próximo repaso (UTC) de las tarjetas APROBADAS cuyo repaso es posterior a <paramref name="ahora"/>,
+    /// ordenadas de la más próxima a la más lejana. Mismo filtro de aprobación que la cola de repaso.
+    /// </summary>
+    Task<List<DateTime>> ListFutureReviewDatesAsync(DateTime ahora, CancellationToken ct = default);
+
+    /// <summary>
     /// Importador "Actualizar preguntas" (spec card-update-import, design D4): TODAS las tarjetas
     /// con su nota y su agenda, RASTREADAS para poder mutarlas al aplicar. La búsqueda por marcador
     /// (los 8 hex del Id) es GLOBAL y se resuelve en memoria, porque la base es chica y el marcador

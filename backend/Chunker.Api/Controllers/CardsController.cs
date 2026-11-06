@@ -35,6 +35,16 @@ public class CardsController : ControllerBase
     public async Task<ActionResult<List<PracticeCardStateDto>>> GetPracticeState(Guid noteId, CancellationToken ct) =>
         Ok(await _cards.GetPracticeStateByNoteAsync(noteId, ct));
 
+    /// <summary>
+    /// D5: lo mismo que por nota, para TODAS las notas del tema (vista por tema del mapa de tarjetas). 404 si el
+    /// tema no existe. Nunca incluye la respuesta de la tarjeta.
+    /// </summary>
+    [HttpGet("topics/{topicId:guid}/cards/practice-state")]
+    [ProducesResponseType(typeof(List<PracticeCardStateDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<PracticeCardStateDto>>> GetPracticeStateByTopic(Guid topicId, CancellationToken ct) =>
+        Ok(await _cards.GetPracticeStateByTopicAsync(topicId, ct));
+
     [HttpPost("notes/{noteId:guid}/cards")]
     [ProducesResponseType(typeof(CardDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -82,7 +92,7 @@ public class CardsController : ControllerBase
     [HttpGet("reviews/due")]
     [ProducesResponseType(typeof(List<DueCardDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DueCardDto>>> GetDue(
-        [FromQuery] string? subjects, [FromQuery] string? topics, [FromQuery] bool continueReturn, CancellationToken ct)
+        [FromQuery] string? subjects, [FromQuery] string? topics, [FromQuery] bool continueReturn, [FromQuery] int? limit, CancellationToken ct)
     {
         var ids = ParseSubjectIds(subjects);
         // `topics=A,B` (ids de tema): acota además por tema; con `subjects` es la intersección.
@@ -96,7 +106,23 @@ public class CardsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(subjects) && ids!.Count == 0)
             return Ok(new List<DueCardDto>());
 
-        return Ok(await _cards.GetDueAsync(ids, topicIds, continueReturn, ct));
+        var cola = await _cards.GetDueAsync(ids, topicIds, continueReturn, ct);
+        // D6 (flujos-diarios-completos): `limit` recorta la cola DESPUÉS de barajar (el servicio ya la entrega
+        // mezclada). Un valor <= 0 se ignora: no es un tope válido, no debe vaciar la cola.
+        return Ok(limit is > 0 ? cola.Take(limit.Value).ToList() : cola);
+    }
+
+    /// <summary>
+    /// Próximo vencimiento (pantalla final del repaso): fecha de la tarjeta aprobada más próxima y cuántas vencen
+    /// ese día local. 204 si no hay tarjetas aprobadas con agenda futura.
+    /// </summary>
+    [HttpGet("reviews/next")]
+    [ProducesResponseType(typeof(NextReviewDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<NextReviewDto>> GetNextReview(CancellationToken ct)
+    {
+        var siguiente = await _cards.GetNextReviewAsync(ct);
+        return siguiente is null ? NoContent() : Ok(siguiente);
     }
 
     /// <summary>Cuántas tocan hoy (badge del tablero). Acepta el mismo filtro `subjects` que la cola.</summary>
@@ -150,4 +176,12 @@ public class CardsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CardDto>> Review(Guid id, ReviewRequestDto dto, CancellationToken ct) =>
         Ok(await _cards.ReviewAsync(id, dto, ct));
+
+    /// <summary>Deshace la última calificación de la tarjeta (ventana de 60 s): restaura la agenda previa y borra el log.</summary>
+    [HttpPost("cards/{id:guid}/review/undo")]
+    [ProducesResponseType(typeof(CardDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CardDto>> UndoReview(Guid id, UndoReviewDto dto, CancellationToken ct) =>
+        Ok(await _cards.UndoReviewAsync(id, dto, ct));
 }

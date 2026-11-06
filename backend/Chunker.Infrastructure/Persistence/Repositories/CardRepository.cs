@@ -146,6 +146,18 @@ public class CardRepository : Repository<Card>, ICardRepository
             .OrderBy(c => c.Schedule!.NextReview)
             .ToListAsync(ct);
 
+    public async Task<List<DateTime>> ListFutureReviewDatesAsync(DateTime ahora, CancellationToken ct = default)
+    {
+        // Solo APROBADAS (retención), igual que la cola: las que siguen en práctica no tienen agenda real.
+        // La base es chica: se traen las fechas y se agrupan por día local en el servicio.
+        var fechas = await Context.ReviewSchedules
+            .AsNoTracking()
+            .Where(s => s.Card!.ApprovedAt != null && s.NextReview > ahora)
+            .Select(s => s.NextReview)
+            .ToListAsync(ct);
+        return fechas.OrderBy(f => f).ToList();
+    }
+
     public async Task<int> CountDueAsync(
         DateTime ahora, IReadOnlyCollection<Guid>? subjectIds = null, CancellationToken ct = default)
     {

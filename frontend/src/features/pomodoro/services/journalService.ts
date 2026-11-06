@@ -11,6 +11,8 @@ export interface JournalEntry {
   /** Solo en materias de Trabajo; null en Estudio. */
   goal: string | null
   achieved: boolean | null
+  /** D17: estado persistido de la sesión; 'Incompleto' se muestra como "interrumpido". */
+  status?: string | null
 }
 
 /**

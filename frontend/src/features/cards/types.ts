@@ -22,6 +22,19 @@ export interface Card {
   /** A2e (spec ai-tutor-review): la marca "revisar" está abierta (derivada: pedida y no editada después). */
   reviewRequested?: boolean
   reviewRequestedAt?: string | null
+  /** D1: solo lo trae la respuesta de calificar; se devuelve tal cual al deshacer. */
+  reviewLogId?: string | null
+  /** D1: la agenda previa a la calificación (para restaurarla al deshacer). */
+  previousSchedule?: ScheduleSnapshot | null
+}
+
+/** Espejo de ScheduleSnapshotDto: los 5 campos de la agenda SM-2 antes de calificar. */
+export interface ScheduleSnapshot {
+  interval: number
+  easeFactor: number
+  repetitions: number
+  nextReview: string
+  lastResult: string | null
 }
 
 /** Espejo de DueCardDto: tarjeta de la cola con su contexto (chunk de origen). */
@@ -65,4 +78,16 @@ export interface PracticeCardState {
   failsSinceEdit: number
   reviewRequested: boolean
   reported: boolean
+  /** D5: nivel del mapa (nombre de CardLevel) y los datos que lo explican. */
+  level?: string | null
+  hitsSinceEdit?: number
+  distinctHitDays?: number
+  lastHitAt?: string | null
+  nextReview?: string | null
+}
+
+/** Espejo de NextReviewDto (D7): cuándo vence el próximo repaso y cuántas tarjetas vencen ese día local. */
+export interface NextReview {
+  date: string
+  count: number
 }

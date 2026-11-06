@@ -24,7 +24,17 @@ public record CardDto(
     // que usa la UI; ReviewRequestedAt es la fecha cruda. Opcionales al final para no romper a quien
     // construye el DTO a mano.
     bool ReviewRequested = false,
-    DateTime? ReviewRequestedAt = null);
+    DateTime? ReviewRequestedAt = null,
+    // D1 (flujos-diarios-completos): solo los llena POST /cards/{id}/review. El frontend los devuelve al
+    // deshacer la calificación. Opcionales al final para no romper a quien construye el DTO a mano.
+    Guid? ReviewLogId = null,
+    ScheduleSnapshotDto? PreviousSchedule = null);
+
+/// <summary>Copia de los 5 campos de la agenda SM-2 de una tarjeta (para deshacer una calificación).</summary>
+public record ScheduleSnapshotDto(int Interval, double EaseFactor, int Repetitions, DateTime NextReview, string? LastResult);
+
+/// <summary>Cuerpo de <c>POST /api/cards/{id}/review/undo</c>: el log a borrar y la agenda previa a restaurar.</summary>
+public record UndoReviewDto(Guid ReviewLogId, ScheduleSnapshotDto Previous);
 
 public record CreateCardDto(string Question, string Answer, string? Metaphor = null);
 
@@ -42,7 +52,14 @@ public record PracticeCardStateDto(
     bool Approved,
     int FailsSinceEdit,
     bool ReviewRequested,
-    bool Reported);
+    bool Reported,
+    // D5 (flujos-diarios-completos): nivel del mapa (CardLevel como texto) y los datos que lo explican. Opcionales
+    // al final para no romper a quien construye el DTO a mano. Nunca incluye la respuesta.
+    string? Level = null,
+    int HitsSinceEdit = 0,
+    int DistinctHitDays = 0,
+    DateTime? LastHitAt = null,
+    DateTime? NextReview = null);
 
 public record UpdateCardDto(string Question, string Answer, string? Metaphor = null);
 
@@ -101,3 +118,9 @@ public record CreateCardBatchDto(string? NoteTitle, List<CardBatchItemDto> Cards
 
 /// <summary>Resultado del lote: la nota contenedora creada y cuántas tarjetas entraron.</summary>
 public record CardBatchResultDto(Guid NoteId, string NoteTitle, int Created);
+
+/// <summary>
+/// D7 (flujos-diarios-completos): cuándo vence el próximo repaso (<paramref name="Date"/>, instante UTC de la
+/// tarjeta aprobada más próxima) y cuántas tarjetas aprobadas vencen ESE mismo día local (<paramref name="Count"/>).
+/// </summary>
+public record NextReviewDto(DateTime Date, int Count);

@@ -39,6 +39,21 @@ public interface ICardService
     Task<CardDto> ReviewAsync(Guid id, ReviewRequestDto dto, CancellationToken ct = default);
 
     /// <summary>
+    /// D7: cuándo vence el próximo repaso y cuántas tarjetas aprobadas vencen ese día local. Null si no hay
+    /// tarjetas aprobadas con agenda futura.
+    /// </summary>
+    Task<NextReviewDto?> GetNextReviewAsync(CancellationToken ct = default);
+
+    /// <summary>D5: estado de práctica de todas las tarjetas de las notas de un tema (404 si el tema no existe).</summary>
+    Task<List<PracticeCardStateDto>> GetPracticeStateByTopicAsync(Guid topicId, CancellationToken ct = default);
+
+    /// <summary>
+    /// D1: deshace la última calificación de la tarjeta: borra su <c>ReviewLog</c> y restaura la agenda previa.
+    /// 404 si la tarjeta o el log no existen; 409 si el log es de otra tarjeta, no es el más reciente o tiene más de 60 s.
+    /// </summary>
+    Task<CardDto> UndoReviewAsync(Guid cardId, UndoReviewDto dto, CancellationToken ct = default);
+
+    /// <summary>
     /// Marca "revisar" (A2e, spec ai-tutor-review): pone o quita <c>ReviewRequestedAt</c> SIN tocar
     /// <c>UpdatedAt</c> (marcar no es editar). Editar la tarjeta cierra la marca por derivación (D6).
     /// </summary>

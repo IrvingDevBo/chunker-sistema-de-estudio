@@ -1,5 +1,6 @@
 using Chunker.Application.DTOs.Pomodoros;
 using Chunker.Application.Interfaces;
+using Chunker.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chunker.Infrastructure.Persistence.Repositories;
@@ -35,13 +36,14 @@ public class JournalRepository : IJournalRepository
                 Content = p.Journal!,
                 Goal = p.Goal,
                 Achieved = p.Achieved,
+                p.Status,
             })
             .ToListAsync(ct);
 
         return raw
             .Select(x => new JournalEntryDto(
                 x.SessionId, x.Date, x.TemaNombre, x.FocoSeg / 60,
-                x.Content, x.Goal, x.Achieved))
+                x.Content, x.Goal, x.Achieved, x.Status.ToDb()))
             .OrderByDescending(x => x.Date)
             .ToList();
     }

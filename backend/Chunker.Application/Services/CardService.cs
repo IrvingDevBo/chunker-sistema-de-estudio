@@ -284,18 +284,72 @@ public class CardService : ICardService
 
         var ahora = DateTime.UtcNow;
 
+        // D1: copia de la agenda ANTES de que Apply la modifique, para poder deshacer.
+        var previa = new ScheduleSnapshotDto(
+            card.Schedule.Interval, card.Schedule.EaseFactor, card.Schedule.Repetitions,
+            card.Schedule.NextReview, card.Schedule.LastResult);
+
         // 1) El algoritmo puro recalcula la agenda…
         Sm2Scheduler.Apply(card.Schedule, calificacion, ahora);
         _schedules.Update(card.Schedule);
 
         // 2) …y el hecho queda en el historial (materia prima de FSRS en v2).
-        await _logs.AddAsync(new ReviewLog
+        var log = new ReviewLog
         {
             Id = Guid.NewGuid(),
             CardId = card.Id,
             Date = ahora,
             Grade = Sm2Scheduler.Serialize(calificacion)
-        }, ct);
+        };
+        await _logs.AddAsync(log, ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        return ToDto(card) with { ReviewLogId = log.Id, PreviousSchedule = previa };
+    }
+
+    public async Task<NextReviewDto?> GetNextReviewAsync(CancellationToken ct = default)
+    {
+        var fechas = await _cards.ListFutureReviewDatesAsync(DateTime.UtcNow, ct);
+        if (fechas.Count == 0) return null;
+
+        // "Ese mismo día" es el día LOCAL del usuario, no el UTC (la base guarda UTC).
+        var diaLocal = LocalDay.Today(fechas[0]);
+        var mismoDia = fechas.Count(f => LocalDay.Today(f) == diaLocal);
+        return new NextReviewDto(DateTime.SpecifyKind(fechas[0], DateTimeKind.Utc), mismoDia);
+    }
+
+    /// <summary>D1: ventana en la que se puede deshacer una calificación.</summary>
+    private static readonly TimeSpan VentanaDeshacer = TimeSpan.FromSeconds(60);
+
+    public async Task<CardDto> UndoReviewAsync(Guid cardId, UndoReviewDto dto, CancellationToken ct = default)
+    {
+        var card = await _cards.GetWithScheduleAsync(cardId, ct)
+            ?? throw new NotFoundException("Tarjeta", cardId);
+        if (card.Schedule is null)
+            throw new NotFoundException("La tarjeta no tiene agenda de repaso.");
+
+        var log = await _logs.GetByIdAsync(dto.ReviewLogId, ct)
+            ?? throw new NotFoundException("Calificación", dto.ReviewLogId);
+
+        if (log.CardId != cardId)
+            throw new ConflictException("Esa calificación no pertenece a la tarjeta.");
+
+        // Solo se deshace la ÚLTIMA: si hubo otra después, la agenda previa ya no es la que corresponde.
+        var logsDeLaTarjeta = await _logs.ListAsync(l => l.CardId == cardId, ct);
+        if (logsDeLaTarjeta.OrderByDescending(l => l.Date).First().Id != log.Id)
+            throw new ConflictException("Solo se puede deshacer la última calificación de la tarjeta.");
+
+        if (DateTime.UtcNow - log.Date > VentanaDeshacer)
+            throw new ConflictException("Pasó demasiado tiempo para deshacer esta calificación.");
+
+        var previa = dto.Previous;
+        card.Schedule.Interval = previa.Interval;
+        card.Schedule.EaseFactor = previa.EaseFactor;
+        card.Schedule.Repetitions = previa.Repetitions;
+        card.Schedule.NextReview = previa.NextReview;
+        card.Schedule.LastResult = previa.LastResult;
+        _schedules.Update(card.Schedule);
+        _logs.Remove(log);
 
         await _unitOfWork.SaveChangesAsync(ct);
         return ToDto(card);
@@ -320,8 +374,23 @@ public class CardService : ICardService
         if (!await _notes.ExistsAsync(noteId, ct))
             throw new NotFoundException("Nota", noteId);
 
-        var cards = await _cards.ListByNoteAsync(noteId, ct);
+        return await BuildPracticeStateAsync(await _cards.ListByNoteAsync(noteId, ct), ct);
+    }
 
+    public async Task<List<PracticeCardStateDto>> GetPracticeStateByTopicAsync(Guid topicId, CancellationToken ct = default)
+    {
+        if (!await _topics.ExistsAsync(topicId, ct))
+            throw new NotFoundException("Tema", topicId);
+
+        return await BuildPracticeStateAsync(await _cards.ListByTopicWithScheduleTrackedAsync(topicId, ct), ct);
+    }
+
+    /// <summary>
+    /// Arma el estado de práctica de un conjunto de tarjetas (por nota o por tema): fallas, marcas y, desde D5, el nivel del
+    /// mapa con los datos que lo explican. Los eventos (fallas y aciertos) se traen en lote, sin N+1.
+    /// </summary>
+    private async Task<List<PracticeCardStateDto>> BuildPracticeStateAsync(List<Card> cards, CancellationToken ct)
+    {
         // Fallas desde la edición (umbral 1 = todas las que tienen al menos una falla) y marcas de
         // problema abiertas: se traen una vez y se cruzan por id (la base es chica).
         var fallas = (await _study.GetCardsFailedSinceEditAsync(1, ct))
@@ -330,14 +399,29 @@ public class CardService : ICardService
             .Where(m => m.CardUpdatedAt is null || m.CardUpdatedAt <= m.FlaggedAt)
             .Select(m => m.CardId)
             .ToHashSet();
+        var aciertos = await _study.GetHitDatesSinceEditAsync(cards.Select(c => c.Id).ToList(), ct);
+        var ahora = DateTime.UtcNow;
 
         return cards.Select(c =>
         {
             var fallasDesdeEdicion = fallas.GetValueOrDefault(c.Id, 0);
             // "Reportada" = aparece en el panel: marca de problema abierta O 3+ fallas desde la edición.
             var reportada = problemasAbiertos.Contains(c.Id) || fallasDesdeEdicion >= 3;
+            var fechas = aciertos.GetValueOrDefault(c.Id) ?? new List<DateTime>();
+            var aprobada = c.ApprovedAt is not null;
+            // MISMO criterio que la cola reviews/due: aprobada y con el repaso ya vencido.
+            var vencida = aprobada && c.Schedule is not null && c.Schedule.NextReview <= ahora;
+            var nivel = CardLevelCalculator.Compute(
+                new CardLevelInput(aprobada, vencida, fallasDesdeEdicion, fechas), ahora, TimeZoneInfo.Local);
+            var diasDistintos = fechas
+                .Select(f => LocalDay.Today(f))
+                .Distinct()
+                .Count();
             return new PracticeCardStateDto(
-                c.Id, c.Question, c.ApprovedAt is not null, fallasDesdeEdicion, c.IsReviewRequestOpen, reportada);
+                c.Id, c.Question, aprobada, fallasDesdeEdicion, c.IsReviewRequestOpen, reportada,
+                nivel.ToString(), fechas.Count, diasDistintos,
+                fechas.Count > 0 ? DateTime.SpecifyKind(fechas.Max(), DateTimeKind.Utc) : null,
+                c.Schedule is null ? null : DateTime.SpecifyKind(c.Schedule.NextReview, DateTimeKind.Utc));
         }).ToList();
     }
 

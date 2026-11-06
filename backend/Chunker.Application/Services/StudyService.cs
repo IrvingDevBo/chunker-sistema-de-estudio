@@ -182,6 +182,18 @@ public class StudyService : IStudyService
         var marcas = await _study.GetProblemFlagsAsync(ct);
         var porFallas = (await _study.GetCardsFailedSinceEditAsync(FailThreshold, ct))
             .ToDictionary(f => f.CardId);
+        // D3: la marca "revisar" del repaso también reporta la tarjeta (se cierra al editarla).
+        var porRevisar = (await _study.GetOpenReviewRequestsAsync(ct)).ToDictionary(r => r.CardId);
+
+        // Origins: sin duplicados y en el orden Round, ReviewFlag, Fails.
+        List<string> Origenes(bool ronda, Guid cardId)
+        {
+            var lista = new List<string>();
+            if (ronda) lista.Add("Round");
+            if (porRevisar.ContainsKey(cardId)) lista.Add("ReviewFlag");
+            if (porFallas.ContainsKey(cardId)) lista.Add("Fails");
+            return lista;
+        }
 
         var reportadas = marcas
             // AQUÍ está la política: una marca sigue ABIERTA mientras la tarjeta
@@ -195,6 +207,7 @@ public class StudyService : IStudyService
             .Select(g =>
             {
                 var ultima = g.OrderByDescending(m => m.FlaggedAt).First();
+                DateTime? fechaRevisar = porRevisar.TryGetValue(g.Key, out var rv) ? rv.RequestedAt : null;
                 return new ReportedCardDto(
                     g.Key,
                     ultima.Question,
@@ -209,23 +222,41 @@ public class StudyService : IStudyService
                         .OrderByDescending(m => m.FlaggedAt)
                         .Select(m => m.Remark!)
                         .ToList(),
-                    ultima.FlaggedAt,
+                    // La fecha más reciente entre las fuentes.
+                    fechaRevisar is not null && fechaRevisar > ultima.FlaggedAt ? fechaRevisar.Value : ultima.FlaggedAt,
                     // Si además acumuló 3 fallas desde la edición, se marca el motivo "falló 3 veces".
-                    porFallas.ContainsKey(g.Key));
+                    porFallas.ContainsKey(g.Key),
+                    Origenes(true, g.Key));
             })
             .ToList();
 
-        // Tarjetas que SOLO llegan por fallas (no tienen marca de problema abierta): una fila nueva
-        // con el motivo "falló 3 veces", sin avisos ni observaciones.
+        // Tarjetas que llegan SOLO por la marca "revisar" y/o por fallas (sin marca de problema abierta):
+        // una fila por tarjeta, sin avisos ni observaciones.
         var yaListadas = reportadas.Select(r => r.CardId).ToHashSet();
-        var soloFallas = porFallas.Values
-            .Where(f => !yaListadas.Contains(f.CardId))
-            .Select(f => new ReportedCardDto(
-                f.CardId, f.Question, f.NoteId, f.TopicName, f.SubjectName, f.SubjectId, f.TopicId,
-                false, false, new List<string>(), f.LastFailAt, FailedThreeTimes: true));
+        var otras = porRevisar.Keys.Concat(porFallas.Keys).Distinct()
+            .Where(id => !yaListadas.Contains(id))
+            .Select(id =>
+            {
+                var rv = porRevisar.GetValueOrDefault(id);
+                var fl = porFallas.GetValueOrDefault(id);
+                var fechas = new List<DateTime>();
+                if (rv is not null) fechas.Add(rv.RequestedAt);
+                if (fl is not null) fechas.Add(fl.LastFailAt);
+                return new ReportedCardDto(
+                    id,
+                    rv?.Question ?? fl!.Question,
+                    rv?.NoteId ?? fl!.NoteId,
+                    rv?.TopicName ?? fl!.TopicName,
+                    rv?.SubjectName ?? fl!.SubjectName,
+                    rv?.SubjectId ?? fl!.SubjectId,
+                    rv?.TopicId ?? fl!.TopicId,
+                    false, false, new List<string>(), fechas.Max(),
+                    FailedThreeTimes: fl is not null,
+                    Origins: Origenes(false, id));
+            });
 
         return reportadas
-            .Concat(soloFallas)
+            .Concat(otras)
             .OrderByDescending(t => t.LastFlaggedAt)
             .ToList();
     }

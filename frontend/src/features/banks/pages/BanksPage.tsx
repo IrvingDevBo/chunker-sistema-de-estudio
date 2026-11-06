@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
+import { CopyForAiGuide } from '../../../shared/components/CopyForAiGuide'
 import { WhyBox } from '../../../shared/components/WhyBox'
+import { CardUpdateImport } from '../../import/components/CardUpdateImport'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { subjectsService } from '../../subjects/services/subjectsService'
 import type { Subject } from '../../subjects/types'
@@ -39,24 +41,6 @@ export function BanksPage() {
   const [senales, setSenales] = useState<MasterySignals | null>(null)
   // Fase 11.3: lo que marqué como malo durante una ronda y aún no he arreglado.
   const [reportadas, setReportadas] = useState<TarjetaReportada[]>([])
-  // A2c (spec ai-tutor-review): "Revisar con IA" sobre las reportadas, con el prompt de selección.
-  const [reportadasCopiado, setReportadasCopiado] = useState(false)
-
-  async function revisarReportadasConIa() {
-    setError(null)
-    try {
-      const { prompt } = await tutorReviewService.forSelection(reportadas.map((t) => t.cardId))
-      const copiadoOk = await copiarAlPortapapeles(prompt)
-      if (!copiadoOk) {
-        setError('No se pudo copiar al portapapeles.')
-        return
-      }
-      setReportadasCopiado(true)
-      setTimeout(() => setReportadasCopiado(false), 2000)
-    } catch (e) {
-      setError(getApiErrorMessage(e))
-    }
-  }
 
   useEffect(() => {
     subjectsService.getAll().then(setSubjects).catch((e) => setError(getApiErrorMessage(e)))
@@ -223,25 +207,32 @@ export function BanksPage() {
             </p>
             {/* A2c: revisar las reportadas con la IA (prompt de selección). Ya no hace falta una
                 pantalla propia para partir una tarjeta: se parte con ^nueva-de desde el importador. */}
-            <div className="acciones-nota">
-              <button type="button" className="secundario pequeno" onClick={revisarReportadasConIa}>
-                {reportadasCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Revisar con IA</>}
-              </button>
-            </div>
+            {/* A2c + D12: "Revisar con IA" sobre las reportadas, con la guía de lo que sigue y el área para pegar. */}
+            <CopyForAiGuide
+              buttonLabel="Revisar con IA"
+              buildText={async () => (await tutorReviewService.forSelection(reportadas.map((t) => t.cardId))).prompt}
+            >
+              <CardUpdateImport
+                context={{ kind: 'selection' }}
+                onApplied={() => { studyService.getTarjetasReportadas().then(setReportadas).catch(() => {}) }}
+              />
+            </CopyForAiGuide>
             <ul className="senal-lista">
               {reportadas.map((t) => (
                 <li key={t.cardId}>
                   {/* Enlace PROFUNDO hasta la tarjeta: un banco cargado por lote
                       es UNA nota con decenas de tarjetas, así que llegar solo al
                       tema cambiaría un problema de búsqueda por otro. */}
-                  <Link to={`/biblioteca?subject=${t.subjectId}&topic=${t.topicId}&note=${t.noteId}&card=${t.cardId}`}>
+                  <Link to={`/biblioteca?subject=${t.subjectId}&topic=${t.topicId}&note=${t.noteId}&card=${t.cardId}&returnTo=%2Fbancos&reported=1`}>
                     <strong>{t.question.length > 90 ? `${t.question.slice(0, 90)}…` : t.question}</strong>
                   </Link>
                   <span className="muted"> · {t.subjectName} / {t.topicName}</span>
                   <div>
                     {t.questionProblem && <span className="chip"><QuestionIcon className="icon" aria-hidden="true" /> pregunta</span>}{' '}
                     {t.metaphorProblem && <span className="chip"><MetaphorIcon className="icon" aria-hidden="true" /> metáfora</span>}{' '}
-                    {t.failedThreeTimes && <span className="chip"><WarningIcon className="icon" aria-hidden="true" /> falló 3 veces</span>}
+                    {t.origins?.includes('Round') && <span className="chip"><span aria-hidden="true">⚠️</span> Marcada en práctica</span>}{' '}
+                    {t.origins?.includes('ReviewFlag') && <span className="chip"><span aria-hidden="true">🔁</span> Marcada para revisar</span>}{' '}
+                    {t.origins?.includes('Fails') && <span className="chip"><span aria-hidden="true">📉</span> Falló 3 veces</span>}
                   </div>
                   {t.remarks.map((o, i) => (
                     <p key={i} className="muted"><PendingIcon className="icon" aria-hidden="true" /> {o}</p>

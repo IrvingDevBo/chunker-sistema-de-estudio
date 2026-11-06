@@ -1,5 +1,5 @@
 import { axiosClient } from '../../../shared/api/axiosClient'
-import type { Grade, Card, DueCard, PracticeCardState } from '../types'
+import type { Grade, Card, DueCard, NextReview, PracticeCardState, ScheduleSnapshot } from '../types'
 
 export const cardsService = {
   getByNote: async (noteId: string): Promise<Card[]> => {
@@ -51,13 +51,13 @@ export const cardsService = {
    * (D4/D7 de ui-hub-repaso-y-mezclas: lanzar una mezcla o "Repasar esta
    * materia" es el mismo filtro, solo cambia cuántas materias entran).
    */
-  getDue: async (subjectIds?: string[], topicIds?: string[], continueReturn?: boolean): Promise<DueCard[]> => {
+  getDue: async (subjectIds?: string[], topicIds?: string[], continueReturn?: boolean, limit?: number): Promise<DueCard[]> => {
     const subjects = subjectIds && subjectIds.length > 0 ? subjectIds.join(',') : undefined
     // Cierre guiado de ronda: `topics` acota además por tema (intersección con materias en el backend).
     const topics = topicIds && topicIds.length > 0 ? topicIds.join(',') : undefined
     // B1 (regreso escalonado): continueReturn pide la tanda SIGUIENTE de las materias en regreso.
     const res = await axiosClient.get<DueCard[]>('/reviews/due', {
-      params: { subjects, topics, continueReturn: continueReturn || undefined },
+      params: { subjects, topics, continueReturn: continueReturn || undefined, limit },
     })
     return res.data
   },
@@ -66,6 +66,12 @@ export const cardsService = {
   getDeliberate: async (): Promise<DueCard[]> => {
     const res = await axiosClient.get<DueCard[]>('/reviews/deliberate')
     return res.data
+  },
+
+  /** D7: próximo vencimiento (fecha y cuántas vencen ese día). null si no hay tarjetas aprobadas con agenda futura. */
+  getNext: async (): Promise<NextReview | null> => {
+    const res = await axiosClient.get<NextReview>('/reviews/next')
+    return res.status === 204 || !res.data ? null : res.data
   },
 
   getDueCount: async (): Promise<number> => {
@@ -80,11 +86,26 @@ export const cardsService = {
   },
 
   /**
+   * D1: deshace la última calificación (ventana de 60 s en el servidor). Borra el log y restaura la agenda
+   * previa que devolvió `review`. 409 si ya no se puede.
+   */
+  undoReview: async (cardId: string, body: { reviewLogId: string; previous: ScheduleSnapshot }): Promise<Card> => {
+    const res = await axiosClient.post<Card>(`/cards/${cardId}/review/undo`, body)
+    return res.data
+  },
+
+  /**
    * Marca "revisar" (A2e, spec ai-tutor-review): pone o quita la marca. NO toca la agenda ni la
    * calificación; el backend tampoco toca UpdatedAt (marcar no es editar).
    */
   setReviewRequest: async (cardId: string, requested: boolean): Promise<Card> => {
     const res = await axiosClient.put<Card>(`/cards/${cardId}/review-request`, { requested })
+    return res.data
+  },
+
+  /** D5: estado por tarjeta de TODAS las notas de un tema (vista por tema del mapa, SIN la respuesta). */
+  getPracticeStateByTopic: async (topicId: string): Promise<PracticeCardState[]> => {
+    const res = await axiosClient.get<PracticeCardState[]>(`/topics/${topicId}/cards/practice-state`)
     return res.data
   },
 

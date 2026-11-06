@@ -1,5 +1,6 @@
 using Chunker.Application.DTOs.Study;
 using Chunker.Application.Interfaces;
+using Chunker.Application.Services;
 using Chunker.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -176,6 +177,64 @@ public class StudyRepository : IStudyRepository
                 x.QuestionFlagged, x.MetaphorFlagged, x.Remark, x.FlaggedAt))
             .ToList();
 
+    public async Task<Dictionary<Guid, List<DateTime>>> GetHitDatesSinceEditAsync(
+        IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default)
+    {
+        var ids = cardIds.ToList();
+        var resultado = ids.ToDictionary(id => id, _ => new List<DateTime>());
+        if (ids.Count == 0) return resultado;
+
+        // Aciertos de ronda: "fue bien" posterior a la última edición de SU tarjeta (o a su creación).
+        var deRonda = await _context.RoundAnswers
+            .AsNoTracking()
+            .Where(r => r.Result == RoundResult.Correct)
+            .Where(r => r.CardId != null && ids.Contains(r.CardId.Value))
+            .Where(r => r.CreatedAt > (r.Card!.UpdatedAt ?? r.Card.CreatedAt))
+            .Select(r => new { CardId = r.CardId!.Value, Date = r.CreatedAt })
+            .ToListAsync(ct);
+
+        // Aciertos del repaso: "dificil" | "bien" | "facil", con el mismo corte. Se compara con lo que produce
+        // Sm2Scheduler.Serialize (camelCase), no con literales inventados.
+        var aciertos = new[] { Grade.Hard, Grade.Good, Grade.Easy }.Select(Sm2Scheduler.Serialize).ToList();
+        var deRepaso = await _context.ReviewLogs
+            .AsNoTracking()
+            .Where(l => ids.Contains(l.CardId) && aciertos.Contains(l.Grade))
+            .Where(l => l.Date > (l.Card!.UpdatedAt ?? l.Card.CreatedAt))
+            .Select(l => new { l.CardId, Date = l.Date })
+            .ToListAsync(ct);
+
+        foreach (var x in deRonda) resultado[x.CardId].Add(x.Date);
+        foreach (var x in deRepaso) resultado[x.CardId].Add(x.Date);
+        return resultado;
+    }
+
+    public async Task<List<ReviewRequestFlag>> GetOpenReviewRequestsAsync(CancellationToken ct = default)
+    {
+        // Marca "revisar" abierta = pedida y sin edición posterior (misma regla que Card.IsReviewRequestOpen,
+        // expresada en SQL porque la propiedad derivada no se traduce).
+        var filas = await _context.Cards
+            .AsNoTracking()
+            .Where(c => c.ReviewRequestedAt != null && (c.UpdatedAt == null || c.UpdatedAt <= c.ReviewRequestedAt))
+            .Where(c => c.Note != null)
+            .Select(c => new
+            {
+                CardId = c.Id,
+                c.Question,
+                c.NoteId,
+                c.Note!.TopicId,
+                TopicName = c.Note.Topic!.Name,
+                c.Note.Topic.SubjectId,
+                SubjectName = c.Note.Topic.Subject!.Name,
+                RequestedAt = c.ReviewRequestedAt!.Value,
+            })
+            .ToListAsync(ct);
+
+        return filas
+            .Select(x => new ReviewRequestFlag(
+                x.CardId, x.Question, x.NoteId, x.TopicId, x.TopicName, x.SubjectId, x.SubjectName, x.RequestedAt))
+            .ToList();
+    }
+
     public async Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default)
     {
         // Respuestas "fallé" posteriores a la última edición de SU tarjeta (o a su creación si nunca
@@ -199,7 +258,29 @@ public class StudyRepository : IStudyRepository
             })
             .ToListAsync(ct);
 
-        return fallas
+        // D2 (flujos-diarios-completos): los "otraVez" del repaso también son fallas. Mismo corte: posteriores
+        // a la última edición de la tarjeta (o a su creación). Se compara con lo que produce
+        // Sm2Scheduler.Serialize (camelCase), no con un literal inventado.
+        var otraVez = Sm2Scheduler.Serialize(Grade.Again);
+        var fallasRepaso = await _context.ReviewLogs
+            .AsNoTracking()
+            .Where(l => l.Grade == otraVez)
+            .Where(l => l.Card!.Note != null)
+            .Where(l => l.Date > (l.Card!.UpdatedAt ?? l.Card.CreatedAt))
+            .Select(l => new
+            {
+                CardId = l.CardId,
+                Question = l.Card!.Question,
+                l.Card.NoteId,
+                l.Card.Note!.TopicId,
+                TopicName = l.Card.Note.Topic!.Name,
+                l.Card.Note.Topic.SubjectId,
+                SubjectName = l.Card.Note.Topic.Subject!.Name,
+                CreatedAt = l.Date,
+            })
+            .ToListAsync(ct);
+
+        return fallas.Concat(fallasRepaso)
             .GroupBy(x => x.CardId)
             .Where(g => g.Count() >= threshold)
             .Select(g =>

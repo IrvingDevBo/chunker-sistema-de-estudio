@@ -53,4 +53,6 @@ export interface TarjetaReportada {
   lastFlaggedAt: string
   /** A2h (spec ai-tutor-review): la tarjeta falló 3+ veces desde su última edición ("falló 3 veces"). */
   failedThreeTimes?: boolean
+  /** D3: de dónde viene el reporte, en este orden: 'Round' | 'ReviewFlag' | 'Fails'. */
+  origins?: string[]
 }

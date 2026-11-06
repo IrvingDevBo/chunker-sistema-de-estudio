@@ -18,4 +18,7 @@ public record JournalEntryDto(
     int FocusMinutes,
     string Content,
     string? Goal,
-    bool? Achieved);
+    bool? Achieved,
+    // D17 (flujos-diarios-completos): estado persistido de la sesión ("Completo" | "Incompleto"). La UI marca
+    // "interrumpido" cuando es "Incompleto". Opcional al final para no romper a quien construye el DTO a mano.
+    string? Status = null);

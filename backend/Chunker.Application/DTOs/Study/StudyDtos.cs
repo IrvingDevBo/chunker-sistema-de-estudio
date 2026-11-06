@@ -88,4 +88,8 @@ public record ReportedCardDto(
     DateTime LastFlaggedAt,
     // A2h (spec ai-tutor-review): la tarjeta falló 3+ veces desde su última edición. Opcional al final
     // para no romper a quien construye el DTO a mano; motivo "falló 3 veces" en la UI.
-    bool FailedThreeTimes = false);
+    bool FailedThreeTimes = false,
+    // D3 (flujos-diarios-completos): de dónde viene el reporte. Valores congelados en inglés, sin duplicados y
+    // en este orden: "Round" (marca de problema en práctica), "ReviewFlag" (marca "revisar" abierta), "Fails"
+    // (3+ fallas desde la edición). Opcional al final para no romper a quien construye el DTO a mano.
+    List<string>? Origins = null);

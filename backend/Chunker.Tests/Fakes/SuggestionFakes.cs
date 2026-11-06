@@ -19,6 +19,9 @@ namespace Chunker.Tests.Fakes;
 /// como "cola due" exactamente las tarjetas que el test sembró.</summary>
 public class FakeCardRepositoryParaSugerencias : FakeRepository<Card>, ICardRepository
 {
+    public Task<List<DateTime>> ListFutureReviewDatesAsync(DateTime ahora, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
     public Task<Card?> GetWithScheduleAsync(Guid id, CancellationToken ct = default)
         => throw new NotSupportedException();
 
@@ -106,6 +109,12 @@ public class FakeStudyRepositoryParaSugerencias : IStudyRepository
         => throw new NotSupportedException();
 
     public Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<List<ReviewRequestFlag>> GetOpenReviewRequestsAsync(CancellationToken ct = default)
+        => throw new NotSupportedException();
+
+    public Task<Dictionary<Guid, List<DateTime>>> GetHitDatesSinceEditAsync(IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default)
         => throw new NotSupportedException();
 }
 

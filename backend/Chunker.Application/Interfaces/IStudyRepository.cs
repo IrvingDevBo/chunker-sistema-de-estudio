@@ -61,12 +61,29 @@ public interface IStudyRepository
     /// "fecha de la ronda" que menciona el diseño.
     /// </summary>
     Task<List<CardFailCount>> GetCardsFailedSinceEditAsync(int threshold, CancellationToken ct = default);
+
+    /// <summary>
+    /// D3: tarjetas con la marca "revisar" ABIERTA (<c>ReviewRequestedAt</c> sin edición posterior). Misma
+    /// proyección de contexto que <see cref="CardFailCount"/>, con la fecha de la marca.
+    /// </summary>
+    Task<List<ReviewRequestFlag>> GetOpenReviewRequestsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// D5: aciertos de un conjunto de tarjetas desde su última edición (o su creación), en UN lote (sin N+1).
+    /// Acierto = "fue bien" de ronda o "dificil" | "bien" | "facil" del repaso (D2). Devuelve fecha UTC por tarjeta.
+    /// </summary>
+    Task<Dictionary<Guid, List<DateTime>>> GetHitDatesSinceEditAsync(IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default);
 }
 
 /// <summary>Tarjeta que acumuló fallas desde su última edición, con su contexto (A2h).</summary>
 public record CardFailCount(
     Guid CardId, string Question, Guid NoteId, Guid TopicId, string TopicName,
     Guid SubjectId, string SubjectName, int MissedSinceEdit, DateTime LastFailAt);
+
+/// <summary>Una tarjeta con la marca "revisar" abierta, con el contexto que muestra el panel de reportadas.</summary>
+public record ReviewRequestFlag(
+    Guid CardId, string Question, Guid NoteId, Guid TopicId, string TopicName,
+    Guid SubjectId, string SubjectName, DateTime RequestedAt);
 
 /// <summary>Proyección de una nota huérfana de tarjetas (Fase 11.1).</summary>
 public record NoteWithoutCards(
