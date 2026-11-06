@@ -180,6 +180,13 @@ Restricciones: sin migraciones de BD, sin librerías nuevas, `CONTRATO-PUENTE.md
 
 - Antes de codificar los grupos 4 en adelante, se publica UN artefacto (mockup HTML estático, plan B de `panel-variantes-en-vivo`) con: tablero (5 situaciones), pantallas finales (pomodoro, ronda con y sin fallas, repaso con fallas, repaso vacío), mapa de tarjetas con leyenda, guía tras copiar y "Más" agrupado. Parar para la aprobación de Irving. Si algo cambia, `/opsx:update`.
 
+### D20. Resolver un pendiente limpia el estado guardado
+
+- Hallazgo N1 de `medicion.md`. Hoy `StudyPage` pasa a `PendingClosurePhase` un `onResuelto={() => setPendiente(null)}` que no toca el estado guardado: si al montar había un estado local `pausado` y el servidor devolvió `PendienteDeCierre`, tras resolver reaparecía "PAUSADO · Reanudar" de una sesión ya cerrada. `reanudar`, `terminarEmergencia` y `terminarConflicto` sí llaman a `timer.salir()`; esta ruta de entrada era la única que no.
+- Cambio: `onResuelto` llama a `timer.salir()` y después a `setPendiente(null)`, **solo si** `estado?.sessionId === pendiente.id`. Cubre las tres vías (`cerrarSinNota`, `completarConNota`, `completarConBitacora`).
+- **Trampa:** si el estado guardado es de otra sesión, no se borra.
+- La verificación en vivo solo reprodujo "Cerrar sin nota"; "Crear la nota" y la bitácora de Trabajo se confirmaron por lectura de código y quedan cubiertas por el test de 9.5.
+
 ## Textos del mapa de tarjetas (literales)
 
 | Nivel | Marca | Etiqueta | Explicación al pasar el puntero |

@@ -27,6 +27,7 @@ Antes de usar Chunker a diario faltan los flujos que el change `quitar-friccione
 - C13: "Atrás" del navegador durante el pomodoro = pausa.
 - B4: vocabulario. "Pantalla final" para el final de toda sesión; "cierre" solo para el de Trabajo.
 - C5/C6/C11: un parámetro de regreso nuevo (`returnTo`, hoy no existe) validado como ruta interna. "Volver" desde crear tarjetas, "Guardar y siguiente" en reportadas y los recordatorios con destino.
+- N1 (hallazgo de la medición): resolver un pomodoro pendiente borra el estado guardado; antes reaparecía una pausa fantasma de una sesión ya cerrada.
 
 **Proceso:** medición "antes" de T1–T15 (escritorio) + revisión heurística de Nielsen al inicio; medición "después" y documentación al final.
 

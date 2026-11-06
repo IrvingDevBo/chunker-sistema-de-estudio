@@ -2,16 +2,16 @@
 
 Reglas para todas las tareas:
 - Cada slice: primero el test en ROJO (correrlo y ver que falla por la razón esperada), luego el código en VERDE. xUnit en `backend/Chunker.Tests`; Vitest + Testing Library junto al componente (`*.test.tsx`). Títulos de tests en español.
-- Los nombres, rutas, firmas y textos visibles están fijados en `design.md` (D1–D19 y "Textos del mapa"). Copiarlos tal cual. Si algo no coincide con el código real, PARAR y avisar; no improvisar.
+- Los nombres, rutas, firmas y textos visibles están fijados en `design.md` (D1–D20 y "Textos del mapa"). Copiarlos tal cual. Si algo no coincide con el código real, PARAR y avisar; no improvisar.
 - DTOs: campos nuevos SOLO como parámetros opcionales al final.
 - Comandos: backend `dotnet test backend/Chunker.Tests`; frontend `npm test` dentro de `frontend/`.
 - Datos de prueba con prefijo `[TEST]` y emails `*@test.local`, siempre en una BD aislada. Nunca tocar `C:\chunker\chunker.db`, `test@test.com` ni la materia "Aprender a aprender".
 
 ## 1. Línea base (PARADA al final)
 
-- [ ] 1.1 Levantar el backend en `http://localhost:5226` con una BD temporal (cadena de conexión a un `.db` en la carpeta temporal) y el frontend apuntando a ese backend; sembrar los datos `[TEST]` de SUGERENCIAS-FLUJOS.md §0.1 (materia de Estudio y de Trabajo con 3+ temas, temas en práctica y aprobados, 10+ tarjetas vencidas hoy y otras para otro día, una nota sin tarjetas de hace 2–3 días, una tarjeta marcada en ronda, otra con 3 "fallé", un plan de hoy con 1–3 ítems, una mezcla guardada). Verificar: el tablero muestra las materias `[TEST]`, el contador de repasos y el plan de hoy.
-- [ ] 1.2 Medir T1–T15 en escritorio (clics, teclas de control, pantallas, decisiones, fricción útil o inútil, hallazgos) y probar en vivo "pausar el foco, cerrar la pestaña más que el límite de pausa y volver → aparece el pendiente". Verificar: tabla "antes" en `openspec/changes/flujos-diarios-completos/medicion.md`, con una fila por tarea y el resultado de la prueba de pausa.
-- [ ] 1.3 Revisión heurística breve (10 de Nielsen) del tablero, `/estudiar` (cada fase), `/mezclas`, `/repaso-espaciado`, `/practicar`, la pantalla final de ronda, `/biblioteca` y `/bancos`; anotar solo las heurísticas que fallan, con su descripción. Listar los hallazgos nuevos. Verificar: secciones "Heurísticas" y "Hallazgos" en `medicion.md`. PARAR: Irving decide qué hallazgo entra y cuál va a `BACKLOG.md`.
+- [x] 1.1 Levantar el backend en `http://localhost:5226` con una BD temporal (cadena de conexión a un `.db` en la carpeta temporal) y el frontend apuntando a ese backend; sembrar los datos `[TEST]` de SUGERENCIAS-FLUJOS.md §0.1 (materia de Estudio y de Trabajo con 3+ temas, temas en práctica y aprobados, 10+ tarjetas vencidas hoy y otras para otro día, una nota sin tarjetas de hace 2–3 días, una tarjeta marcada en ronda, otra con 3 "fallé", un plan de hoy con 1–3 ítems, una mezcla guardada). Verificar: el tablero muestra las materias `[TEST]`, el contador de repasos y el plan de hoy.
+- [x] 1.2 Medir T1–T15 en escritorio (clics, teclas de control, pantallas, decisiones, fricción útil o inútil, hallazgos) y probar en vivo "pausar el foco, cerrar la pestaña más que el límite de pausa y volver → aparece el pendiente". Verificar: tabla "antes" en `openspec/changes/flujos-diarios-completos/medicion.md`, con una fila por tarea y el resultado de la prueba de pausa.
+- [x] 1.3 Revisión heurística breve (10 de Nielsen) del tablero, `/estudiar` (cada fase), `/mezclas`, `/repaso-espaciado`, `/practicar`, la pantalla final de ronda, `/biblioteca` y `/bancos`; anotar solo las heurísticas que fallan, con su descripción. Listar los hallazgos nuevos. Verificar: secciones "Heurísticas" y "Hallazgos" en `medicion.md`. PARAR: Irving decide qué hallazgo entra y cuál va a `BACKLOG.md`.
 
 ## 2. Estados: fallas, "revisar", deshacer y registro
 
@@ -79,12 +79,14 @@ Reglas para todas las tareas:
 - [ ] 8.3 Test en rojo (`CopyForAiGuide.test.tsx`, con `copiarAlPortapapeles` simulado): tras pulsar, se ven `Copiado ✓`, los 4 pasos literales en orden, los `children` y un `<details>` cerrado cuyo `<pre>` tiene el texto exacto y cuyo resumen dice `Ver lo que se copió ({n} caracteres)`; si la copia falla, no aparecen los pasos (D12). Verificar: falla.
 - [ ] 8.4 Crear `CopyForAiGuide.tsx` y usarlo en `RoundReviewWithAi`, `NoteDetail`, el panel de `BanksPage` y el final del repaso (D12). Verificar: 8.3 pasa y los tests existentes de esas pantallas siguen en verde.
 
-## 9. Pomodoro: "Atrás" y la pestaña
+## 9. Pomodoro: "Atrás", la pestaña y el estado tras un pendiente
 
 - [ ] 9.1 Test en rojo (`StudyPage`): con el foco en curso, disparar `popstate` deja el bloque en pausa y muestra la pantalla de pausa; en la fase de notas, `popstate` no pausa nada; pulsar Interrumpir sigue funcionando igual (spec pomodoro, D9). Verificar: falla.
 - [ ] 9.2 Implementar la entrada centinela y el listener en `StudyPage.tsx` (D9). Verificar: 9.1 pasa.
 - [ ] 9.3 Test en rojo (`useTabIndicator.test.ts`): `foco` → título `Foco · Chunker` e ícono `/favicon-focus.svg`; `pausado` → `En pausa · Chunker` e ícono `/favicon-paused.svg`; el título nunca contiene dígitos; al pasar a `terminado` o desmontar se restauran el título y el ícono originales (D15). Verificar: falla.
 - [ ] 9.4 Implementar `useTabIndicator`, crear los dos SVG en `frontend/public/` y usar el hook en `StudyPage.tsx` (D15). Verificar: 9.3 pasa.
+- [ ] 9.5 Test en rojo (`StudyPage`): con un estado guardado `pausado` de la sesión S y el servidor devolviendo S como `PendienteDeCierre`, resolver con "Cerrar sin nota", con "Crear la nota" o con la bitácora borra el estado guardado y deja de mostrar la pausa; con un estado guardado de otra sesión, no se borra (D20). Verificar: falla.
+- [ ] 9.6 Pasar a `PendingClosurePhase` el `onResuelto` de D20 en `StudyPage.tsx`. Verificar: 9.5 pasa y los tests de `StudyPage.*.test.tsx` siguen en verde.
 
 ## 10. Regreso, reportadas en cadena, recordatorios y vocabulario
 

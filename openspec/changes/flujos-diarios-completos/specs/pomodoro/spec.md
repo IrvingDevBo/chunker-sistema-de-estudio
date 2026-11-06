@@ -64,3 +64,24 @@ El registro de sesiones de una materia SHALL mostrar también las sesiones incom
 
 - **WHEN** una sesión completa tiene texto en el registro
 - **THEN** aparece sin la etiqueta "interrumpido"
+
+### Requirement: Resolver un pendiente deja limpio el estado local
+
+Cuando el usuario resuelve un pomodoro pendiente (cerrándolo sin nota, creando la nota o cerrándolo con la bitácora), el sistema SHALL borrar el estado guardado del ciclo en el navegador si corresponde a esa sesión. NO SHALL volver a mostrar la pantalla de pausa ni la de foco de una sesión ya cerrada.
+
+#### Scenario: Cerrar sin nota tras una pausa larga
+
+- **WHEN** el usuario pausó el bloque, volvió después del límite de pausa y elige "Cerrar sin nota"
+- **THEN** el estado guardado del ciclo se borra
+- **AND** al abrir `/estudiar` ve el formulario para empezar, no la pantalla de pausa
+
+#### Scenario: Crear la nota desde un pendiente
+
+- **WHEN** el usuario resuelve el pendiente creando la nota
+- **THEN** el estado guardado del ciclo se borra
+- **AND** no vuelve a ver la pantalla de pausa de esa sesión
+
+#### Scenario: El estado guardado es de otra sesión
+
+- **WHEN** el estado guardado pertenece a una sesión distinta de la que se resolvió
+- **THEN** el estado guardado no se borra
