@@ -15,9 +15,9 @@ export const cardsService = {
     metafora?: string | null,
   ): Promise<Card> => {
     const res = await axiosClient.post<Card>(`/notes/${noteId}/cards`, {
-      pregunta,
-      respuesta,
-      metafora: metafora || null,
+      question: pregunta,
+      answer: respuesta,
+      metaphor: metafora || null,
     })
     return res.data
   },
@@ -34,9 +34,9 @@ export const cardsService = {
     metafora?: string | null,
   ): Promise<Card> => {
     const res = await axiosClient.put<Card>(`/cards/${id}`, {
-      pregunta,
-      respuesta,
-      metafora: metafora || null,
+      question: pregunta,
+      answer: respuesta,
+      metaphor: metafora || null,
     })
     return res.data
   },
