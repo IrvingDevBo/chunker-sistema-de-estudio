@@ -20,6 +20,14 @@ import { BanksIcon, ClosureIcon, CopyIcon, DictateIcon, DoneIcon, FocusIcon, His
 
 const MAX_TEMAS = 3
 
+/** Preferencia de tamaño de ronda: se recuerda el último elegido en este navegador (mismo patrón que el modo del Setup). */
+const TAMANO_KEY = 'chunker_tamano_ronda'
+
+/** Lee el tamaño guardado; cualquier valor que no sea 10|15 cae en 15. */
+function leerTamanoGuardado(): 10 | 15 {
+  return localStorage.getItem(TAMANO_KEY) === '10' ? 10 : 15
+}
+
 /**
  * Rondas de práctica de entrevista (PRD Fase 6). Simulacro: escribes tu
  * respuesta de memoria, revelas la oficial, y al cerrar exportas todo para que
@@ -36,7 +44,7 @@ export function RoundsPage() {
   const materiaId = searchParams.get('subject')
   const temasVisibles = materiaId ? temas.filter((t) => t.subjectId === materiaId) : temas
   const [seleccion, setSeleccion] = useState<string[]>([])
-  const [size, setSize] = useState<10 | 15>(15)
+  const [size, setSize] = useState<10 | 15>(leerTamanoGuardado)
   const [turbo, setTurbo] = useState(false)
   // A1a (spec practice-card-selection): además de armar por temas, elegir tarjeta por tarjeta.
   const [modoRonda, setModoRonda] = useState<'temas' | 'tarjetas'>('temas')
@@ -118,6 +126,23 @@ export function RoundsPage() {
       const r = await roundsService.create({ topicIds: [], turbo: false, size, cardIds })
       setRonda(r)
       abrirItem(r, 0)
+      setVista('activa')
+    } catch (e) {
+      setError(getApiErrorMessage(e))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  /** Cierre de ronda: arma una ronda nueva con TODAS las tarjetas de esta, barajadas. */
+  async function practicarDeNuevo() {
+    if (!ronda) return
+    setError(null)
+    setCargando(true)
+    try {
+      const nueva = await roundsService.repeat(ronda.id)
+      setRonda(nueva)
+      abrirItem(nueva, 0)
       setVista('activa')
     } catch (e) {
       setError(getApiErrorMessage(e))
@@ -430,21 +455,21 @@ export function RoundsPage() {
                     no sabes no entra al repaso espaciado solo porque la acabas de ver.
                   </p>
                 </li>
+                <li className="practicar-de-nuevo">
+                  {/* Practicar de nuevo: acción del cierre, con o sin mejoras importadas. El aviso es una
+                      sugerencia, no bloquea el botón. */}
+                  <p className="muted">Mejor tras un descanso o mañana: practicar con la memoria fresca engaña.</p>
+                  <button type="button" onClick={practicarDeNuevo} disabled={cargando}>
+                    Practicar de nuevo
+                  </button>
+                </li>
               </ol>
             </section>
           )}
           {/* Revisar con IA al cerrar (spec ai-tutor-review): selección sembrada con falladas y
               marcadas, copia el prompt de selección y monta el importador para pegar el resultado. */}
           {ronda.closedAt && (
-            <RoundReviewWithAi
-              roundId={ronda.id}
-              items={ronda.items}
-              onPracticarDeNuevo={(nueva) => {
-                setRonda(nueva)
-                abrirItem(nueva, 0)
-                setVista('activa')
-              }}
-            />
+            <RoundReviewWithAi items={ronda.items} />
           )}
           <section className="card">
             <h2><RoundIcon className="icon" aria-hidden="true" /> Ronda del {ronda.date}</h2>
@@ -558,7 +583,11 @@ export function RoundsPage() {
           <div className="ronda-opciones">
             <label className={turbo ? 'muted tachado' : ''}>
               Tamaño:{' '}
-              <select value={size} onChange={(e) => setSize(Number(e.target.value) as 10 | 15)} disabled={turbo}>
+              <select value={size} onChange={(e) => {
+                  const nuevo = Number(e.target.value) as 10 | 15
+                  setSize(nuevo)
+                  localStorage.setItem(TAMANO_KEY, String(nuevo))
+                }} disabled={turbo}>
                 <option value={10}>10 preguntas</option>
                 <option value={15}>15 preguntas</option>
               </select>

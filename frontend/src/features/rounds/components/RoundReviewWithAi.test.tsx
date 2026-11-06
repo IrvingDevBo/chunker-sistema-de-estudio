@@ -8,11 +8,9 @@ import type { RoundItem } from '../types'
 
 const forSelection = vi.fn()
 const copiar = vi.fn((_t: string) => Promise.resolve(true))
-const repeat = vi.fn()
 
 vi.mock('../../../shared/utils/clipboard', () => ({ copiarAlPortapapeles: (t: string) => copiar(t) }))
 vi.mock('../../import/services/tutorReviewService', () => ({ tutorReviewService: { forSelection: (...a: unknown[]) => forSelection(...a) } }))
-vi.mock('../services/roundsService', () => ({ roundsService: { repeat: (...a: unknown[]) => repeat(...a) } }))
 // El importador falso expone un botón que dispara onApplied, para simular un import exitoso.
 vi.mock('../../import/components/CardUpdateImport', () => ({
   CardUpdateImport: (p: { context: unknown; onApplied?: () => void }) => (
@@ -45,7 +43,7 @@ describe('RoundReviewWithAi (6.5)', () => {
   ]
 
   it('la selección empieza con las falladas y las marcadas', () => {
-    render(<RoundReviewWithAi roundId="r1" items={items} />)
+    render(<RoundReviewWithAi items={items} />)
     const checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks[0].checked).toBe(true)  // fallada
     expect(checks[1].checked).toBe(true)  // marcada
@@ -54,7 +52,7 @@ describe('RoundReviewWithAi (6.5)', () => {
 
   it('se puede editar la selección y copia solo lo elegido', async () => {
     const user = userEvent.setup()
-    render(<RoundReviewWithAi roundId="r1" items={items} />)
+    render(<RoundReviewWithAi items={items} />)
     const checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
 
     await user.click(checks[2]) // sumo la normal
@@ -68,28 +66,16 @@ describe('RoundReviewWithAi (6.5)', () => {
   })
 
   it('monta el importador con contexto de selección', () => {
-    render(<RoundReviewWithAi roundId="r1" items={items} />)
+    render(<RoundReviewWithAi items={items} />)
     const imp = screen.getByTestId('importador')
     expect(JSON.parse(imp.getAttribute('data-context')!)).toEqual({ kind: 'selection' })
   })
 
-  it('tras importar ofrece "Practicar de nuevo" con aviso que no bloquea (7.5)', async () => {
-    repeat.mockResolvedValue({ id: 'r2', items: [] })
-    const onPracticarDeNuevo = vi.fn()
+  // "Practicar de nuevo" se movió al cierre de RoundsPage (quitar-fricciones-diarias): ya no vive aquí.
+  it('no ofrece "Practicar de nuevo" (es acción del cierre de la ronda)', async () => {
     const user = userEvent.setup()
-    render(<RoundReviewWithAi roundId="r1" items={items} onPracticarDeNuevo={onPracticarDeNuevo} />)
-
-    // Antes de importar no está.
-    expect(screen.queryByRole('button', { name: 'Practicar de nuevo' })).not.toBeInTheDocument()
-
+    render(<RoundReviewWithAi items={items} />)
     await user.click(screen.getByRole('button', { name: 'fake-import' }))
-
-    expect(await screen.findByText(/mejor tras un descanso o mañana/i)).toBeInTheDocument()
-    const boton = screen.getByRole('button', { name: 'Practicar de nuevo' })
-    expect(boton).toBeEnabled() // el aviso no bloquea
-    await user.click(boton)
-
-    expect(repeat).toHaveBeenCalledWith('r1')
-    expect(onPracticarDeNuevo).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Practicar de nuevo' })).not.toBeInTheDocument()
   })
 })
