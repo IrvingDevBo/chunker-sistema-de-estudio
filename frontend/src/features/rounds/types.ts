@@ -1,6 +1,6 @@
 /** Espejos de los DTOs de rondas (PRD Fase 6). */
 
-export type RoundMode = 'PorTema' | 'Intercalada' | 'Turbo'
+export type RoundMode = 'PorTema' | 'Intercalada' | 'Turbo' | 'Seleccion'
 export type RoundResult = 'Saque' | 'Falle'
 
 /** Una tarjeta dentro de una ronda + mi respuesta (si ya la contesté). */
@@ -59,6 +59,8 @@ export interface CreateRound {
   size: number
   /** A1a (spec practice-card-selection): con tarjetas elegidas, el backend arma una ronda Selection. */
   cardIds?: string[]
+  /** Otra ronda sin repetir: tarjetas ya vistas en la cadena; el backend las excluye (409 si no queda ninguna). */
+  excludeCardIds?: string[]
 }
 
 export interface SaveAnswer {

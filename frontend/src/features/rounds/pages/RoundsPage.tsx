@@ -40,6 +40,21 @@ function leerTamanoGuardado(): 10 | 15 {
 /** Respuesta que se guarda cuando pulsas "No me acuerdo" sin haber escrito nada (el servidor no admite vacío). */
 const TEXTO_NO_ME_ACUERDO = '(no me acuerdo)'
 
+/**
+ * "Otra ronda sin repetir" (spec practice-card-selection): cadena de rondas de ESTA visita sobre los mismos
+ * temas. Vive solo en el estado de la página (no se guarda: D7 sigue intacta). `vistas` son los ids de
+ * tarjeta ya mostrados; `corta` marca la ronda que se armó con menos tarjetas que el tamaño pedido.
+ */
+interface Cadena {
+  topicIds: string[]
+  size: number
+  vistas: string[]
+  agotada?: boolean
+  corta?: { rondaId: string; n: number }
+}
+
+const idsDeTarjetas = (r: RoundDetail): string[] => r.items.map((i) => i.cardId).filter((id): id is string => !!id)
+
 export function RoundsPage() {
   const [vista, setVista] = useState<'config' | 'activa' | 'detalle'>('config')
 
@@ -79,6 +94,9 @@ export function RoundsPage() {
   const [observacion, setObservacion] = useState('')
   const hayMarca = malPregunta || malMetafora
 
+  // Cadena de "Otra ronda" (se descarta al volver a la configuración o al armar una ronda eligiendo tarjetas).
+  const [cadena, setCadena] = useState<Cadena | null>(null)
+
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   // D7: la pantalla final propone, si no hubo fallas, la acción que el tablero propondría en este momento.
@@ -117,6 +135,7 @@ export function RoundsPage() {
     setCargando(true)
     try {
       const r = await roundsService.create({ topicIds: seleccion, turbo, size })
+      setCadena(null)
       setRonda(r)
       abrirItem(r, 0)
       setVista('activa')
@@ -132,6 +151,7 @@ export function RoundsPage() {
     setCargando(true)
     try {
       const r = await roundsService.create({ topicIds: [], turbo: false, size, cardIds })
+      setCadena(null)
       setRonda(r)
       abrirItem(r, 0)
       setVista('activa')
@@ -159,8 +179,37 @@ export function RoundsPage() {
     }
   }
 
+  /**
+   * "Otra ronda · N sin ver": misma selección de temas y tamaño, excluyendo todo lo ya visto en la cadena.
+   * Una ronda corta (quedan menos que el tamaño) se arma solo con lo que queda y lo avisa. Si el servidor
+   * dice 409, ya no queda nada: se pasa al estado "Ya recorriste todas…" en vez de mostrar un error.
+   */
+  async function otraRonda(c: Cadena) {
+    setError(null)
+    setCargando(true)
+    try {
+      const nueva = await roundsService.create({ topicIds: c.topicIds, turbo: false, size: c.size, excludeCardIds: c.vistas })
+      const nuevas = idsDeTarjetas(nueva)
+      setCadena({
+        ...c,
+        vistas: [...c.vistas, ...nuevas],
+        corta: nuevas.length < c.size ? { rondaId: nueva.id, n: nuevas.length } : undefined,
+      })
+      setRonda(nueva)
+      abrirItem(nueva, 0)
+      setVista('activa')
+    } catch (e) {
+      const status = (e as { response?: { status?: number } })?.response?.status
+      if (status === 409) setCadena({ ...c, agotada: true })
+      else setError(getApiErrorMessage(e))
+    } finally {
+      setCargando(false)
+    }
+  }
+
   function retomar() {
     if (!abierta) return
+    setCadena(null)
     setRonda(abierta)
     // Reanudar en la primera pendiente (o al inicio si ya están todas).
     const primeraPendiente = abierta.items.findIndex((i) => !i.myAnswer)
@@ -340,6 +389,9 @@ export function RoundsPage() {
       <div className="page">
         <main className="content width-form centrado">
           <p className="chip contexto-chip"><FocusIcon className="icon" aria-hidden="true" /> {ronda.topics.join(' · ')}</p>
+          {cadena?.corta?.rondaId === ronda.id && (
+            <p className="muted" role="status">Quedan {cadena.corta.n} sin ver</p>
+          )}
           <div className="card tarjeta-repaso">
             {/* Progreso dentro de la tarjeta (app-navigation): sin cabecera propia, el "n de N" vive aquí. */}
             <p className="muted progreso-tarjeta">{turbo || ronda.mode === 'Turbo' ? <><TurboIcon className="icon" aria-hidden="true" /> Turbo</> : <><RoundIcon className="icon" aria-hidden="true" /> Ronda</>} · {idx + 1} de {ronda.items.length}</p>
@@ -459,6 +511,19 @@ export function RoundsPage() {
     const marcadas = ronda.items.filter((i) => i.questionFlagged || i.metaphorFlagged).length
     const aRevisar = seleccionInicial(ronda.items).size
     const hayQueRevisar = aRevisar > 0
+    // Cadena de "Otra ronda": la de esta visita, o una nueva que arranca con esta ronda si es por temas
+    // (cubre también una ronda retomada). Turbo y la selección a dedo sin cadena no la inician.
+    const esPorTemas = ronda.mode === 'PorTema' || ronda.mode === 'Intercalada'
+    const cadenaActual: Cadena | null = cadena ?? (esPorTemas && (ronda.topicIds?.length ?? 0) > 0
+      ? { topicIds: ronda.topicIds!, size, vistas: idsDeTarjetas(ronda) }
+      : null)
+    // N sin ver es dato de interfaz (el 409 del servidor manda). Sin total conocido no se afirma nada.
+    const totalCadena = cadenaActual
+      ? temas.filter((t) => cadenaActual.topicIds.includes(t.topicId)).reduce((n, t) => n + (t.cards ?? 0), 0)
+      : 0
+    const sinVer = cadenaActual ? Math.max(0, totalCadena - cadenaActual.vistas.length) : 0
+    const cadenaAgotada = !!cadenaActual && (cadenaActual.agotada || (totalCadena > 0 && sinVer === 0))
+    const puedeOtraRonda = !!cadenaActual && !cadenaAgotada && sinVer > 0
     const primaria: FinalAction = hayQueRevisar
       ? {
           label: `Revisar con IA (${aRevisar})`,
@@ -483,10 +548,12 @@ export function RoundsPage() {
               primary={primaria}
               secondary={[
                 // Si la principal ya es "Practicar de nuevo" (mientras carga la acción del tablero), no se repite.
+                ...(puedeOtraRonda ? [{ label: `Otra ronda · ${sinVer} sin ver`, onClick: () => otraRonda(cadenaActual!), disabled: cargando }] : []),
                 ...(!hayQueRevisar && !accionTablero ? [] : [{ label: 'Practicar de nuevo', onClick: practicarDeNuevo, disabled: cargando }]),
                 { label: 'Repasar todo', to: '/repaso-espaciado' },
               ]}
             >
+              {cadenaAgotada && <p className="muted" role="status">Ya recorriste todas las tarjetas de estos temas.</p>}
               <p className="muted">Cópiala y pégasela a Claude AHORA — el feedback consolida mejor recién terminada.</p>
               <div className="acciones-nota" style={{ justifyContent: 'center' }}>
                 <button onClick={() => copiar(true)}>
@@ -531,7 +598,7 @@ export function RoundsPage() {
               ))}
             </ol>
             {error && <p className="error">{error}</p>}
-            <button className="secundario" onClick={() => setVista('config')}>← Volver a rondas</button>
+            <button className="secundario" onClick={() => { setCadena(null); setVista('config') }}>← Volver a rondas</button>
           </section>
         </main>
       </div>
