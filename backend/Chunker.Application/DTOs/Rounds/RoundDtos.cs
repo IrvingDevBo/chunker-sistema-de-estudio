@@ -12,7 +12,7 @@ namespace Chunker.Application.DTOs.Rounds;
 /// (EXACTAMENTE esas tarjetas, barajadas, aprobadas o no); los temas se derivan de las tarjetas, así
 /// que <paramref name="TopicIds"/> puede ir vacío.
 /// </summary>
-public record CreateRoundDto(List<Guid> TopicIds, bool Turbo = false, int Size = 15, List<Guid>? CardIds = null);
+public record CreateRoundDto(List<Guid> TopicIds, bool Turbo = false, int Size = 15, List<Guid>? CardIds = null, List<Guid>? ExcludeCardIds = null);
 
 /// <summary>
 /// Guardar mi respuesta a una tarjeta de la ronda. Resultado opcional ("Saque"/"Falle").

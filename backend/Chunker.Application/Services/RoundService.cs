@@ -66,6 +66,16 @@ public class RoundService : IRoundService
         if (cards.Count == 0)
             throw new ConflictException("Esos temas no tienen tarjetas. Pega o crea tarjetas primero.");
 
+        // "Otra ronda sin repetir": las tarjetas ya vistas en la cadena no entran. Se filtra ANTES de
+        // Seleccionar para conservar el orden SM-2 y el intercalado del resto.
+        if (dto.ExcludeCardIds is { Count: > 0 })
+        {
+            var excluidas = dto.ExcludeCardIds.ToHashSet();
+            cards = cards.Where(c => !excluidas.Contains(c.Id)).ToList();
+            if (cards.Count == 0)
+                throw new ConflictException("Ya recorriste todas las tarjetas de estos temas.");
+        }
+
         var ahora = DateTime.UtcNow;
         var seleccion = Seleccionar(cards, dto, modo, ahora);
 
