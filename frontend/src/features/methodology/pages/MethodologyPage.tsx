@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { WhyBox } from '../../../shared/components/WhyBox'
+import { CARD_LEVELS, EXPLICACION_NIVELES } from '../../rounds/cardLevels'
 import { CopyIcon, ForbiddenIcon, GuideIcon, MasteredIcon, MethodologyIcon, NoteIcon, PendingIcon, ProjectIcon, ReferencesIcon, StuckIcon, StudyIcon, TipIcon, WarningIcon } from '../../../shared/icons'
 
 /**
@@ -152,7 +153,7 @@ export function MethodologyPage() {
               </em>
             </li>
             <li>
-              <strong>Intercalar</strong> — <Link to="/intercalar">/intercalar</Link>, 2–3 temas
+              <strong>Intercalar</strong> — <Link to="/practicar">/practicar</Link>, 2–3 temas
               alternados entre sí.
             </li>
             <li>
@@ -277,7 +278,7 @@ export function MethodologyPage() {
             cada detalle por separado.
           </Mechanic>
 
-          <Mechanic title="Interleaving: mezclar temas a propósito" where={{ text: 'Sesión intercalada', to: '/intercalar' }}>
+          <Mechanic title="Interleaving: mezclar temas a propósito" where={{ text: 'Practicar con 2–3 temas', to: '/practicar' }}>
             Estudiar un tema en bloque se siente más cómodo y enseña menos. Al alternar
             entre temas, además de ejecutar la técnica tienes que <em>elegir cuál</em>
             aplicar — que es justo lo que se te pedirá cuando el problema llegue sin
@@ -366,6 +367,33 @@ export function MethodologyPage() {
             capacidad de estudiar ya está mermada. Planifica el día entero, no cada modo
             por su lado.
           </Mechanic>
+        </section>
+
+        {/* ------------------------- ESTADOS DE UNA TARJETA ------------------------- */}
+        <section className="card" id="estados-tarjeta">
+          <h3><MasteredIcon className="icon" aria-hidden="true" /> Estados de una tarjeta</h3>
+          <p className="muted">
+            Al elegir qué practicar, cada tarjeta lleva una marca que dice qué pasó con ella desde que la creaste o la
+            editaste. {EXPLICACION_NIVELES}
+          </p>
+          <table className="tabla-niveles">
+            <thead>
+              <tr><th>Marca</th><th>Nivel</th><th>Qué significa</th></tr>
+            </thead>
+            <tbody>
+              {CARD_LEVELS.map((n) => (
+                <tr key={n.level}>
+                  <td><span className={`marca-nivel ${n.tone}`}>{n.mark}</span></td>
+                  <td>{n.label}</td>
+                  <td>{n.explanation}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            El orden de arriba abajo es el de prioridad: una tarjeta aprobada a la que ya le toca repasar es «Toca repasar» aunque
+            tenga fallas. Editar una tarjeta reinicia su nivel a «Sin practicar».
+          </p>
         </section>
 
         {/* ---------------------------- REFERENCIAS ---------------------------- */}

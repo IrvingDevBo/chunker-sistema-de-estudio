@@ -2,6 +2,7 @@
 // "toda la nota" y "limpiar", mostrando los estados sin la respuesta.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PracticeCardState } from '../../cards/types'
 
@@ -26,7 +27,7 @@ beforeEach(() => {
 
 async function montar(onConfirm = vi.fn()) {
   const { CardPicker } = await import('./CardPicker')
-  render(<CardPicker onConfirm={onConfirm} />)
+  render(<MemoryRouter><CardPicker onConfirm={onConfirm} /></MemoryRouter>)
   const user = userEvent.setup()
   await user.selectOptions(await screen.findByLabelText('Materia'), 's1')
   await user.selectOptions(await screen.findByLabelText('Nota'), 'n1')
