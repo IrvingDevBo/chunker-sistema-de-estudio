@@ -129,7 +129,7 @@ export function FocusPhase({
 
       {confirmandoTerminar && (
         <ConfirmDialog
-          message="¿Interrumpir ahora? Se conserva el foco ya hecho, pero tendrás que resolver el cierre (crear la nota o cerrarlo sin nota) antes de empezar otro pomodoro."
+          message="¿Interrumpir ahora? Se conserva el foco ya hecho, pero tendrás que resolver cómo termina el bloque (crear la nota o cerrarlo sin nota) antes de empezar otro pomodoro."
           confirmLabel="Sí, interrumpir"
           cancelLabel="Seguir enfocado"
           onConfirm={onTerminarEmergencia}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useRemindersWatcher } from '../hooks/useRemindersWatcher'
 
 /**
@@ -8,7 +9,8 @@ import { useRemindersWatcher } from '../hooks/useRemindersWatcher'
  * aunque el permiso de notificaciones esté denegado.
  */
 export function RemindersWatcher() {
-  const { banner, closeBanner, _forceCheck, reload } = useRemindersWatcher()
+  const navigate = useNavigate()
+  const { banner, closeBanner, _forceCheck, reload } = useRemindersWatcher((to) => navigate(to))
 
   // Puente SOLO para verificación automatizada: permite forzar el chequeo y la
   // recarga desde la consola sin esperar el intervalo de 20 s. No afecta al
@@ -25,7 +27,7 @@ export function RemindersWatcher() {
 
   return (
     <div className="recordatorio-banner" role="alert">
-      <span>{banner}</span>
+      <Link to={banner.to} onClick={closeBanner}>{banner.message}</Link>
       <button type="button" className="chip-x" onClick={closeBanner} title="Cerrar">
         ×
       </button>

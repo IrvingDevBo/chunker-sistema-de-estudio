@@ -1,6 +1,7 @@
 // Cierre guiado de estudio: al terminar un pomodoro de estudio se ofrece crear las
 // tarjetas de la nota recién escrita, sin quitar ni obligar las otras salidas.
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PomodoroState } from '../types'
@@ -44,9 +45,20 @@ describe('StudyPage — cierre guiado de estudio', () => {
 
     const accion = await screen.findByRole('link', { name: /Crear las tarjetas de esta nota/ })
     // Lleva a la ruta existente de la nota (Biblioteca con ?note=).
-    expect(accion).toHaveAttribute('href', '/biblioteca?subject=sub1&topic=top1&note=n1')
+    expect(accion).toHaveAttribute('href', '/biblioteca?subject=sub1&topic=top1&note=n1&returnTo=%2Festudiar')
     expect(screen.getByRole('button', { name: /Otro pomodoro/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Terminar por hoy/ })).toBeInTheDocument()
+  })
+
+  // D10 (C5): el enlace a la nota NO limpia el ciclo guardado, para que /estudiar restaure la pantalla final al volver.
+  it('al ir a crear las tarjetas conserva el estado guardado (terminado) para poder volver', async () => {
+    guardarEstado({ lastNoteId: 'n1' })
+    await renderizar()
+
+    const accion = await screen.findByRole('link', { name: /Crear las tarjetas de esta nota/ })
+    await userEvent.click(accion)
+
+    expect(JSON.parse(localStorage.getItem('chunker_pomodoro')!).phase).toBe('terminado')
   })
 
   it('no ofrece la acción si el pomodoro no dejó nota', async () => {

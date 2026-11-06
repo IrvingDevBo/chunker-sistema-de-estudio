@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { safeReturnPath } from '../../../shared/navigation/safeReturnPath'
+import { studyService } from '../../study/services/studyService'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
 import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
 import { formatDate } from '../../../shared/dates/dates'
@@ -51,6 +53,30 @@ export function LibraryPage() {
   // la página carga hasta donde pueda resolver, sin error ni pantalla en blanco.
   const noteParam = searchParams.get('note')
   const cardParam = searchParams.get('card')
+  // D10: de dónde vienes (solo rutas internas; cualquier otra cosa lleva al tablero).
+  const returnTo = searchParams.get('returnTo')
+  // D10 (C6): se llegó desde el panel de reportadas; el editor ofrece "Guardar y siguiente".
+  const reportadas = searchParams.get('reported') === '1'
+  const navigate = useNavigate()
+
+  /** Tras guardar una reportada: ir a la primera que quede (distinta de la recién guardada) o volver al panel. */
+  async function irALaSiguienteReportada(cardId: string) {
+    const destino = safeReturnPath(returnTo)
+    try {
+      const lista = await studyService.getTarjetasReportadas()
+      const siguiente = lista.find((t) => t.cardId !== cardId)
+      if (siguiente) {
+        navigate(
+          `/biblioteca?subject=${siguiente.subjectId}&topic=${siguiente.topicId}&note=${siguiente.noteId}` +
+            `&card=${siguiente.cardId}&returnTo=${encodeURIComponent(destino)}&reported=1`,
+        )
+        return
+      }
+    } catch {
+      // Si no se puede consultar la lista, se vuelve al panel: lo guardado ya está a salvo.
+    }
+    navigate(destino)
+  }
 
   // Alcance (materia|tema) que se ve ahora. Lo compara updateNote al volver su recarga. Se
   // actualiza en un efecto (y no en el render) para no escribir refs durante el render.
@@ -279,6 +305,11 @@ export function LibraryPage() {
 
       <main className="content width-wide">
         <section className="card">
+          {returnTo !== null && (
+            <p>
+              <Link to={safeReturnPath(returnTo)} className="boton-link secundario pequeno">← Volver</Link>
+            </p>
+          )}
           <h2><LibraryIcon className="icon" aria-hidden="true" /> Biblioteca de chunks</h2>
           <p className="muted">
             Navega {voc.subject} → {voc.topic} → Notas. Conecta las piezas y expórtalas a Obsidian.
@@ -370,6 +401,7 @@ export function LibraryPage() {
                   onCambio={updateNote}
                   onBorrada={(id) => setNotas((prev) => prev.filter((x) => x.id !== id))}
                   cardDestacada={n.id === noteParam ? cardParam : null}
+                  alGuardarYSiguiente={reportadas ? irALaSiguienteReportada : undefined}
                   // Respuestas ocultas por defecto SOLO aquí (note-library): evita la relectura pasiva.
                   hideAnswersByDefault
                 />
@@ -490,6 +522,7 @@ export function LibraryPage() {
                 <li key={b.sessionId}>
                   <div className="bitacora-meta">
                     <strong>{formatDate(b.date)}</strong>
+                    {b.status === 'Incompleto' && <> <span className="chip">interrumpido</span></>}
                     <span className="muted">
                       {' '}· {b.topicName} · {b.focusMinutes} min de foco
                       {b.achieved !== null && (b.achieved ? <> · <FocusIcon className="icon" aria-hidden="true" /> logrado</> : <> · <NotAchievedIcon className="icon" aria-hidden="true" /> sin lograr</>)}

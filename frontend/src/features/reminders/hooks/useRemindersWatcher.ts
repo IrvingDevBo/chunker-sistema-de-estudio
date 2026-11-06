@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { plansService } from '../../plans/services/plansService'
 import { remindersService } from '../services/remindersService'
 import type { Reminder } from '../types'
 
@@ -7,6 +8,22 @@ function messageOf(reminder: Reminder): string {
   return reminder.type === 'RepasoNocturno'
     ? '🌙 Hora de tu repaso antes de dormir. Repasar ahora ayuda a consolidar mientras duermes.'
     : '🍅 Es tu hora de estudiar. No pienses en la meta: pon el timer y empieza.'
+}
+
+/**
+ * D16 (flujos-diarios-completos): a dónde lleva cada recordatorio al pulsarlo. El de repaso nocturno, al repaso; el de
+ * sesión diaria, al setup de estudio con el primer tema del plan de hoy elegido (o sin elegir si no hay plan).
+ */
+async function destinoDe(reminder: Reminder): Promise<string> {
+  if (reminder.type === 'RepasoNocturno') return '/mezclas'
+  try {
+    const plan = await plansService.getToday()
+    const item = plan?.items.find((i) => i.subjectId && i.topicId)
+    if (item) return `/estudiar?subject=${item.subjectId}&topic=${item.topicId}`
+  } catch {
+    // Sin plan consultable, se cae al setup sin elegir: el aviso no debe fallar por esto.
+  }
+  return '/estudiar'
 }
 
 function localTimeHHmm(): string {
@@ -36,8 +53,11 @@ function todayKey(): string {
  * abierta — el JS corre en el cliente. Para recordatorios con la app cerrada
  * hace falta el disparo SERVER-SIDE de la sub-fase 5.6c (BackgroundService).
  */
-export function useRemindersWatcher() {
-  const [banner, setBanner] = useState<string | null>(null)
+export function useRemindersWatcher(navigate: (to: string) => void = (to) => window.location.assign(to)) {
+  const [banner, setBanner] = useState<{ message: string; to: string } | null>(null)
+  // `navigate` cambia en cada render del llamador; un ref evita reiniciar el intervalo por eso.
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
   const [permission, setPermission] = useState<NotificationPermission>(
     typeof Notification !== 'undefined' ? Notification.permission : 'denied',
   )
@@ -71,15 +91,22 @@ export function useRemindersWatcher() {
       firedRef.current.add(key)
 
       const msg = messageOf(r)
-      // Notificación del sistema si hay permiso; el banner in-app va siempre.
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          new Notification('Chunker', { body: msg })
-        } catch {
-          /* algunos navegadores exigen service worker; el banner cubre el caso */
+      // El destino puede requerir consultar el plan de hoy: se resuelve y recién entonces se avisa.
+      void destinoDe(r).then((to) => {
+        // Notificación del sistema si hay permiso; el banner in-app va siempre.
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            const n = new Notification('Chunker', { body: msg })
+            n.onclick = () => {
+              window.focus()
+              navigateRef.current(to)
+            }
+          } catch {
+            /* algunos navegadores exigen service worker; el banner cubre el caso */
+          }
         }
-      }
-      setBanner(msg)
+        setBanner({ message: msg, to })
+      })
     }
   }, [])
 

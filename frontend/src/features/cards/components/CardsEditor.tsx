@@ -24,6 +24,11 @@ interface Props {
    * ocultarla invita a recordar primero y comprobar después.
    */
   hideAnswersByDefault?: boolean
+  /**
+   * D10 (C6): al corregir reportadas una tras otra, se ofrece "Guardar y siguiente" en el editor de la tarjeta. Se llama
+   * con el id de la tarjeta DESPUÉS de guardarla; quien lo pasa decide a dónde ir.
+   */
+  alGuardarYSiguiente?: (cardId: string) => void | Promise<void>
 }
 
 // Indicación del campo de pregunta (spec ui-language, "Restricciones de formato explicadas").
@@ -37,7 +42,7 @@ const QUESTION_HINT = "Pregunta (no uses '::': separa pregunta y respuesta al im
  * pregunta/respuesta, y puedes AGREGAR MÁS en cualquier momento sin perder
  * el historial de las existentes (cada una tiene su propia agenda SM-2).
  */
-export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersByDefault = false }: Props) {
+export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersByDefault = false, alGuardarYSiguiente }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   // Revelado POR TARJETA (ids): revelar una no toca las demás. Vive en memoria: al recargar vuelven a ocultarse.
   const [reveladas, setReveladas] = useState<Set<string>>(new Set())
@@ -156,7 +161,8 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
     setEdMetaphor(card.metaphor ?? '')
   }
 
-  async function guardarEdicion(card: Card) {
+  /** Guarda la edición; devuelve si salió bien (para encadenar "Guardar y siguiente"). */
+  async function guardarEdicion(card: Card): Promise<boolean> {
     setError(null)
     setGuardando(true)
     try {
@@ -165,11 +171,17 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
       )
       setCards((prev) => prev.map((c) => (c.id === card.id ? actualizada : c)))
       setEditandoId(null)
+      return true
     } catch (err) {
       setError(getApiErrorMessage(err))
+      return false
     } finally {
       setGuardando(false)
     }
+  }
+
+  async function guardarYSiguiente(card: Card) {
+    if (await guardarEdicion(card)) await alGuardarYSiguiente?.(card.id)
   }
 
   async function borrar(card: Card) {
@@ -321,6 +333,11 @@ export function CardsEditor({ noteId, onTotalCambio, cardDestacada, hideAnswersB
                   <button type="button" onClick={() => guardarEdicion(c)} disabled={guardando}>
                     {guardando ? 'Guardando…' : <><SaveIcon className="icon" aria-hidden="true" /> Guardar</>}
                   </button>
+                  {alGuardarYSiguiente && (
+                    <button type="button" onClick={() => guardarYSiguiente(c)} disabled={guardando}>
+                      Guardar y siguiente
+                    </button>
+                  )}
                   <button type="button" className="secundario pequeno" onClick={() => setEditandoId(null)}>
                     Cancelar
                   </button>
