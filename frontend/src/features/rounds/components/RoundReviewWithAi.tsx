@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { getApiErrorMessage } from '../../../shared/api/axiosClient'
-import { copiarAlPortapapeles } from '../../../shared/utils/clipboard'
+import { CopyForAiGuide } from '../../../shared/components/CopyForAiGuide'
 import { CardUpdateImport } from '../../import/components/CardUpdateImport'
 import { tutorReviewService } from '../../import/services/tutorReviewService'
 import type { RoundItem } from '../types'
-import { CopyIcon, DoneIcon } from '../../../shared/icons'
+import { seleccionInicial } from '../seleccionInicial'
 
 interface Props {
   items: RoundItem[]
@@ -18,15 +17,8 @@ interface Props {
  */
 export function RoundReviewWithAi({ items }: Props) {
   const conTarjeta = items.filter((i) => i.cardId)
-  // Semilla: falladas + marcadas (marcar en la ronda = marca de problema de la tarjeta).
-  const semilla = new Set(
-    conTarjeta
-      .filter((i) => i.result === 'Falle' || i.questionFlagged || i.metaphorFlagged)
-      .map((i) => i.cardId!),
-  )
-  const [seleccion, setSeleccion] = useState<Set<string>>(semilla)
-  const [copiado, setCopiado] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Semilla: falladas + marcadas.
+  const [seleccion, setSeleccion] = useState<Set<string>>(() => seleccionInicial(items))
   function alternar(cardId: string) {
     setSeleccion((prev) => {
       const sig = new Set(prev)
@@ -36,26 +28,10 @@ export function RoundReviewWithAi({ items }: Props) {
     })
   }
 
-  async function copiar() {
-    setError(null)
-    try {
-      const { prompt } = await tutorReviewService.forSelection([...seleccion])
-      const ok = await copiarAlPortapapeles(prompt)
-      if (!ok) {
-        setError('No se pudo copiar al portapapeles.')
-        return
-      }
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
-    } catch (err) {
-      setError(getApiErrorMessage(err))
-    }
-  }
-
   if (conTarjeta.length === 0) return null
 
   return (
-    <section className="card revisar-con-ia" aria-label="Revisar con IA">
+    <section id="revisar-con-ia" className="card revisar-con-ia" aria-label="Revisar con IA">
       <strong>Revisar con IA</strong>
       <p className="muted">Empieza con las falladas y las marcadas; suma o quita lo que quieras.</p>
       <ul className="revisar-seleccion">
@@ -72,16 +48,15 @@ export function RoundReviewWithAi({ items }: Props) {
           </li>
         ))}
       </ul>
-      <div className="acciones-nota">
-        <button type="button" onClick={copiar} disabled={seleccion.size === 0}>
-          {copiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Copiar para Revisar con IA</>}
-        </button>
-      </div>
-      {error && <p className="error">{error}</p>}
-
-      {/* Pega aquí el resultado de la IA. Contexto "selection": sin nota de destino, las tarjetas sin
-          marcador son error; las de marcador se actualizan en su nota. */}
-      <CardUpdateImport context={{ kind: 'selection' }} />
+      {/* D12: copiar + guía de lo que sigue. El área de pegado (contexto "selection": sin nota de destino, las
+          tarjetas sin marcador son error; las de marcador se actualizan en su nota) va dentro de la guía. */}
+      <CopyForAiGuide
+        buttonLabel="Copiar para Revisar con IA"
+        disabled={seleccion.size === 0}
+        buildText={async () => (await tutorReviewService.forSelection([...seleccion])).prompt}
+      >
+        <CardUpdateImport context={{ kind: 'selection' }} />
+      </CopyForAiGuide>
     </section>
   )
 }

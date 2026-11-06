@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog'
 import { TextWithCode } from '../../../shared/components/TextWithCode'
 import { WhyBox } from '../../../shared/components/WhyBox'
 import { CardsEditor } from '../../cards/components/CardsEditor'
+import { CopyForAiGuide } from '../../../shared/components/CopyForAiGuide'
 import { CardUpdateImport } from '../../import/components/CardUpdateImport'
 import { tutorReviewService } from '../../import/services/tutorReviewService'
 import type { Topic } from '../../topics/types'
@@ -26,6 +27,8 @@ interface Props {
   cardDestacada?: string | null
   /** change polish-ui-and-ux (D6): se reenvía a CardsEditor; la Biblioteca lo activa para ocultar respuestas. */
   hideAnswersByDefault?: boolean
+  /** D10 (C6): se reenvía a CardsEditor para "Guardar y siguiente" al corregir reportadas. */
+  alGuardarYSiguiente?: (cardId: string) => void | Promise<void>
 }
 
 /**
@@ -33,7 +36,7 @@ interface Props {
  * tags, enlaces con otras notas (las piezas del rompecabezas) y el botón
  * "Copiar markdown" que alimenta el second brain en Obsidian.
  */
-export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, hideAnswersByDefault }: Props) {
+export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, hideAnswersByDefault, alGuardarYSiguiente }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   // --- edición del contenido ---
@@ -59,7 +62,6 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
 
   // "Revisar con IA" (A2e): aviso cuando la nota no tiene Recurso (se copia igual).
   const [avisoRevisar, setAvisoRevisar] = useState<string | null>(null)
-  const [revisarCopiado, setRevisarCopiado] = useState(false)
 
   // Confirmación in-app de "Eliminar nota" (reemplaza window.confirm).
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false)
@@ -160,25 +162,15 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
     }
   }
 
-  async function revisarConIa() {
-    setError(null)
+  // D12: arma el prompt de "Revisar con IA" de esta nota. Sin Recurso la IA no puede validar contra la fuente: se avisa,
+  // pero se copia igual.
+  async function textoRevisarConIa() {
     setAvisoRevisar(null)
-    try {
-      const { prompt } = await tutorReviewService.forNote(nota.id)
-      const ok = await copiarAlPortapapeles(prompt)
-      if (!ok) {
-        setError('No se pudo copiar al portapapeles.')
-        return
-      }
-      setRevisarCopiado(true)
-      setTimeout(() => setRevisarCopiado(false), 2000)
-      // Sin Recurso la IA no puede validar contra la fuente: se avisa, pero se copia igual.
-      if (!nota.resource) {
-        setAvisoRevisar('Esta nota no tiene Recurso: la IA no podrá validar contra la fuente, solo revisar la forma.')
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err))
+    const { prompt } = await tutorReviewService.forNote(nota.id)
+    if (!nota.resource) {
+      setAvisoRevisar('Esta nota no tiene Recurso: la IA no podrá validar contra la fuente, solo revisar la forma.')
     }
+    return prompt
   }
 
   async function borrar() {
@@ -327,25 +319,23 @@ export function NoteDetail({ nota, topics, onCambio, onBorrada, cardDestacada, h
         onTotalCambio={(total) => onCambio({ ...nota, cards: total })}
         cardDestacada={cardDestacada}
         hideAnswersByDefault={hideAnswersByDefault}
+        alGuardarYSiguiente={alGuardarYSiguiente}
       />
 
       {/* ---- Revisar con IA (spec ai-tutor-review): copia el Recurso, las tarjetas con su marcador
           y el prompt de tutor de nota. Sin Recurso avisa pero copia igual. ---- */}
-      <div className="acciones-nota">
-        <button type="button" className="secundario pequeno" onClick={revisarConIa}>
-          {revisarCopiado ? <><DoneIcon className="icon" aria-hidden="true" /> ¡Copiado!</> : <><CopyIcon className="icon" aria-hidden="true" /> Revisar con IA</>}
-        </button>
-      </div>
-      {avisoRevisar && <p className="muted">{avisoRevisar}</p>}
+      <CopyForAiGuide buttonLabel="Revisar con IA" buildText={textoRevisarConIa}>
+        {avisoRevisar && <p className="muted">{avisoRevisar}</p>}
 
-      {/* ---- Actualizar preguntas (spec card-update-import): pega el resultado de "Revisar con IA"
-          de ESTA nota. Las tarjetas con marcador se actualizan; las nuevas se crean en esta nota. ---- */}
-      <CardUpdateImport
-        context={{ kind: 'note', noteId: nota.id }}
-        onApplied={() => {
-          notesService.getById(nota.id).then(onCambio).catch(() => {})
-        }}
-      />
+        {/* ---- Actualizar preguntas (spec card-update-import): pega el resultado de "Revisar con IA"
+            de ESTA nota. Las tarjetas con marcador se actualizan; las nuevas se crean en esta nota. ---- */}
+        <CardUpdateImport
+          context={{ kind: 'note', noteId: nota.id }}
+          onApplied={() => {
+            notesService.getById(nota.id).then(onCambio).catch(() => {})
+          }}
+        />
+      </CopyForAiGuide>
 
       {/* ---- Videos de referencia (Fase 4) ---- */}
       <VideoLinker

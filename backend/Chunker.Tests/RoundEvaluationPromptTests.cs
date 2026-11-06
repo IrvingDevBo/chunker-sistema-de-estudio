@@ -42,7 +42,7 @@ public class RoundEvaluationPromptTests
     {
         var resultado = Normalizar(RoundEvaluationPrompt.Compose(new List<string> { "Álgebra" }));
 
-        Assert.Contains("## Qué necesito de ti", resultado);
+        Assert.Contains("## Cómo quiero que trabajes (protocolo de tutor)", resultado);
         Assert.Contains("## Cómo leer las marcas", resultado);
     }
 
