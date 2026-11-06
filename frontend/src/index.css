@@ -3019,3 +3019,75 @@ button.boton-destructivo {
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* D1 (flujos-diarios-completos): avisos del tablero, bajo la acción principal. Calmos: sin color de alarma. */
+.avisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-3, 12px);
+}
+.avisos .aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+.avisos .aviso:hover { background: var(--surface-2); }
+
+/* D8 (flujos-diarios-completos): aviso de que el bloque con el descanso vencido se guardó como completo. */
+.aviso-descanso {
+  margin: 0 0 var(--space-3, 12px);
+  padding: 8px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+}
+
+/* D4 (flujos-diarios-completos): marcas de nivel del mapa de tarjetas. La forma (!!!, !!, !, ~, ?, ., +) lleva el
+   significado; el color solo lo refuerza. Solo "La recuerdas" usa verde. */
+.marca-nivel {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid var(--border);
+  cursor: help;
+}
+.nivel-fallada3 { background: var(--danger); border-color: var(--danger); color: #fff; }
+.nivel-fallada2 { border-color: var(--danger); color: var(--danger-text); }
+.nivel-fallada1 { border-color: var(--warn, #f59e0b); color: var(--warn, #f59e0b); }
+.nivel-vencida { border-color: var(--info); color: var(--info-text); }
+.nivel-sin-practicar { border-style: dashed; color: var(--muted); }
+.nivel-en-camino { background: var(--surface-2); color: var(--text); }
+.nivel-recordada { background: var(--green); border-color: var(--green); color: #06220f; }
+.leyenda-niveles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--text-sm); margin-bottom: var(--space-2, 8px); }
+.que-significan { margin-bottom: var(--space-3, 12px); }
+.grupo-nivel h3 { font-size: var(--text-base); margin: var(--space-3, 12px) 0 var(--space-1, 4px); }
+.grupo-nivel > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.tabla-niveles { width: 100%; border-collapse: collapse; margin: var(--space-2, 8px) 0; }
+.tabla-niveles th, .tabla-niveles td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+
+/* D14 (flujos-diarios-completos): grupos del menú "Más". El encabezado se ve pero no es un control. */
+.app-nav-menu .menu-grupo ul { list-style: none; margin: 0; padding: 0; }
+.app-nav-menu .menu-grupo + .menu-grupo { margin-top: var(--space-2, 8px); }
+.app-nav-menu .menu-grupo-titulo {
+  margin: 0;
+  padding: 2px var(--space-2, 8px);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  user-select: none;
+}

@@ -13,6 +13,7 @@ vi.mock('../hooks/useSubjects', () => ({
 }))
 vi.mock('../../plans/services/plansService', () => ({
   plansService: {
+    getByDate: vi.fn().mockResolvedValue({ id: 'p', date: '', items: [{ id: 'i' }] }),
     getToday: vi.fn().mockResolvedValue({
       id: 'p1',
       date: '2026-11-06',
@@ -30,7 +31,7 @@ vi.mock('../../metrics/services/metricsService', () => ({
   metricsService: { get: vi.fn().mockRejectedValue(new Error('sin metricas')) },
 }))
 vi.mock('../../study/services/studyService', () => ({
-  studyService: { getNotasSinTarjetas: vi.fn().mockRejectedValue(new Error('sin notas')) },
+  studyService: { getNotasSinTarjetas: vi.fn().mockRejectedValue(new Error('sin notas')), getTarjetasReportadas: vi.fn().mockResolvedValue([]) },
 }))
 
 async function renderDashboard() {

@@ -1,4 +1,4 @@
-import { BridgeIcon, ImportIcon, InterleaveIcon, LibraryIcon, MethodologyIcon, NoteIcon, PendingIcon, PlanTomorrowIcon, ProjectIcon, ReviewIcon, SettingsIcon, SubjectIcon, VideoIcon } from '../../../shared/icons'
+import { BridgeIcon, ImportIcon, LibraryIcon, MethodologyIcon, NoteIcon, PendingIcon, PlanTomorrowIcon, ProjectIcon, ReviewIcon, SettingsIcon, SubjectIcon, VideoIcon } from '../../../shared/icons'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../../../shared/api/axiosClient'
@@ -12,7 +12,8 @@ import { statsService, type Stats } from '../../stats/services/statsService'
 import { studyService } from '../../study/services/studyService'
 import type { NotaSinTarjetas, NotasSinTarjetas } from '../../study/types'
 import { SubjectPeekModal } from '../components/SubjectPeekModal'
-import { pickContinueSubject } from '../lib/continueSubject'
+import { useNextAction } from '../hooks/useNextAction'
+import { useCompleteExpiredBreak } from '../../pomodoro/hooks/useCompleteExpiredBreak'
 import { ordenarPorUrgencia } from '../dashboardOrder'
 import { avisoPausa } from '../subjectPause'
 import { useSubjects } from '../hooks/useSubjects'
@@ -187,7 +188,6 @@ export function DashboardPage() {
   }
   const materias = ordenarPorUrgencia(subjects.filter((s) => s.type !== 'Trabajo'))
   const proyectos = subjects.filter((s) => s.type === 'Trabajo')
-  const destinoContinuar = pickContinueSubject(subjects)
   // Las pestañas (y el tabpanel que enlaza a ellas) solo existen cuando hay algo que listar.
   const hayPestanas = !loading && !error && subjects.length > 0
 
@@ -200,9 +200,34 @@ export function DashboardPage() {
   // Plan de HOY (Fase 5.3): lo que planeaste anoche. Se muestra como accesos
   // directos a esos temas — retoma el hilo sin pensar qué tocaba.
   const [planHoy, setPlanHoy] = useState<DailyPlan | null>(null)
+  const [planListo, setPlanListo] = useState(false)
   useEffect(() => {
-    plansService.getToday().then(setPlanHoy).catch(() => setPlanHoy(null))
+    plansService.getToday().then(setPlanHoy).catch(() => setPlanHoy(null)).finally(() => setPlanListo(true))
   }, [])
+
+  // D6: UNA acción principal según lo que toca (pendiente → repasar → plan → continuar → empezar). El botón
+  // se pinta solo cuando todo lo que decide ya cargó, para que no cambie de texto delante del usuario.
+  // D8 (paso 0): si cerraste la app durante el descanso y ya venció, el bloque se completa solo y se avisa.
+  const avisoDescanso = useCompleteExpiredBreak()
+  const accion = useNextAction({ subjects, plan: planHoy })
+
+  // D1: avisos bajo la acción principal (máximo 3: reportadas, notas sin tarjetas, planificar mañana).
+  const [reportadasN, setReportadasN] = useState(0)
+  useEffect(() => {
+    studyService.getTarjetasReportadas().then((r) => setReportadasN(r.length)).catch(() => setReportadasN(0))
+  }, [])
+  // "Planificar mañana" solo desde las 20:00 y si todavía no hay plan para mañana (hora LOCAL).
+  const [sinPlanManana, setSinPlanManana] = useState(false)
+  useEffect(() => {
+    const ahora = new Date()
+    if (ahora.getHours() < 20) return
+    const m = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1)
+    const manana = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`
+    plansService.getByDate(manana)
+      .then((p) => setSinPlanManana(!p || p.items.length === 0))
+      .catch(() => setSinPlanManana(false))
+  }, [])
+  const accionLista = accion !== null && planListo && !loading
 
   // Fase 11.1: notas que se escribieron y nunca se convirtieron en tarjetas.
   // Es la fuga más silenciosa del sistema: la sesión "salió bien", la nota
@@ -347,17 +372,12 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="cta-botones">
-            {/* QUÉ: puerta canónica (5.2). POR QUÉ: una sola acción primaria que retoma la
-                última materia; las demás puertas llevan etiquetas distintas (tarjeta:
-                "Empezar"; SubjectPage: "Estudiar esta materia") para que no haya dos
-                iguales con distinto comportamiento (rastro de información, Nielsen #4). */}
-            {destinoContinuar.kind === 'continue' ? (
-              <Link to={`/estudiar?subject=${destinoContinuar.subject.id}`} className="boton-link">
-                ▶ Continuar: {destinoContinuar.subject.name}
-              </Link>
-            ) : (
-              <Link to="/estudiar" className="boton-link">
-                Empieza a estudiar: elige una materia
+            {/* QUÉ: puerta canónica (5.2, D6). POR QUÉ: una sola acción primaria que propone qué toca; las demás
+                puertas llevan etiquetas distintas (tarjeta: "Empezar"; SubjectPage: "Estudiar esta materia")
+                para que no haya dos iguales con distinto comportamiento (Nielsen #4). */}
+            {accionLista && (
+              <Link to={accion.to} className="boton-link">
+                {accion.label}
               </Link>
             )}
             <Link to="/videos" className="boton-link secundario">
@@ -365,6 +385,32 @@ export function DashboardPage() {
             </Link>
           </div>
         </section>
+
+        {/* D1: avisos (máximo 3). Un aviso sin nada que contar no se pinta; sin avisos, la sección tampoco. */}
+        {(reportadasN > 0 || (sinTarjetas?.total ?? 0) > 0 || sinPlanManana) && (
+          <section className="avisos" aria-label="Avisos">
+            {reportadasN > 0 && (
+              <Link to="/bancos" className="aviso">
+                <span>Tarjetas reportadas</span> <span className="chip">{reportadasN}</span>
+              </Link>
+            )}
+            {sinTarjetas && sinTarjetas.total > 0 && (
+              <Link
+                to={`/biblioteca?subject=${sinTarjetas.notes[0]?.subjectId ?? ''}&topic=${sinTarjetas.notes[0]?.topicId ?? ''}`}
+                className="aviso"
+              >
+                <span>Notas sin tarjetas</span> <span className="chip">{sinTarjetas.total}</span>
+              </Link>
+            )}
+            {sinPlanManana && (
+              <Link to="/planificar" className="aviso">
+                <PlanTomorrowIcon className="icon" aria-hidden="true" /> <span>Planificar mañana</span>
+              </Link>
+            )}
+          </section>
+        )}
+
+        {avisoDescanso && <p className="aviso-descanso" role="status">{avisoDescanso}</p>}
 
         {/* 1.2: orden de lectura = acción de estudio (arriba) → materias → stats y alta
             (subordinadas). Mismo orden en móvil (DOM) y en escritorio (grid-areas). */}
@@ -530,12 +576,6 @@ export function DashboardPage() {
                 /mezclas, donde "Repasar todo" sigue siendo la acción principal. */}
             <Link to="/mezclas" className="boton-link secundario">
               <ReviewIcon className="icon" aria-hidden="true" /> Repasar hoy (todo){stats && stats.pendingReviews > 0 && ` (${stats.pendingReviews})`}
-            </Link>
-            <Link to="/intercalar" className="boton-link secundario">
-              <InterleaveIcon className="icon" aria-hidden="true" /> Intercalar
-            </Link>
-            <Link to="/planificar" className="boton-link secundario">
-              <PlanTomorrowIcon className="icon" aria-hidden="true" /> Planificar mañana
             </Link>
           </div>
         </section>

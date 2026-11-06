@@ -34,6 +34,8 @@ import { parseSavedState } from '../savedState'
  */
 
 const STORAGE_KEY = 'chunker_pomodoro'
+/** Clave del ciclo guardado, para quien necesita leerlo fuera del hook (el tablero, D8). */
+export const POMODORO_STORAGE_KEY = STORAGE_KEY
 
 function readSavedState(): PomodoroState | null {
   const raw = localStorage.getItem(STORAGE_KEY)
@@ -53,7 +55,7 @@ export function esCuentaAtras(estado: PomodoroState): boolean {
 }
 
 /** Duración de la fase actual, solo para las de cuenta atrás. */
-function duracionFaseMs(estado: PomodoroState): number {
+export function duracionFaseMs(estado: PomodoroState): number {
   if (estado.phase === 'sinPantalla') {
     // En cronómetro manda el descanso calculado (tabla Flowtime del backend);
     // si por lo que sea no llegó, se cae al valor configurado.

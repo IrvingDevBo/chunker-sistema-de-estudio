@@ -462,6 +462,10 @@ export function SubjectPage() {
                           </button>
                         </span>
                       )}
+                      {/* D18: "Estudiar" abre el setup con esta materia y este tema elegidos (no arranca el foco). */}
+                      {renamingId !== t.id && (
+                        <Link to={`/estudiar?subject=${subjectId}&topic=${t.id}`} className="boton-link secundario pequeno">Estudiar</Link>
+                      )}{' '}
                       {/* D10: "Renombrar" es habitual; "Borrar" va aparte y con estilo de peligro. */}
                       {renamingId !== t.id && (
                         <button type="button" className="secundario pequeno" onClick={() => startRename(t)}>Renombrar</button>

@@ -110,7 +110,14 @@ vi.mock('../hooks/useSubjects', () => ({
 }))
 
 vi.mock('../../plans/services/plansService', () => ({
-  plansService: { getToday: vi.fn().mockRejectedValue(new Error('sin plan')) },
+  plansService: { getToday: vi.fn().mockRejectedValue(new Error('sin plan')), getByDate: vi.fn().mockResolvedValue({ id: 'p', date: '', items: [{ id: 'i' }] }) },
+}))
+// D6 (flujos-diarios-completos): la acción principal consulta si hay un bloque pendiente y cuántas vencen hoy.
+vi.mock('../../pomodoro/services/pomodoroService', () => ({
+  pomodoroService: { getPendiente: vi.fn().mockResolvedValue(null) },
+}))
+vi.mock('../../cards/services/cardsService', () => ({
+  cardsService: { getDueCount: vi.fn().mockResolvedValue(0) },
 }))
 vi.mock('../../stats/services/statsService', () => ({
   statsService: { get: vi.fn().mockRejectedValue(new Error('sin stats')) },
@@ -122,6 +129,7 @@ vi.mock('../../metrics/services/metricsService', () => ({
 let notasSinTarjetasParaTest: NotasSinTarjetas | null = null
 vi.mock('../../study/services/studyService', () => ({
   studyService: {
+    getTarjetasReportadas: vi.fn().mockResolvedValue([]),
     getNotasSinTarjetas: vi.fn(() =>
       notasSinTarjetasParaTest ? Promise.resolve(notasSinTarjetasParaTest) : Promise.reject(new Error('sin notas')),
     ),
@@ -361,14 +369,14 @@ describe('DashboardPage — acción primaria "Continuar"', () => {
       { ...materiaSinRepasosPendientes, lastActivity: '2026-10-10T10:00:00Z' },
     ]
     await renderDashboard()
-    const link = screen.getByRole('link', { name: '▶ Continuar: [TEST] Al día' })
+    const link = await screen.findByRole('link', { name: '▶ Continuar: [TEST] Al día' })
     expect(link).toHaveAttribute('href', '/estudiar?subject=materia-2')
   })
 
   it('sin actividad muestra el fallback "Empieza a estudiar: elige una materia"', async () => {
     subjectsParaTest = [materiaConRepasosPendientes]
     await renderDashboard()
-    expect(screen.getByRole('link', { name: 'Empieza a estudiar: elige una materia' })).toHaveAttribute('href', '/estudiar')
+    expect(await screen.findByRole('link', { name: 'Empieza a estudiar: elige una materia' })).toHaveAttribute('href', '/estudiar')
     expect(screen.queryByText(/Continuar:/)).not.toBeInTheDocument()
   })
 })
@@ -412,7 +420,7 @@ describe('DashboardPage — bordes del chip y de Continuar', () => {
       { ...materiaSinRepasosPendientes, lastActivity: t },
     ]
     await renderDashboard()
-    expect(screen.getAllByRole('link', { name: /▶ Continuar:/ })).toHaveLength(1)
+    expect(await screen.findAllByRole('link', { name: /▶ Continuar:/ })).toHaveLength(1)
   })
 })
 
