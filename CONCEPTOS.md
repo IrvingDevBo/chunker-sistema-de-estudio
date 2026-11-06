@@ -1317,3 +1317,35 @@ QUÉ en `Note.cs`, `NoteDto.cs`, `ChunkerDbContext.cs` y `pomodoroOrigin()` (Not
 explican la decisión (referencia no copia, `SetNull`, por qué nunca minutos) sin obligar a ir
 al `design.md`. Los nombres de test, en ambos lenguajes, describen el escenario en términos de
 comportamiento esperado. Sin hallazgos críticos; sin cambios de código en esta pasada.
+
+## Novedades — Conceptos del change `flujos-diarios-completos`
+
+*(2026-11-06 — resumen para repasar. Las decisiones de `design.md` (D1–D20) se nombran con ese rótulo, NO con
+`D-68…`: esa numeración ya está ocupada por las decisiones de la Fase 9 y siguientes, y llega a más de 100.
+Lo que sigue es el porqué de cada una, y lo que apareció DURANTE el apply.)*
+
+- **D1 · Deshacer sin esquema.** El cliente guarda la agenda previa que devuelve la calificación y la manda de vuelta al deshacer; el servidor borra el `ReviewLog` y la restaura. *Por qué:* marcar el log como "revertido" habría exigido una columna y un filtro en cada consulta que lee el historial. El costo es que el servidor confía en un snapshot del cliente: se limita a la última calificación de esa tarjeta y a 60 s (app local, un solo usuario).
+- **D2 · Una sola noción de falla y de acierto.** Falla = "fallé" de ronda u "Otra vez" del repaso, posterior a la última edición; acierto = "fue bien" de ronda o dificil/bien/facil del repaso. *Por qué:* antes el panel de reportadas, el contador de tres fallas y el mapa de tarjetas podían contar cosas distintas. La comparación del grado usa `Sm2Scheduler.Serialize` (camelCase), nunca literales inventados.
+- **D3 · Orígenes por fila.** Una tarjeta aparece UNA vez con todos sus orígenes (`Round`, `ReviewFlag`, `Fails`) en ese orden. *Por qué:* decirle al usuario por qué una tarjeta está en el panel es lo que permite decidir qué arreglar.
+- **D4 · El nivel es una función pura.** `CardLevelCalculator.Compute(input, nowUtc, zona)` aplica reglas en orden (primero que aplique). *Por qué:* sin base de datos ni reloj propio se prueba con una zona fija. Los niveles describen lo que PASÓ, no prometen lo que recordarás: el verde exige aciertos espaciados en días distintos y se pierde al fallar, editar o vencer.
+- **D5 · Estado por tema en lote.** Los aciertos y fallas se traen por lote (sin N+1) y el DTO nunca incluye la respuesta. *Por qué:* elegir qué practicar no es repasar; ver la respuesta ahí sería relectura pasiva.
+- **D6 · Una sola acción principal.** `resolveNextAction` (pura) decide: pendiente → repasar (tope de 20, `?limit=20`) → estudiar el tema del plan → continuar → elegir. El botón se pinta solo cuando todo lo que decide ya cargó. *Por qué:* menos decisiones al empezar.
+- **D7 · `FinalScreen` común.** Título, resumen, UNA principal, secundarias y "Volver al tablero" siempre al final. La pantalla final del repaso vive en su propio componente a propósito: `useNextAction` se consulta al montarse, justo al terminar la cola, así no queda desfasada.
+- **D7 + decisión 6 (hallazgo del apply).** La spec seguía describiendo "calificar en repaso" en la ronda, pero el código lo había retirado a propósito (calificar con memoria fresca infla los intervalos, LHTL ficha 6). Se corrigió la spec (REMOVED + requisito nuevo), no el código. *Lección:* una spec MODIFIED copia lo que había; si el código ya cambió, la spec miente.
+- **D8 · Paso 0.** Al abrir el tablero, un ciclo guardado en el descanso cuyo descanso ya venció se completa solo (`completeCycle`, compartido con `StudyPage`) y se avisa. Un 409 se traga: ya estaba cerrado.
+- **D9 · "Atrás" = pausa.** Entrada centinela en el historial solo durante el foco; los botones propios no tocan el historial. La centinela que quede es inocua.
+- **D10 · `returnTo` solo rutas internas.** `safeReturnPath` valida la forma (empieza con una sola `/`, sin barra invertida, sin caracteres de control) y el origen resuelto. *Por qué:* `returnTo` viene de la URL; navegar a ciegas sería una redirección abierta. El enlace a "crear tarjetas" ya no limpia el ciclo guardado para poder volver a la pantalla final.
+- **D11/D12 · Prompt de tutor y guía tras copiar.** El prompt pide a la IA explicar y verificar, nunca escribir las respuestas ni la pregunta nueva con respuesta. La guía (`CopyForAiGuide` = hook + cuerpo) muestra los 4 pasos y el área de pegado en la MISMA pantalla.
+- **D13/D14 · Retirar Intercalar y agrupar "Más".** `/intercalar` redirige a `/practicar` (que ya mezcla 2–3 temas); el endpoint `study/interleaved` se mantiene.
+- **D15 · Pestaña sin tiempo.** "Foco · Chunker" / "En pausa · Chunker" con ícono propio; sin números ni parpadeo. *Por qué:* un contador en la pestaña invita a mirarla.
+- **D16 · Recordatorios con destino.** El destino se resuelve (plan de hoy) antes de avisar; la notificación y el banner llevan al mismo lugar.
+- **D17 · Registro con "interrumpido".** `Status` viaja con el valor persistido; la UI marca solo `Incompleto`.
+- **D20 · Pausa fantasma (N1).** Al resolver un pendiente se borra el estado guardado de ESA sesión (si es de otra, no). Se detectó midiendo la línea base.
+
+**Lo que apareció durante el apply**
+- **El servidor exige respuesta no vacía** (`SaveAnswerValidator`): "No me acuerdo" guarda el marcador `(no me acuerdo)` cuando el campo está vacío, en UN solo guardado (no revelar + marcar en dos llamadas).
+- **El guardián de vocabulario del proyecto** (`tone.test.ts`) prohíbe "vencid-" en texto visible. El literal de `design.md` para "Toca repasar" lo contenía; se reformuló ("Aprobada y le toca repasar hoy…") y se actualizó el design.
+- **Otro guardián de CSS** (`tokenContrast.test.ts`): ninguna regla que toque `.app-nav` fuera de `.app-nav-menu` puede usar la escalera de superficies/texto; los encabezados del menú "Más" cuelgan de `.app-nav-menu`.
+- **Una spec MODIFIED no puede soltar escenarios:** para retirar un requisito entero se usa REMOVED con razón y migración, más un requisito nuevo en ADDED (el validador lo exige).
+- **Trampa de verificación:** `dotnet run --launch-profile test` sirve la web desde `bin/Debug/net10.0/wwwroot` (hay que copiar `wwwroot` tras `build-web.ps1`) y el navegador conservó el HTML viejo por URL. Una "falla" del fix de N1 en vivo era solo el bundle cacheado: el handler en pantalla era `()=>d(null)`, el anterior al fix.
+- **Hallazgo previo al change:** `cardsService.create/update` mandaban `pregunta/respuesta/metafora` y el backend esperaba `question/answer/metaphor` (400 al crear o editar tarjetas desde la UI). Corregido y commiteado aparte.

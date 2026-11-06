@@ -49,35 +49,28 @@ Al elegir crear las tarjetas desde la pantalla final del pomodoro, la nota SHALL
 - **WHEN** el usuario va a crear las tarjetas desde la pantalla final, guarda y pulsa "Volver"
 - **THEN** regresa a la pantalla final del pomodoro
 
-## MODIFIED Requirements
+### Requirement: Pantalla final de una ronda de práctica
 
-### Requirement: Cierre guiado tras una ronda de práctica
+En la pantalla final de una ronda, además de la exportación para evaluación, la UI SHALL explicar que practicar no mueve el calendario del repaso y que aprobar el tema se hace desde su materia. NO SHALL ofrecer calificar en repaso las tarjetas recién practicadas (decisión 6 de `separar-practica-y-repaso-espaciado`). Las secundarias son "Practicar de nuevo" y "Repasar todo"; la principal la fija la regla de la pantalla final. Ninguna es obligatoria.
 
-En la pantalla final de una ronda, además de la exportación para evaluación que
-ya existe, la UI SHALL mostrar la secuencia de pasos que cierran la ronda, con el
-paso de calificar en repaso accionable (lleva a repaso acotado a los temas de la
-ronda, mediante el filtro opcional `topics` de la cola de repaso) como acción
-secundaria: la acción principal la fija la regla de la pantalla final. El paso NO
-SHALL ser obligatorio. La ronda por sí sola no escribe en la agenda de repaso; la
-señal deja claro que sin calificar en repaso ese trabajo no entra en la agenda.
-
-#### Scenario: Secuencia de cierre visible al cerrar la ronda
+#### Scenario: La pantalla final explica el calendario
 
 - **WHEN** el usuario cierra una ronda
-- **THEN** la pantalla muestra la secuencia de pasos con "calificar en repaso"
-  como acción secundaria
+- **THEN** ve que practicar no mueve el calendario del repaso y que aprobar el tema
+  se hace desde su materia
 
-#### Scenario: Calificar en repaso lleva a los temas de la ronda
+#### Scenario: No se ofrece calificar lo recién practicado
 
-- **WHEN** el usuario elige "calificar en repaso" desde la pantalla final de la ronda
-- **THEN** llega a repaso acotado a los temas de esa ronda
+- **WHEN** el usuario ve la pantalla final de una ronda
+- **THEN** no hay ninguna acción para calificar en repaso las tarjetas de esa ronda
 
-#### Scenario: El cierre de ronda no obliga
+#### Scenario: La pantalla final no obliga
 
-- **WHEN** la pantalla final muestra la secuencia
-- **THEN** el usuario puede salir sin calificar en repaso (la señal no bloquea)
+- **WHEN** la pantalla final muestra su acción principal
+- **THEN** el usuario puede elegir "Practicar de nuevo", "Repasar todo" o volver al
+  tablero sin aprobar nada
 
-#### Scenario: Mensaje de metodología en el cierre de ronda
+#### Scenario: Mensaje de metodología en la pantalla final de la ronda
 
 - **WHEN** el usuario ve la pantalla final de una ronda
 - **THEN** ve un mensaje breve y calmo: enfocar por tema tiene sentido mientras se está
@@ -87,8 +80,7 @@ señal deja claro que sin calificar en repaso ese trabajo no entra en la agenda.
 #### Scenario: Opción de repasar todo sin filtro de tema
 
 - **WHEN** el usuario ve la pantalla final de la ronda
-- **THEN** junto a "calificar en repaso" hay una acción secundaria "Repasar todo"
-  que lleva a repaso sin filtro de tema
+- **THEN** hay una acción secundaria "Repasar todo" que lleva a repaso sin filtro de tema
 
 #### Scenario: Filtro de repaso por tema
 
@@ -96,3 +88,11 @@ señal deja claro que sin calificar en repaso ese trabajo no entra en la agenda.
 - **THEN** solo entran las vencidas de esos temas; combinado con `subjects` es la
   intersección; sin el parámetro el comportamiento no cambia; `topics` sin ningún id
   válido devuelve cola vacía
+
+## REMOVED Requirements
+
+### Requirement: Cierre guiado tras una ronda de práctica
+
+**Reason**: Describía "calificar en repaso" como acción de la ronda, pero esa acción se retiró en la decisión 6 del change `separar-practica-y-repaso-espaciado` (calificar tarjetas recién respondidas infla los intervalos, LHTL ficha 6) y el código ya no la tiene. Además "cierre" deja de nombrar esta pantalla (ahora es la pantalla final).
+
+**Migration**: Lo vigente se reescribe en el requisito "Pantalla final de una ronda de práctica" (sección ADDED): sin "calificar en repaso", con "Practicar de nuevo" y "Repasar todo" como secundarias, el mensaje de metodología y el filtro de repaso por tema.

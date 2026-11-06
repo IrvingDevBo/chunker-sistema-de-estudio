@@ -22,6 +22,12 @@
    de `flujos-diarios-completos`. En el explore, revisar contra D7 (los temas no se recuerdan a
    propósito) y contra el mapa de tarjetas ("Solo falladas" ya cubre parte).
 
+1b. **Hallazgos de la medición de `flujos-diarios-completos`** (cada uno necesita su propio explore → propose).
+   - **Errores 4xx mostrados como "No se pudo conectar con el servidor".** Cualquier validación fallida (p. ej. crear una tarjeta con claves mal formadas) se ve como un problema de red. Mostrar el mensaje del servidor. `[NECESITA EXPLORE]`
+   - **La estimación precargada del pomodoro de Trabajo se concatena al escribir** (50 + "25" = 5025). Seleccionar el contenido al enfocar el campo. `[PEQUEÑO]`
+   - **"Planificar mañana" no sugiere temas.** Proponer los que hoy quedaron flojos (ver el mapa de tarjetas), sin elegirlos por ti. `[NECESITA EXPLORE]`
+   - **Cachés del navegador con la web compilada:** `dotnet run --launch-profile test` sirve la web desde `bin/Debug/net10.0/wwwroot` (hay que copiar `wwwroot` tras `build-web.ps1`) y el navegador puede conservar el HTML viejo por URL. Documentar en el procedimiento de verificación o añadir cabeceras de caché. `[PEQUEÑO]`
+
 2. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).

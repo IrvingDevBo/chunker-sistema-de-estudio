@@ -70,4 +70,27 @@ Corregido durante la medición (fuera del change, ya commiteado): `cardsService.
 
 ## Tabla "después"
 
-Pendiente: se llena en la tarea 11.1.
+Verificación única el 2026-11-06 en el navegador (escritorio), contra la base aislada con datos `[TEST]`. "Después" cuenta lo observado en la app ya cambiada; donde no se midió en vivo se dice. Las tareas 📱 (375 px) siguen sin medir.
+
+| # | Tarea | Antes | Después | Qué cambió / observación |
+|---|---|---|---|---|
+| T1 | Pomodoro con el primer tema del plan | 2 clics | 2 clics | Igual: la acción principal "▶ Estudiar: tema" abre el setup con materia y tema elegidos y el foco no arranca solo (a propósito). No se llegó a 1. |
+| T3 | Ciclo Estudio completo | 2 clics, sin pasos muertos | Igual | La pantalla final ahora usa `FinalScreen` y conserva "Crear las tarjetas de esta nota" como principal. |
+| T4 | Crear 3 tarjetas desde la final y volver | 4 clics + 2–3 para volver, sin `Volver` | 4 clics + 1 ("Volver") | `returnTo=/estudiar` y el enlace ya no limpia el ciclo: al volver se restaura la pantalla final. `Ctrl+Enter` sigue sin existir (atajo descartado). |
+| T5 | Empezar el repaso del día | 2 clics, 3 pantallas | **1 clic, 2 pantallas** | La acción principal del tablero ("Repasar 11 · ~6 min") va directo a la sesión. |
+| T6 | Calificar 10 tarjetas | 20 teclas, 0 clics | Igual + **Deshacer** 5 s | Se verificó deshacer en vivo (progreso 4→3, misma tarjeta sin revelar). |
+| T7 | Ronda con 2 temas | 3 clics | Igual | Sin cambios (los temas no se recuerdan a propósito). |
+| T8 | Repetir la ronda | 1 clic | 1 clic | "Practicar de nuevo" sigue entre las secundarias; "Otra ronda con otros temas" va a `BACKLOG.md`. |
+| T9 | Aprobar un tema | 3–4 clics | Igual | La final de la ronda sigue sin aprobar (LHTL ficha 6). La fila del tema ahora tiene "Estudiar". |
+| T10 | Corregir una reportada y volver al panel | ~5 clics, 3 pantallas | **1 clic por tarjeta ("Guardar y siguiente") + abrir la primera** | Verificado con 4 reportadas encadenadas; la última vuelve a `/bancos`. |
+| T11 | "Revisar con IA" hasta pegar | 4 botones de copia compitiendo | 1 botón principal + guía con 4 pasos y el área de pegado en la misma pantalla | Verificado en la final del repaso ("Copiado ✓", pasos, "Actualizar preguntas", "Ver lo que se copió (1312 caracteres)"). |
+| T12 | Pomodoro de Trabajo | Sin 409; estimación concatenada | Igual | El hallazgo de la estimación precargada pasa a `BACKLOG.md`. |
+| T13 | Resolver un pendiente tras volver | Solo aparecía al entrar a `/estudiar` | **El tablero lo muestra como acción principal ("Cerrar bloque pendiente")** | Probado con la pausa retrocedida 15 min. Al resolverlo ya no reaparece la pausa fantasma (N1). |
+| T14 | Sesión intercalada | 3 clics + 2 por tarjeta, sin final | **Retirada** | `/intercalar` redirige a `/practicar` conservando la query. |
+| T15 | Planificar mañana | 1 clic desde la final; ≈4–5 para llenar | Aviso "Planificar mañana" en el tablero desde las 20:00 | Solo verificado por tests (la hora real no se pudo forzar en el navegador). Sin sugerencias de temas (a `BACKLOG.md`). |
+
+**Tareas que empeoraron:** ninguna. **No cumplidas respecto del objetivo:** T1 (objetivo 1 clic: se mantiene el setup prellenado a propósito) y T4 (sin `Ctrl+Enter`, atajo descartado).
+
+**Verificado en vivo además:** prioridades del tablero (pendiente, repasar, plan, continuar), paso 0 con descanso vencido, panel de reportadas con orígenes, mapa por tema con sus grupos, "No me acuerdo", finales de pomodoro / ronda / repaso, menú "Más" agrupado, `returnTo` externo → tablero, "Atrás" en el foco, pestaña "Foco · Chunker" / "En pausa · Chunker", "Estudiar" desde la materia y el chip "interrumpido" del registro.
+
+**No verificado en vivo (solo tests):** el tope "Repasar 20 de 45" (la base aislada no tiene 45 vencidas), "Planificar mañana" de noche y las notificaciones del sistema de los recordatorios.

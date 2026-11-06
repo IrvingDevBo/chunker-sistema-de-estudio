@@ -93,6 +93,7 @@ Restricciones: sin migraciones de BD, sin librerías nuevas, `CONTRATO-PUENTE.md
 - Regla de la principal (cada página la decide):
   - Pomodoro: estudio con nota → `Crear las tarjetas de esta nota`; si no, `Otro pomodoro` / `Otro bloque` (A4 vigente, no cambia).
   - Ronda: si hay respuestas `Missed` o marcadas → `Revisar con IA ({n})` (abre `RoundReviewWithAi` con esa selección); si no → `useNextAction`.
+    - La ronda NO ofrece "calificar en repaso": la decisión 6 de `separar-practica-y-repaso-espaciado` lo retiró (calificar con memoria fresca infla los intervalos, LHTL ficha 6) y el código ya no lo tiene. Secundarias de la ronda: `Practicar de nuevo`, `Repasar todo` (cola global sin filtro, solo tarjetas aprobadas y vencidas) y `Volver al tablero`. Se detectó al aplicar 5.3, donde la spec todavía lo describía.
   - Repaso: si hubo "Otra vez" o marcas "revisar" en la sesión → `Revisar con IA ({n})`; si no → `useNextAction`.
 - Textos del repaso:
   - título `Cola completada`; resumen `Repasaste {n} {tarjeta|tarjetas} · {m} con «Otra vez»` (sin la segunda parte si m = 0).
@@ -194,7 +195,7 @@ Restricciones: sin migraciones de BD, sin librerías nuevas, `CONTRATO-PUENTE.md
 | Failed3 | `!!!` | Fallada 3+ | Fallaste 3 o más veces desde que la editaste. Puede estar mal formulada. |
 | Failed2 | `!!` | Fallada 2 | Fallaste 2 veces desde que la editaste. |
 | Failed1 | `!` | Fallada 1 | Fallaste 1 vez desde que la editaste. |
-| Due | `~` | Toca repasar | Aprobada y vencida: el repaso espaciado te la pide hoy. |
+| Due | `~` | Toca repasar | Aprobada y le toca repasar hoy: el repaso espaciado te la pide. |
 | Unpracticed | `?` | Sin practicar | Todavía no la intentaste desde que la creaste o la editaste. |
 | InProgress | `.` | En camino | Tiene aciertos, pero pocos o muy recientes para contar como recuerdo. |
 | Remembered | `+` | La recuerdas | 3 aciertos en 2 días distintos, el último hace más de un día. Se pierde si fallas, si la editas o cuando le toca repasar. |

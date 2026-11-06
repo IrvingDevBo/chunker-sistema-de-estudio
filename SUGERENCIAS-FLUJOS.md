@@ -454,6 +454,39 @@ y `CONCEPTOS.md`; entregar la tabla de medición **antes → después** de la Pa
 
 ---
 
+## Estado de cada punto (change `flujos-diarios-completos`)
+
+Leyenda: ✅ implementado · 🔄 parcial · ❌ descartado · ➡️ pasa a `BACKLOG.md`.
+
+| Punto | Estado | Nota |
+|---|---|---|
+| B1 Estados finales de una sesión | ✅ | El registro muestra las incompletas con "interrumpido"; el pendiente se detecta al volver y su resolución limpia el estado guardado (hallazgo N1). |
+| B2 Sesión válida perdida por no terminar el descanso | ✅ | El tablero completa solo el ciclo con el descanso vencido y avisa. "Saltar descanso" sigue descartado. |
+| B4 Vocabulario "cierre" | ✅ | "Pantalla final" para pomodoro, ronda y repaso; "cierre" queda solo para el de Trabajo. |
+| B5 Panel de reportadas | ✅ | Suma la marca "revisar" y los "Otra vez" del repaso; cada fila lleva sus orígenes. |
+| B6 Cierre de ronda | ✅ | Ya cumplido en código; solo se midió. |
+| B7 Prompt de evaluación | ✅ | Protocolo de tutor: la IA explica y verifica, las respuestas las escribes tú. |
+| C1 Setup prellenado | ✅ | "Estudiar" en cada tema de la materia y desde el plan (el foco no arranca solo). |
+| C2 Otra ronda con los mismos temas y tamaño | ➡️ | `BACKLOG.md`, prioridad alta. |
+| C3 Aprobar tema desde la pantalla final | ❌ | Descartado: choca con LHTL ficha 6. |
+| C5 Volver desde crear tarjetas | ✅ | `returnTo` validado; el enlace ya no limpia el ciclo guardado. |
+| C6 Reportadas en cadena | ✅ | "Guardar y siguiente" con `reported=1`. |
+| C7/C8 Pantalla final común y repaso vacío | ✅ | `FinalScreen`; el repaso vacío dice cuándo vence lo próximo. La ronda NO ofrece "calificar en repaso" (decisión 6 de `separar-practica-y-repaso-espaciado`). |
+| C11 Recordatorios con destino | ✅ | Sesión diaria → primer tema del plan; repaso nocturno → `/mezclas`. |
+| C12 Planificar mañana | ✅ | Aviso del tablero desde las 20:00 sin plan para mañana. |
+| C13 "Atrás" del navegador | ✅ | Pausa el foco (entrada centinela). |
+| D1 Acción principal del tablero | ✅ | Por prioridad, con tope de 20 en el repaso. |
+| D2 Retirar Intercalar | ✅ | `/intercalar` redirige a `/practicar`. |
+| D3 Menú "Más" agrupado | ✅ | Contenido / Seguimiento / Sistema. |
+| D4/D8/D9 Pantalla final, pestaña, guía tras copiar | ✅ | `FinalScreen`, `useTabIndicator`, `CopyForAiGuide`. |
+| D5 Atajos de teclado nuevos | ❌ | Descartado (los del repaso que ya existen no se tocan). |
+| D6 Deshacer la última calificación | ✅ | 5 s, sin esquema: el cliente devuelve la agenda previa. |
+| D7 Recordar última configuración | 🔄 | Tamaño de ronda sí; los temas no, a propósito. |
+| D10 Móvil | ➡️ | `BACKLOG.md`. |
+| Mapa de tarjetas | ✅ | 7 niveles con marca y color, vista por tema y "No me acuerdo". |
+
+---
+
 ## Estado de cada punto (auditoría del change `quitar-fricciones-diarias`)
 
 Leyenda: ✅ resuelto · 🔄 parcial · ❌ pendiente.
