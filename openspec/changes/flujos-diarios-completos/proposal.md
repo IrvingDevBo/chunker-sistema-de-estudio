@@ -18,6 +18,7 @@ Antes de usar Chunker a diario faltan los flujos que el change `quitar-friccione
 - Mapa de tarjetas al elegir qué practicar: vista por tema, ordenado por fallas, 7 estados con forma y color (`!!!`, `!!`, `!`, `?` sin practicar, `.` en camino, `+` "La recuerdas", `~` toca repasar), leyenda en la app y un consejo en el momento de elegir.
 - D2: **BREAKING** se retira `/intercalar` (redirige a `/practicar`, que ya intercala 2–3 temas y tiene Turbo). La práctica gana "No me acuerdo".
 - D3: el menú "Más" se agrupa en Contenido, Seguimiento y Sistema.
+- C1 (resto): "Estudiar" en cada tema de la página de la materia. El hard-start ya prellenaba.
 
 **Grupo 3: pulido**
 - B7: el prompt de exportación de ronda adopta el protocolo de tutor. Las preguntas nuevas llegan sin respuesta.
@@ -25,11 +26,11 @@ Antes de usar Chunker a diario faltan los flujos que el change `quitar-friccione
 - D8: durante el foco, el ícono y el título de la pestaña lo indican ("Foco · Chunker"; en pausa, "En pausa · Chunker"), sin tiempo ni parpadeo.
 - C13: "Atrás" del navegador durante el pomodoro = pausa.
 - B4: vocabulario. "Pantalla final" para el final de toda sesión; "cierre" solo para el de Trabajo.
-- C5/C6/C11: un único `volver` validado como ruta interna. "Volver" desde crear tarjetas, "Guardar y siguiente" en reportadas y los toasts con destino.
+- C5/C6/C11: un parámetro de regreso nuevo (`returnTo`, hoy no existe) validado como ruta interna. "Volver" desde crear tarjetas, "Guardar y siguiente" en reportadas y los recordatorios con destino.
 
 **Proceso:** medición "antes" de T1–T15 (escritorio) + revisión heurística de Nielsen al inicio; medición "después" y documentación al final.
 
-**Fuera:** D10 móvil (a BACKLOG, con la idea de un Chunker instalable y sincronizado), D5 atajos nuevos (descartado; los atajos del repaso que ya existen no se tocan), C3, "Saltar descanso", el tiempo en la pestaña y el aviso de "listo para aprobar".
+**Fuera:** C2 "otra ronda con los mismos temas y tamaño" (a BACKLOG, prioridad alta), D10 móvil (a BACKLOG, con la idea de un Chunker instalable y sincronizado), D5 atajos nuevos (descartado; los atajos del repaso que ya existen no se tocan), C3, "Saltar descanso", el tiempo en la pestaña y el aviso de "listo para aprobar".
 
 ## Capabilities
 
@@ -45,12 +46,12 @@ Ninguna.
 - `study-phases`: "No me acuerdo" en la práctica.
 - `guided-closure`: pantalla final común y regla de su acción principal.
 - `subject-study-ui`: la acción principal del tablero se elige por prioridad, con avisos.
-- `app-navigation`: "Más" agrupado sin Intercalar; `/intercalar` redirige; `volver` validado.
+- `app-navigation`: "Más" agrupado sin Intercalar; `/intercalar` redirige; `returnTo` validado.
 - `pomodoro`: ciclo con el descanso vencido se completa; "Atrás" pausa; indicador en la pestaña; incompletas etiquetadas en la bitácora.
 
 ## Impact
 
 - Backend: `StudyService`/`StudyRepository` (panel y conteo de fallas con `ReviewLog`), un endpoint para deshacer la calificación, el estado en el DTO de bitácora, `RoundEvaluationPrompt`, el conteo de estados por tarjeta (aciertos, días distintos, último resultado) para el mapa.
-- Frontend: `DashboardPage`, `ReviewPage`, `RoundsPage` y `CardPicker`, `CierrePhase`/`StudyPage`, `AppNavigation`, `App.tsx` (redirección), un componente de pantalla final y un validador de `volver` compartidos, `MethodologyPage` (estados de tarjeta).
+- Frontend: `DashboardPage`, `ReviewPage`, `RoundsPage` y `CardPicker`, `StudyPage` (pantalla final del pomodoro), `SubjectPage`, `LibraryPage`, `BanksPage`, `AppNavigation`, `App.tsx` (redirección), un componente de pantalla final y un validador de `returnTo` compartidos, `MethodologyPage` (estados de tarjeta).
 - Sin migraciones de BD. Sin librerías nuevas. Sin cambios en `CONTRATO-PUENTE.md` (si el `motivo` del puente apunta a `/intercalar`, la redirección lo cubre; si no alcanza, se para y se negocia).
 - Docs: `CONCEPTOS.md` (desde D-68), `ESTADO-DEL-SISTEMA.md`, `SUGERENCIAS-FLUJOS.md`, `BACKLOG.md`.

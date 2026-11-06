@@ -42,18 +42,18 @@ Las rutas que la app usó antes de renombrarse o retirarse SHALL redirigir a la 
 
 ## ADDED Requirements
 
-### Requirement: El parámetro "volver" solo acepta rutas internas
+### Requirement: El parámetro de regreso solo acepta rutas internas
 
-Toda pantalla que ofrezca regresar al origen mediante el parámetro `volver` SHALL aceptarlo solo si es una ruta interna de la app (empieza con `/` y no con `//`, sin esquema ni dominio). Un valor ausente o inválido SHALL llevar al tablero.
+Toda pantalla que ofrezca regresar al origen mediante el parámetro `returnTo` SHALL aceptarlo solo si es una ruta interna de la app (empieza con `/` y no con `//`, sin esquema ni dominio). Un valor ausente o inválido SHALL llevar al tablero.
 
 #### Scenario: Ruta interna
 
-- **WHEN** el usuario pulsa "Volver" en una pantalla abierta con `volver=/estudiar`
+- **WHEN** el usuario pulsa "Volver" en una pantalla abierta con `returnTo=/estudiar`
 - **THEN** llega a `/estudiar`
 
 #### Scenario: URL externa
 
-- **WHEN** una pantalla se abre con `volver=https://ejemplo.com` o `volver=//ejemplo.com`
+- **WHEN** una pantalla se abre con `returnTo=https://ejemplo.com` o `returnTo=//ejemplo.com`
 - **THEN** "Volver" lleva al tablero y nunca fuera de la app
 
 ### Requirement: Corregir reportadas una tras otra

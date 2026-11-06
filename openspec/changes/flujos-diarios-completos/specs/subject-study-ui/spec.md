@@ -62,3 +62,12 @@ Debajo de la acción primaria, el hub SHALL mostrar como máximo 3 avisos, cada 
 
 - **WHEN** hay 2 tarjetas en el panel de reportadas
 - **THEN** el hub muestra un aviso con "2" que lleva al panel
+
+### Requirement: Estudiar un tema desde la página de la materia
+
+Cada fila de tema en la página de la materia SHALL ofrecer "Estudiar", que abre el setup con esa materia y ese tema elegidos, sin arrancar el foco. En un proyecto (Trabajo), abre la apertura del bloque de trabajo con la tarea elegida.
+
+#### Scenario: Estudiar un tema
+
+- **WHEN** el usuario pulsa "Estudiar" en la fila del tema "Chunking"
+- **THEN** llega al setup con la materia y "Chunking" elegidos, y el foco no arranca
