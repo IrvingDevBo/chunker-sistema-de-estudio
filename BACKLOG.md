@@ -16,20 +16,11 @@
 
 ## Pendiente, en orden de prioridad
 
-1. **Otra ronda con los mismos temas y tamaño (C2 de SUGERENCIAS-FLUJOS).** `[IMPORTANTE — siguiente change]`
-   Hoy "Practicar de nuevo" repite las MISMAS tarjetas de la ronda. Falta armar una ronda NUEVA
-   (otras tarjetas de los mismos temas, mismo tamaño) en un clic desde la pantalla final. Quedó fuera
-   de `flujos-diarios-completos`. En el explore, revisar contra D7 (los temas no se recuerdan a
-   propósito) y contra el mapa de tarjetas ("Solo falladas" ya cubre parte).
-
-1b. **Hallazgos de la medición de `flujos-diarios-completos`** (cada uno necesita su propio explore → propose).
+1. **Hallazgos de la medición de `flujos-diarios-completos`** (cada uno necesita su propio explore → propose).
    - **Errores 4xx mostrados como "No se pudo conectar con el servidor".** Cualquier validación fallida (p. ej. crear una tarjeta con claves mal formadas) se ve como un problema de red. Mostrar el mensaje del servidor. `[NECESITA EXPLORE]`
    - **La estimación precargada del pomodoro de Trabajo se concatena al escribir** (50 + "25" = 5025). Seleccionar el contenido al enfocar el campo. `[PEQUEÑO]`
    - **"Planificar mañana" no sugiere temas.** Proponer los que hoy quedaron flojos (ver el mapa de tarjetas), sin elegirlos por ti. `[NECESITA EXPLORE]`
    - **Cachés del navegador con la web compilada:** `dotnet run --launch-profile test` sirve la web desde `bin/Debug/net10.0/wwwroot` (hay que copiar `wwwroot` tras `build-web.ps1`) y el navegador puede conservar el HTML viejo por URL. Documentar en el procedimiento de verificación o añadir cabeceras de caché. `[PEQUEÑO]`
-
-1c. **Test intermitente: `NotePomodoroOriginTests.Borrar_La_Sesion_De_Pomodoro_Deja_La_Nota_Viva_Y_Sin_Asociacion`.** `[REVISAR EN OTRA SESIÓN]`
-   Falla a veces con `Assert.Null() Failure: Value of type 'Nullable<Guid>' has a value`: tras borrar la `PomodoroSession`, `Note.PomodoroSessionId` no queda en `null` (la FK debería ser `SetNull`). Ya fallaba en un `HEAD` limpio (sin los cambios de `flujos-diarios-completos`), y en la misma sesión pasó en varias corridas completas y falló en otras, también aislado. Pistas a mirar: si SQLite aplica `PRAGMA foreign_keys` en cada conexión del pool, el orden de los tests (comparten `ChunkerWebApplicationFactory` con `IClassFixture`) y si el borrado directo con `DbContext` rastrea la nota ya cargada. Comando: `dotnet test backend/Chunker.Tests --filter NotePomodoroOriginTests`.
 
 2. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
@@ -129,12 +120,6 @@
 - **`ImportLog.Conflicts` siempre 0** (detección de conflictos bilaterales = futuro).
 - **`ReviewLog` vacío / tiempos reales null:** `velocidadRepaso` sigue en `"respaldo"` hasta acumular
   ~20 repasos nuevos; `ActualFocusSec`/`ActualNotesSec` son NULL en sesiones anteriores a la Fase 7.
-- **`PRAGMA foreign_keys = OFF` sin restaurar en tests backend:** `NotePomodoroOriginTests.cs` (y el
-  mismo patrón en `MigracionVaultExportTests.cs`, `MigracionBackfillAprobacionTests.cs`,
-  `PomodoroEstadoBackfillTests.cs`) apaga la FK para sembrar un estado huérfano y nunca la reactiva;
-  por pooling de conexión SQLite puede filtrarse a otro test de la misma clase (flakiness, no bug de
-  producción — el `SetNull` real funciona bien, confirmado end-to-end en `note-pomodoro-origin`,
-  2026-10-28). Fix mínimo: agregar `PRAGMA foreign_keys = ON;` al final de esas siembras.
 - **Candidatos anotados al cerrar fases previas (sin decidir):** vista "diario del día" cruzando
   bitácoras de todos los proyectos/materias (se descartó en Fase 12 para no mezclar Estudio y
   Trabajo); recordatorio del techo diario (~4 h de foco); extender la apertura con objetivo también

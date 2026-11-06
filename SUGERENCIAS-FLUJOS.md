@@ -467,7 +467,7 @@ Leyenda: ✅ implementado · 🔄 parcial · ❌ descartado · ➡️ pasa a `BA
 | B6 Cierre de ronda | ✅ | Ya cumplido en código; solo se midió. |
 | B7 Prompt de evaluación | ✅ | Protocolo de tutor: la IA explica y verifica, las respuestas las escribes tú. |
 | C1 Setup prellenado | ✅ | "Estudiar" en cada tema de la materia y desde el plan (el foco no arranca solo). |
-| C2 Otra ronda con los mismos temas y tamaño | ➡️ | `BACKLOG.md`, prioridad alta. |
+| C2 Otra ronda con los mismos temas y tamaño | ✅ | Otra ronda · N sin ver, sin repetir en la cadena. |
 | C3 Aprobar tema desde la pantalla final | ❌ | Descartado: choca con LHTL ficha 6. |
 | C5 Volver desde crear tarjetas | ✅ | `returnTo` validado; el enlace ya no limpia el ciclo guardado. |
 | C6 Reportadas en cadena | ✅ | "Guardar y siguiente" con `reported=1`. |
