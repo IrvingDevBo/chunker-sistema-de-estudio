@@ -1,6 +1,6 @@
 // Pasada independiente del tester (modo B, confirmacion-feedback-y-pausa-pomodoro):
 // FocusPhase no tenía NINGÚN test. Cubre los dos ConfirmDialog de esta fase
-// ("Cancelar sesión" y "Terminar/emergencia"): cancelar el modal no dispara el
+// ("Cancelar sesión" e "Interrumpir"): cancelar el modal no dispara el
 // callback; confirmar sí lo dispara, y cada modal es independiente del otro.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -72,26 +72,36 @@ describe('FocusPhase — Cancelar sesión (ConfirmDialog destructivo)', () => {
   })
 })
 
-describe('FocusPhase — Terminar/emergencia (ConfirmDialog no destructivo)', () => {
+describe('FocusPhase — Interrumpir (ConfirmDialog no destructivo)', () => {
   it('cancelar el modal NO dispara onTerminarEmergencia', async () => {
     const onTerminarEmergencia = vi.fn()
     const user = userEvent.setup()
     renderFase({ onTerminarEmergencia })
 
-    await user.click(screen.getByRole('button', { name: 'Terminar/emergencia' }))
+    await user.click(screen.getByRole('button', { name: 'Interrumpir' }))
     await user.click(screen.getByRole('button', { name: 'Seguir enfocado' }))
 
     expect(onTerminarEmergencia).not.toHaveBeenCalled()
   })
 
-  it('confirmar dispara onTerminarEmergencia, con el botón de confirmar rotulado "Terminar por emergencia"', async () => {
+  it('confirmar dispara onTerminarEmergencia, con el botón de confirmar rotulado "Sí, interrumpir"', async () => {
     const onTerminarEmergencia = vi.fn()
     const user = userEvent.setup()
     renderFase({ onTerminarEmergencia })
 
-    await user.click(screen.getByRole('button', { name: 'Terminar/emergencia' }))
-    await user.click(screen.getByRole('button', { name: 'Terminar por emergencia' }))
+    await user.click(screen.getByRole('button', { name: 'Interrumpir' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, interrumpir' }))
 
     expect(onTerminarEmergencia).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FocusPhase — "Interrumpir" no se confunde con "Terminar foco" (spec pomodoro)', () => {
+  it('en cronómetro hay "Terminar foco" e "Interrumpir", y solo un control contiene "Terminar"', () => {
+    renderFase({ estado: { ...estado, mode: 'Cronometro' } })
+
+    expect(screen.getByRole('button', { name: /Terminar foco/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Interrumpir' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Terminar/ })).toHaveLength(1)
   })
 })

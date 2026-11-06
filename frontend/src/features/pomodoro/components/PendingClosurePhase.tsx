@@ -16,7 +16,7 @@ interface Props {
 
 /**
  * CONCEPTO (Requirement "Resolución obligatoria", tarea 3.9): pantalla de
- * RECUPERACIÓN para un ciclo `PendienteDeCierre` (vino de "Terminar/emergencia"
+ * RECUPERACIÓN para un ciclo `PendienteDeCierre` (vino de "Interrumpir"
  * o de que venció el límite de pausa). El backend bloquea empezar un pomodoro
  * nuevo mientras exista un pendiente sin resolver (409 en POST /pomodoros);
  * esta es la ÚNICA pantalla desde la que se puede destrabar esa situación.

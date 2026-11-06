@@ -42,7 +42,7 @@ export function FocusPhase({
   const [error, setError] = useState<string | null>(null)
   // Confirmación in-app de "Cancelar sesión" (reemplaza window.confirm).
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false)
-  // Tarea 3.9: "Terminar/emergencia" interrumpe el ciclo de forma disruptiva
+  // Tarea 3.9: "Interrumpir" corta el ciclo de forma disruptiva
   // (hay que volver después a resolver el cierre) — amerita el mismo paso de
   // confirmación que cancelar, aunque no borre datos (por eso sin `destructive`).
   const [confirmandoTerminar, setConfirmandoTerminar] = useState(false)
@@ -108,7 +108,7 @@ export function FocusPhase({
           <PauseIcon className="icon" aria-hidden="true" /> Pausar
         </button>
         <button className="ghost danger" onClick={() => setConfirmandoTerminar(true)}>
-          <EmergencyIcon className="icon" aria-hidden="true" /> Terminar/emergencia
+          <EmergencyIcon className="icon" aria-hidden="true" /> Interrumpir
         </button>
       </div>
 
@@ -129,8 +129,8 @@ export function FocusPhase({
 
       {confirmandoTerminar && (
         <ConfirmDialog
-          message="¿Terminar ahora por emergencia? Se conserva el foco ya hecho, pero tendrás que resolver el cierre (crear la nota o cerrarlo sin nota) antes de empezar otro pomodoro."
-          confirmLabel="Terminar por emergencia"
+          message="¿Interrumpir ahora? Se conserva el foco ya hecho, pero tendrás que resolver el cierre (crear la nota o cerrarlo sin nota) antes de empezar otro pomodoro."
+          confirmLabel="Sí, interrumpir"
           cancelLabel="Seguir enfocado"
           onConfirm={onTerminarEmergencia}
           onClose={() => setConfirmandoTerminar(false)}

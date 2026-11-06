@@ -25,10 +25,10 @@ vi.mock('../../subjects/hooks/useSubjects', () => ({
   useSubjects: () => ({ subjects: [], loading: false, error: null, reload: vi.fn() }),
 }))
 
-function guardarEstado(phase: PomodoroState['phase']) {
+function guardarEstado(phase: PomodoroState['phase'], mode: PomodoroState['mode'] = 'Temporizador') {
   const base: PomodoroState = {
     sessionId: 's1', subjectId: 'sub1', subjectName: 'Materia', topicId: 'top1', topicName: 'Tema',
-    focusMin: 25, notesMin: 5, offScreenMin: 5, sound: false, mode: 'Temporizador',
+    focusMin: 25, notesMin: 5, offScreenMin: 5, sound: false, mode,
     phase, phaseStartMs: Date.now(), completed: 0, notesSaved: 0, isWork: false,
   }
   localStorage.setItem('chunker_pomodoro', JSON.stringify(base))
@@ -80,5 +80,16 @@ describe('StudyPage — barra de navegación', () => {
     guardarEstado('terminado')
     await renderizar()
     expect(await screen.findByRole('navigation', { name: /principal/i })).toBeInTheDocument()
+  })
+})
+
+describe('StudyPage — foco en cronómetro (spec pomodoro)', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('ofrece "Interrumpir" y solo un botón contiene "Terminar"', async () => {
+    guardarEstado('foco', 'Cronometro')
+    await renderizar()
+    expect(await screen.findByRole('button', { name: 'Interrumpir' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Terminar/ })).toHaveLength(1)
   })
 })
