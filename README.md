@@ -79,9 +79,9 @@ Abrir `http://localhost:5173`. Sin sesión, cualquier ruta redirige a `/login`.
 ### Por Swagger (probar la API a mano, incluido el JWT)
 
 1. Abrir `http://localhost:5225/swagger`.
-2. `POST /api/auth/register` → body de ejemplo:
+2. `POST /api/auth/register` → body de ejemplo (datos inventados, solo para probar):
    ```json
-   { "email": "yo@local.test", "password": "MiClave123", "nombre": "Irving" }
+   { "email": "ejemplo@local.test", "password": "contrasena-de-ejemplo", "name": "Usuario de ejemplo" }
    ```
 3. Copiar el `token` de la respuesta.
 4. Botón **Authorize** (candado, arriba a la derecha) → pegar el token (sin el prefijo `Bearer`) → Authorize.
