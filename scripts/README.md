@@ -8,6 +8,7 @@ Estos scripts implementan la Fase 5.6 del PRD (unificar backend + frontend y cor
 | `deploy.ps1` | build-web + `dotnet publish` + reinicia el servicio. | (admin) `.\scripts\deploy.ps1` |
 | `iniciar-chunker.bat` | `sc start ChunkerApi`. | Doble clic (como admin) |
 | `detener-chunker.bat` | `sc stop ChunkerApi`. | Doble clic (como admin) |
+| `exportar-portafolio.ps1` | Genera la copia publicable en `..\Chunker-portafolio`: historial sin claves JWT y con el correo noreply como autor, y la verifica (incluye gitleaks si está instalado). No modifica este repo ni hace push. No es parte del modo "siempre encendido". | `.\scripts\exportar-portafolio.ps1` |
 
 ## Requisitos previos (una sola vez)
 

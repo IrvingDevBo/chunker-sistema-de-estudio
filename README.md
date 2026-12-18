@@ -25,7 +25,7 @@ La construí para mi propio estudio. También es mi laboratorio para trabajar **
 |---|---|
 | **Backend** | .NET 10 · ASP.NET Core · Clean Architecture (Domain → Application → Infrastructure → API) · EF Core + SQLite · JWT · FluentValidation |
 | **Frontend** | React 19 · TypeScript · Vite · arquitectura por *features* |
-| **Tests** | ~630 tests de backend (xUnit) y ~750 de frontend, escritos **antes** del código en cada cambio de comportamiento |
+| **Tests** | más de 700 tests de backend (xUnit) y casi 900 de frontend (Vitest), escritos **antes** del código en cada cambio de comportamiento |
 | **Especificaciones** | 31 *specs* de capacidades y 28 cambios archivados con [OpenSpec](https://github.com/Fission-AI/OpenSpec) |
 
 ## Cómo trabajo con agentes de IA
