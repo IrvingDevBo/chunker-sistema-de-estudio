@@ -16,7 +16,11 @@
 
 ## Pendiente, en orden de prioridad
 
-1. **Hallazgos de la medición de `flujos-diarios-completos`** (cada uno necesita su propio explore → propose).
+1. **Hallazgos al preparar el portafolio (2026-12-17).**
+   - **Bug: "La mía" sale vacía al revelar en una ronda de práctica.** Reproducido 2 veces en el navegador contra la base aislada. La respuesta SÍ se guarda en el servidor (`roundsService.saveAnswer` usa las claves en inglés); falla solo el estado local: `guardar()` en `RoundsPage.tsx` actualiza el ítem con claves en español que sobrevivieron al rename a inglés (`miRespuesta`, `resultado`, `preguntaConProblema`, `metaforaConProblema`, `observacion`) en vez de `myAnswer`, `result`, `questionFlagged`, `metaphorFlagged`, `remark`. TypeScript no lo marca porque el objeto se arma con spread dentro de un `map`. Probable efecto colateral (sin verificar): "La saqué / La fallé" no se resaltan tras marcarlos. Arreglo chico, pero va con test en rojo primero. `[PEQUEÑO]`
+   - **Test intermitente: `SubjectPage.temas.bordes.test.tsx`.** Sus 4 tests de renombrar tema fallaron una vez al correr la suite completa del frontend en paralelo con la del backend (máquina cargada); pasan solos y en la suite completa sin carga. Probable espera con tiempo fijo o `waitFor` corto. Si se activa CI en GitHub, puede aparecer ahí. `[NECESITA EXPLORE]`
+
+2. **Hallazgos de la medición de `flujos-diarios-completos`** (cada uno necesita su propio explore → propose).
    - **Errores 4xx mostrados como "No se pudo conectar con el servidor".** Cualquier validación fallida (p. ej. crear una tarjeta con claves mal formadas) se ve como un problema de red. Mostrar el mensaje del servidor. `[NECESITA EXPLORE]`
    - **La estimación precargada del pomodoro de Trabajo se concatena al escribir** (50 + "25" = 5025). Seleccionar el contenido al enfocar el campo. `[PEQUEÑO]`
    - **"Planificar mañana" no sugiere temas.** Proponer los que hoy quedaron flojos (ver el mapa de tarjetas), sin elegirlos por ti. `[NECESITA EXPLORE]`
@@ -25,36 +29,36 @@
    - **Pendiente de cierre tras exceder el límite de pausa (uso real, 2026-11-08).** Al reanudar un pomodoro pausado más de `PomodoroLimits.PauseLimitMinutes` (10 min), aparece "Pomodoro sin cerrar" sin explicar el motivo. Decir que la pausa superó el límite y por eso el bloque se cerró. `[PEQUEÑO]`
    - **El pendiente de cierre de Estudio no ofrece el Registro.** `PendingClosurePhase` solo da "Crear la nota" o "Cerrar sin nota" en Estudio (en Trabajo sí cierra con registro). Falta la salida "No fue estudio → registro", como en el cierre normal (`esperandoNota`). Caso real: un vistazo previo a un curso, donde no se quiere crear nota ni tarjetas. Workaround actual: "Cerrar sin nota" y escribir lo de ambos bloques en el registro del siguiente. `[PEQUEÑO]`
 
-2. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
+3. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
 
-3. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
+4. **App bilingüe (i18n) con botón de idioma.** `[NECESITA EXPLORE]`
    Semilla: `GLOSARIO.md` ya tiene la tabla español↔inglés de los términos de dominio renombrados.
 
-4. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
+5. **Evento de Google Calendar por tema, no por tarjeta.** `[NECESITA EXPLORE — candidato propio]`
    `CalendarSynchronizer` crea un evento POR TARJETA en la ventana de 14 días (47 vencidas = 47
    eventos). Idea: un evento por **tema/materia** con la fecha más próxima de sus tarjetas, como ya
    hacen las sugerencias del puente (`SuggestionService`: "Repasar {N} tarjetas de {tema}"). Coherente
    con el contrato ("un número a triar, nunca una lista de 47 que abrume"). Toca la zona de la Fase 9.
 
-5. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
+6. **Deuda cosmética: identificadores locales en español.** `[RIDER OPORTUNISTA]`
    No amerita change propio (CLAUDE.md: no renombrar código existente de paso si el cambio no lo
    exige). Viaja DENTRO de otros changes: se renombra solo lo que ese change ya toca. Pendiente el
    resto de módulos (`RoundsPage`, `ReviewPage`, `CardsEditor`, `methodology`, etc.). Avanzado en
    `pulidos-grupo-2-subjects` (SubjectPeekModal/SubjectPage/ImportIntoSubject).
 
-6. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
+7. **Puente ronda → repaso.** `[EN ESPERA — a propósito]`
    Llevar a `/repaso` precargadas las tarjetas falladas en una práctica. Condicionado a usar un
    tiempo el panel de tarjetas reportadas ("Revisar con IA" + autoreporte a las 3 fallas, ya
    existen) y ver si alcanza. Estado 2026-10-26: **aún no lo usas** → sigue en espera, no proponer
    sin ese dato de uso real.
 
-7. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
+8. **G7 — Remoto de GitHub.** `[PRIORITARIO pero DIFERIDO: cuando se vacíe lo de arriba]`
    Los commits solo viven en local y el HDD de `D:` venía fallando (el repo ya se trabaja desde
    `F:`). Falta `gh auth login -h github.com`, crear repo privado y empujar.
 
-8. **Datos aislados por usuario (multi-tenant por fila).** `[NECESITA EXPLORE — DIFERIDO: antes de exponer a internet]`
+9. **Datos aislados por usuario (multi-tenant por fila).** `[NECESITA EXPLORE — DIFERIDO: antes de exponer a internet]`
    Hoy hay login + JWT real y `[Authorize]` en todos los controllers, pero NINGUNA entidad del
    dominio tiene `UserId`: todos los usuarios comparten el mismo pozo de datos (ej. `GetAllAsync`
    devuelve TODAS las materias, sin filtrar por dueño). Mientras seas el único que escribe no hay
