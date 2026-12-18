@@ -17,7 +17,11 @@ La construí para mi propio estudio. También es mi laboratorio para trabajar **
 - **Modo Trabajo** para proyectos: objetivo y estimación al abrir, bitácora al cerrar, métricas de estimado vs. real.
 - **Integraciones:** exportación a Obsidian (ida y vuelta), Google Calendar (OAuth, una vía) y una API de solo lectura para un planificador externo.
 
-<!-- TODO: capturas o GIF de la app (con datos de ejemplo) -->
+| Tablero | Ronda de práctica | Nota en la biblioteca |
+|---|---|---|
+| ![Tablero con las materias y el resumen del día](docs/capturas/tablero.jpg) | ![Pregunta de una ronda de práctica, respondida de memoria antes de ver la oficial](docs/capturas/ronda-practica.jpg) | ![Nota escrita con palabras propias, con su metáfora](docs/capturas/nota.jpg) |
+
+*Capturas con datos de ejemplo.*
 
 ## Cómo está construido
 
@@ -44,6 +48,23 @@ No es *vibecoding*. Cada funcionalidad sigue el mismo flujo, documentado en [`CL
 Otras reglas que el agente respeta: verificar siempre contra una base de datos aislada (nunca la real; hay un *guard* en el arranque que lo impide), código en inglés y UI en español con un [glosario](GLOSARIO.md) de términos, y contratos con otros sistemas ([`CONTRATO-PUENTE.md`](CONTRATO-PUENTE.md)) que no se cambian sin negociar.
 
 El historial de commits refleja ese ritmo: cada `feat:` viene precedido por su `spec:`, y los tests viajan en el mismo commit que el código que verifican.
+
+## Evolución del proyecto
+
+**Julio – octubre 2026 · Construcción por fases (v0.1 → v0.12).** Trabajando con Claude Code por fases y con PRDs, todavía sin specs ni TDD. Primero el MVP: login, ciclo Pomodoro, notas por *chunks*, repaso espaciado SM-2 e ida y vuelta con Obsidian. Después, fase por fase: práctica inteligente, bancos de preguntas, modo Trabajo, y los puentes a Google Calendar y a un planificador externo.
+
+**Octubre 2026 · Cambio de método.** Con la app ya grande, la forma de trabajar se volvió el problema, así que adopté el flujo con specs (OpenSpec), TDD y subagentes con roles separados. Lo primero fue poner una red de tests de caracterización (tests que fijan cómo funciona el código antes de tocarlo) y pasar todo el código a inglés sin romper nada: la base de datos y el JSON de la API se mantuvieron intactos.
+
+**Octubre – noviembre 2026 · Cuatro reestructuraciones del frontend:** sistema de diseño con *tokens*, navegación centrada en las materias, unificación visual de toda la app y simplificación de los flujos diarios. La última se **midió antes y después** (15 tareas reales, en clics y pantallas, más heurísticas de Nielsen). Por ejemplo, empezar el repaso del día pasó de 2 clics y 3 pantallas a 1 clic y 2 pantallas, y ninguna tarea empeoró. [Ver la medición](openspec/changes/archive/2026-11-06-flujos-diarios-completos/medicion.md).
+
+**En paralelo, el backend:** una base de datos de prueba aislada, con un *guard* que impide arrancar contra la real; la urgencia de repaso calculada por tarjeta y no por grupo; la carga de cursos estudiados fuera de la app; y la exportación a un *vault* de Obsidian bajo un contrato negociado con ese otro sistema.
+
+### Decisiones propias
+
+- **Practicar no mueve el calendario del repaso.** Son dos cosas distintas: practicar es para mejorar las tarjetas; el repaso espaciado es para recordar a largo plazo.
+- **La IA valida, no reescribe.** La app le pide a la IA que revise tus notas y te pida reformular, porque escribir con tus palabras es justamente lo que te hace aprender.
+- **Cada funcionalidad se evalúa contra los principios de aprendizaje antes de construirse.** Si una idea los contradice, no entra sin discutirlo.
+- **Local y simple:** un solo usuario y los datos en un archivo SQLite en tu propia computadora. La nube solo entra en integraciones opcionales, como Google Calendar.
 
 ## Por dónde mirar
 
@@ -85,6 +106,6 @@ Chunker es un proyecto personal e independiente: no está afiliado al curso, a s
 
 ## Sobre este repositorio
 
-Desarrollado entre octubre y diciembre de 2026 en un repositorio privado. Publicado en diciembre de 2026 como portafolio, **conservando el historial completo de commits**. Antes de publicarlo se eliminaron del historial una clave de configuración local y el correo personal del autor.
+En desarrollo desde julio de 2026. El historial de git empieza el 12 de octubre de 2026 con una foto de la versión 0.12 (todo lo anterior entra en ese primer commit); desde ahí se registra cada cambio. Publicado en diciembre de 2026 como portafolio, **conservando el historial completo de commits**. Antes de publicarlo se eliminaron del historial una clave de configuración local y el correo personal del autor.
 
 La documentación del proyecto está en español; el código, en inglés.
