@@ -1,0 +1,51 @@
+# CI: compila y corre los tests del backend y del frontend en cada push y pull request.
+# Backend en Windows (el mismo sistema donde se desarrolla y corre como Servicio de Windows);
+# frontend en Linux (Node no depende del sistema y el runner arranca más rápido).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET 10)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restaurar
+        run: dotnet restore Chunker.slnx
+      - name: Compilar
+        run: dotnet build Chunker.slnx --no-restore --configuration Release
+      - name: Tests
+        run: dotnet test Chunker.slnx --no-build --configuration Release --verbosity normal
+
+  frontend:
+    name: Frontend (React + TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Compilar (tsc + vite)
+        run: npm run build
