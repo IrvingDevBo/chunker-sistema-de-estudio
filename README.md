@@ -5,7 +5,7 @@
 La construí para mi propio estudio. También es mi laboratorio para trabajar **con agentes de IA de forma disciplinada**: yo planifico, especifico, reviso y decido; los agentes escriben código bajo esas reglas.
 
 > © 2026 Irving Coronel. Todos los derechos reservados.
-> Código publicado **solo como muestra de portafolio**: puedes leerlo y revisarlo, pero no copiarlo, redistribuirlo ni usarlo comercialmente sin permiso.
+> Código publicado **solo como muestra de portafolio**: puedes leerlo y revisarlo, pero no copiarlo, redistribuirlo ni usarlo comercialmente sin permiso. Ver [`LICENSE`](LICENSE).
 
 ---
 
