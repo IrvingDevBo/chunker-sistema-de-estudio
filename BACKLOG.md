@@ -22,6 +22,9 @@
    - **"Planificar mañana" no sugiere temas.** Proponer los que hoy quedaron flojos (ver el mapa de tarjetas), sin elegirlos por ti. `[NECESITA EXPLORE]`
    - **Cachés del navegador con la web compilada:** `dotnet run --launch-profile test` sirve la web desde `bin/Debug/net10.0/wwwroot` (hay que copiar `wwwroot` tras `build-web.ps1`) y el navegador puede conservar el HTML viejo por URL. Documentar en el procedimiento de verificación o añadir cabeceras de caché. `[PEQUEÑO]`
 
+   - **Pendiente de cierre tras exceder el límite de pausa (uso real, 2026-11-08).** Al reanudar un pomodoro pausado más de `PomodoroLimits.PauseLimitMinutes` (10 min), aparece "Pomodoro sin cerrar" sin explicar el motivo. Decir que la pausa superó el límite y por eso el bloque se cerró. `[PEQUEÑO]`
+   - **El pendiente de cierre de Estudio no ofrece el Registro.** `PendingClosurePhase` solo da "Crear la nota" o "Cerrar sin nota" en Estudio (en Trabajo sí cierra con registro). Falta la salida "No fue estudio → registro", como en el cierre normal (`esperandoNota`). Caso real: un vistazo previo a un curso, donde no se quiere crear nota ni tarjetas. Workaround actual: "Cerrar sin nota" y escribir lo de ambos bloques en el registro del siguiente. `[PEQUEÑO]`
+
 2. **Exportar `Card.Metaphor` a Obsidian.** `[NECESITA EXPLORE]`
    Sin romper el contrato `Pregunta :: Respuesta ^marker` del plugin Spaced Repetition (pendiente
    desde la Fase 7). Hoy la metáfora vive solo en la app (y la reimportación la conserva).
