@@ -2,7 +2,7 @@
 
 > **Para qué sirve:** saber qué documento existe, para qué, **quién lo actualiza y cuándo**. La causa de los problemas que tuvimos (un PRD que proponía reconstruir lo hecho, dos copias del estado en desacuerdo) fue no tener esto claro.
 >
-> **Actualizado:** 2026-09-03 · Sistema en **v0.12** (Fase 12: bitácora de Estudio y exportación por materia)
+> **Actualizado:** 2026-12-17 (solo la fila del README, hoy `GUIA-TECNICA.md`). El resto del inventario se revisó por última vez con el sistema en **v0.12** (Fase 12: bitácora de Estudio y exportación por materia).
 
 ---
 

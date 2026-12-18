@@ -1,7 +1,7 @@
 # 📥 FORMATO-CARGA-IA.md — Carga de un curso estudiado offline
 
 > Define el formato de la feature *"carga en bloque + backdating"*, ya implementada.
-> Pegás o subís este archivo en la página **Importar** (sección *"Cargar un curso
+> Pegas o subes este archivo en la página **Importar** (sección *"Cargar un curso
 > estudiado offline"*) y el sistema crea la jerarquía completa y programa los repasos.
 >
 > Alineado con el parser real del sistema: las tarjetas usan `pregunta :: respuesta`
@@ -16,12 +16,12 @@
 
 ## Para qué sirve
 
-Estudiaste un curso **sin usar Chunker** (de viaje, otra computadora). Querés volcarlo
+Estudiaste un curso **sin usar Chunker** (de viaje, otra computadora). Quieres volcarlo
 después: notas + preguntas de repaso, y que el sistema **programe los repasos como si el
-curso hubiera empezado el día que estudiaste**, no el día que subís el archivo.
+curso hubiera empezado el día que estudiaste**, no el día que subes el archivo.
 
-Le pedís a una IA que te ordene lo estudiado **en este formato**, lo guardás como `.md`,
-y lo subís (o pegás) en **Importar → "Cargar un curso estudiado offline"**. El sistema
+Le pides a una IA que te ordene lo estudiado **en este formato**, lo guardas como `.md`,
+y lo subes (o pegas) en **Importar → "Cargar un curso estudiado offline"**. El sistema
 llama a `POST /api/import/course`, crea la jerarquía de una sola vez y te muestra un
 resumen: la materia (indicando si es **nueva** o **reutilizada**) y los conteos de temas,
 notas y tarjetas creados. Si el archivo no cumple el formato, no se crea nada y te muestra
@@ -50,8 +50,8 @@ useState te da una variable que React "recuerda" entre renders y una función
 para cambiarla. Cambiarla vuelve a dibujar el componente con el valor nuevo.
 Lo escribo con mis palabras, como si se lo explicara a alguien.
 
-**Metáfora:** es como un casillero con nombre: metés algo, y cada vez que lo
-cambiás, la clase entera se entera y se vuelve a acomodar.
+**Metáfora:** es como un casillero con nombre: metes algo, y cada vez que lo
+cambias, la clase entera se entera y se vuelve a acomodar.
 
 #flashcards
 ¿Qué devuelve useState? :: Un par: el valor actual y una función para actualizarlo.
@@ -67,8 +67,8 @@ useEffect corre código DESPUÉS del render, para efectos secundarios
 
 ## Tema: Estado derivado
 
-### Nota: No guardes lo que podés calcular
-Si un valor se puede derivar de otro estado, calculalo al vuelo en el render
+### Nota: No guardes lo que puedes calcular
+Si un valor se puede derivar de otro estado, calcúlalo al vuelo en el render
 en vez de guardarlo en otro useState: menos fuentes de verdad, menos bugs.
 
 #flashcards
@@ -83,7 +83,7 @@ en vez de guardarlo en otro useState: menos fuentes de verdad, menos bugs.
   (no hay repetición espaciada para ejecutar; solo quedan las notas/bitácora).
 - **`fecha-estudio`** (obligatorio para Estudio): `YYYY-MM-DD`. Desde aquí se calcula
   cuándo toca el **primer repaso**. Si estudiaste hace 2 días, el repaso cae casi ya;
-  si fue hace una semana, cae pronto. No inventa aciertos: el primer repaso real lo hacés vos.
+  si fue hace una semana, cae pronto. No inventa aciertos: el primer repaso real lo haces tú.
 - **`## Tema: <nombre>`**: agrupa notas. Si el tema no existe, se crea bajo la materia.
 - **`### Nota: <título>`**: una idea atómica (un "chunk"). El texto que sigue es el cuerpo,
   **en tus palabras** (eso es recuerdo activo/elaboración; copiar y pegar no sirve).
@@ -96,24 +96,24 @@ en vez de guardarlo en otro useState: menos fuentes de verdad, menos bugs.
 
 ## Prompt para pedírselo a la IA
 
-> Copiá esto y pegáselo a la IA junto con tus apuntes / lo que estudiaste:
+> Copia esto y pégaselo a la IA junto con tus apuntes / lo que estudiaste:
 
 ```
-Ordená lo que estudié en el formato Markdown de Chunker que te paso abajo.
+Ordena lo que estudié en el formato Markdown de Chunker que te paso abajo.
 Reglas:
 - Un archivo por materia. Arriba, un bloque --- con: materia, tipo (Estudio o Trabajo),
   fecha-estudio (la fecha real en que estudié, formato YYYY-MM-DD) y tags opcionales.
-- Agrupá en "## Tema: <nombre>" y dentro "### Nota: <título>".
+- Agrupa en "## Tema: <nombre>" y dentro "### Nota: <título>".
 - Cada nota: un párrafo breve EN MIS PALABRAS (no copies textual), explicando la idea
   como si me lo enseñaras. Una idea por nota (atómica).
 - Metáfora opcional en una línea: **Metáfora:** ...
 - Después de cada nota, una sección "#flashcards" con 2 a 4 preguntas de repaso,
   una por línea, con el formato: pregunta :: respuesta
-  Las preguntas deben pedir RECORDAR algo concreto (no "¿qué opinás de...?").
+  Las preguntas deben pedir RECORDAR algo concreto (no "¿qué opinas de...?").
 - No inventes datos que yo no estudié. No pongas ids ni códigos ^.
 
 Mis apuntes / lo que estudié:
-[ACÁ PEGÁS TUS APUNTES]
+[AQUÍ PEGAS TUS APUNTES]
 ```
 
 ---

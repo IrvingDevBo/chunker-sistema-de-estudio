@@ -1,5 +1,7 @@
 # 📄 PRD — Fase 5: Personalización y refuerzo pedagógico (Chunker)
 
+> 📜 **Documento histórico.** Así se trabajaba en la etapa por fases y con PRDs (julio – octubre 2026), antes de adoptar specs + TDD con OpenSpec y subagentes. Se conserva como registro de esa etapa; el método actual está en [`CLAUDE.md`](CLAUDE.md).
+
 > **Versión objetivo:** v0.5 · **Base:** ESTADO-DEL-SISTEMA v0.4 (MVP, Fases 0–4 completas)
 > **Origen:** derivado de `EVALUACION-PRINCIPIOS-LHTL.md` — cierra la brecha entre "mecánica implementada" y "principio del curso comprendido y forzado por el sistema".
 > **Regla de lectura:** cada sub-fase es un **checkpoint independiente y verificable ejecutando**. Se pueden abordar en orden o saltar, pero el orden propuesto va de menor a mayor esfuerzo/riesgo.

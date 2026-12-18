@@ -1,5 +1,7 @@
 # 🚀 Instrucciones para Claude Code — Fase 5 de Chunker
 
+> 📜 **Documento histórico.** Así se trabajaba en la etapa por fases y con PRDs (julio – octubre 2026), antes de adoptar specs + TDD con OpenSpec y subagentes. Se conserva como registro de esa etapa; el método actual está en [`CLAUDE.md`](CLAUDE.md).
+
 > ## ✅ ESTADO DE EJECUCIÓN (actualizado 2026-07-14)
 >
 > **Este encargo ya se ejecutó casi por completo.** No re-implementar:

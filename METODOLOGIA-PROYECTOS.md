@@ -1,5 +1,7 @@
 # 🧭 Metodología para crear proyectos (destilada de Chunker)
 
+> 📜 **Documento histórico.** Así se trabajaba en la etapa por fases y con PRDs (julio – octubre 2026), antes de adoptar specs + TDD con OpenSpec y subagentes. Se conserva como registro de esa etapa; el método actual está en [`CLAUDE.md`](CLAUDE.md).
+
 > **Qué es:** el método con el que se construyó Chunker de cero a v0.5, listo para **reutilizarlo en un proyecto de cualquier otro tema**. Evolución de `PLANTILLA-especificaciones-y-forma-de-trabajo.md`, con las **correcciones aprendidas** durante el proyecto.
 >
 > **Cómo usarlo:** copia este archivo al repo nuevo, rellena la sección 1 con tu tema, y entrégalo junto a tu PRD como instrucciones iniciales.

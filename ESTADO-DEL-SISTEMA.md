@@ -6,7 +6,7 @@
 >
 > ⚠️ **Mantener al día:** este documento es un SNAPSHOT (no es aditivo como README/CONCEPTOS). Al cerrar cada fase, actualízalo — si envejece, los PRDs nuevos propondrán reconstruir lo ya hecho.
 >
-> **Jerarquía con `specs/` (OpenSpec):** `specs/` es la fuente de verdad del comportamiento a medida que se puebla, capacidad por capacidad. Este documento es el MAPA — arquitectura, stack, estado por fases — y apunta a `specs/` para el detalle en vez de duplicarlo. Hoy `specs/` está vacío (los cambios archivados hasta ahora fueron refactors, `skip_specs: true`), así que §6 (Superficie de API), §7 (Rutas del frontend) y §9 (Formato de exportación) siguen siendo, por ahora, el registro del detalle. Cuando una propuesta nueva genere spec de una capacidad que ya esté descrita aquí, esa sección se reemplaza por un puntero a `specs/<capacidad>` en vez de mantener las dos copias.
+> **Jerarquía con `specs/` (OpenSpec):** `specs/` es la fuente de verdad del comportamiento a medida que se puebla, capacidad por capacidad. Este documento es el MAPA — arquitectura, stack, estado por fases — y apunta a `specs/` para el detalle en vez de duplicarlo. Cuando se escribió este corte, `specs/` estaba vacío (los primeros cambios archivados fueron refactors, `skip_specs: true`), así que §6 (Superficie de API), §7 (Rutas del frontend) y §9 (Formato de exportación) eran el registro del detalle. **Nota (2026-12-17):** hoy `openspec/specs/` ya tiene 31 capacidades; para el comportamiento vigente, la spec manda sobre este documento. Cuando una propuesta nueva genere spec de una capacidad que ya esté descrita aquí, esa sección se reemplaza por un puntero a `specs/<capacidad>` en vez de mantener las dos copias.
 
 ---
 
