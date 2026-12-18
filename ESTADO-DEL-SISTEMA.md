@@ -370,7 +370,7 @@ El apéndice de `CONCEPTOS.md` tiene **74 decisiones registradas**. Las que más
 
 ## 12. Documentos de referencia en el repo
 
-- `README.md` — levantar/probar + "Novedades" por fase.
+- `GUIA-TECNICA.md` (antes `README.md`) — levantar/probar + "Novedades" por fase. El `README.md` actual es la presentación del proyecto.
 - `INSTALACION.md` — instalar en otra PC (desarrollo y Servicio de Windows), traslado de datos, errores reales y soluciones.
 - `CONCEPTOS.md` — patrones, conceptos y librerías + apéndice de 42 decisiones + **11 bugs instructivos**.
 - `ARQUITECTURA.md` — diagramas Mermaid (capas, ER, flujos, despliegue).

@@ -24,7 +24,7 @@
 
 | Documento | Tipo | Propósito | Estado |
 |---|---|---|---|
-| `README.md` | 📚 Aditivo | Cómo levantar y probar. Novedades v0.2 → v0.12 | ✅ v0.12 |
+| `GUIA-TECNICA.md` (antes `README.md`) | 📚 Aditivo | Cómo levantar y probar. Novedades v0.2 → v0.12 | ✅ v0.12 |
 | `CONCEPTOS.md` | 📚 Aditivo | Cada patrón/concepto/librería: qué, dónde, por qué. **98 decisiones de alcance** + **18 bugs/trampas instructivas** | ✅ v0.12 |
 | `ARQUITECTURA.md` | 📚 Aditivo | Diagramas Mermaid: capas, ER, flujos, despliegue, máquina de estados del ciclo (2 ramas), flujo del puente, ciclo de una marca de ronda, dos salidas del foco | ✅ v0.12 |
 | `COMANDOS.md` | 📚 Aditivo | Comandos en orden, **incluidos los que fallaron** y su corrección (16 notas) | ✅ v0.12 |
